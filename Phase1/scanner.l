@@ -26,8 +26,13 @@ alpha_token_t *head=NULL;
 int tokenCount=0;
 
 /* Create a new token */
-alpha_token_t* newToken(int num, int line,char *value, char *rawV, char *type){
+void newToken(int num, int line,char *value, char *rawV, char *type){
     alpha_token_t* token = (alpha_token_t*)malloc(sizeof(alpha_token_t));
+    if (!token) {
+        fprintf(stderr, "Memory allocation failed\n");
+        exit(EXIT_FAILURE);
+    }
+
     token->num = num;
     token->line = line;
     token->value = value;
@@ -35,22 +40,21 @@ alpha_token_t* newToken(int num, int line,char *value, char *rawV, char *type){
     token->type = type;
     token->next = NULL;
     token->prev = NULL;
-    return token;
+
+    if (head == NULL) {
+        head = token;
+    } else {
+        alpha_token_t* iter = head;
+        while (iter->next != NULL) {
+            iter = iter->next;
+        }
+        iter->next = token;
+        token->prev = iter;
+    }
+
+    return;
 }
 
-/* Append a token to the list */
-void appendToken(alpha_token_t *token){
-    if(head == NULL){
-        head = token;
-        return;
-    }
-    alpha_token_t* iter = head;
-    while(iter->next != NULL){
-        iter = iter->next;
-    }
-    iter->next = token;
-    token->prev = iter;
-}
 
 /* Free the list */
 void freeList(){
@@ -64,3 +68,25 @@ void freeList(){
 }
 
 %}
+
+
+/*Regular expressions*/
+letter [a-zA-Z]
+digit [0-9]
+underscore _*
+id {letter}({letter}|{digit}|{underscore})*
+int {digit}+
+float {digit}*\.{digit}*
+keyword while|for|if|else|and|not|nil|or|true|false|local|function|continue|break|return
+operator =|==|!=|>=|<=|<|>|\+|\+\+|--|-=|\+=|\/|\*|-|%|\*=|\/=
+punc_mark \{|\}|\[|\]|\(|\)|;|,|:|::|\.|\.\.
+space   [\r\n \t\v]
+string  \"[^\"\\]*(\\.[^\"\\]*)*\"
+comment "/*"([^*]|\*+[^*/])*\*+"/"|\/\/.*
+
+
+%%
+{int} {
+    newToken(++tokenCount, yylineno, yytext, yytext, "INT");
+    return 1;
+}
