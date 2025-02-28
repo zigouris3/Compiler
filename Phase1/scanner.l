@@ -25,7 +25,7 @@ typedef struct token_t{
 alpha_token_t *head=NULL;
 int tokenCount=0;
 
-/* Create a new token */
+/* Create a new token and append it to the list*/
 void newToken(int num, int line,char *value, char *rawV, char *type){
     alpha_token_t* token = (alpha_token_t*)malloc(sizeof(alpha_token_t));
     if (!token) {
