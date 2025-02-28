@@ -1,12 +1,14 @@
 %{
-/***Authors:Dimitris Zigouris csd4631
+/***
+Authors:    Dimitris Zigouris csd4631
             Kiriaki Palasidi  csd3815
             Giorgos Arvanitis csd4592
 ***/
-#define YY_DECL int alpha_yylex(void* ylval)
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#define YY_DECL int alpha_yylex(void* ylval)
 
 /* The struct of the tokens and their necessary functions */
 typedef struct token_t{
