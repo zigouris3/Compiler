@@ -81,6 +81,21 @@ enum punc_mark {
     LAB, RAB, LB, RB, LP, RP, SEMI, COMMA, COLON, NS, DOT, DD
 };
 
+const char* keyword_str[] = {
+    "IF", "ELSE", "WHILE", "FOR", "FUNCTION", "RETURN", "BREAK", "CONTINUE",
+    "AND", "NOT", "OR", "LOCAL", "TRUE", "FALSE", "NIL"
+};
+
+const char* operator_str[] = {
+    "ASSIGN", "PLUS", "MINUS", "MULTI", "DIV", "MOD", "EQUAL", "NEQUAL",
+    "INC", "DEC", "GT", "LT", "GTE", "LTE"
+};
+
+const char* punc_str[] = {
+    "LEFT_BRACE", "RIGHT_BRACE", "LEFT_BRACKET", "RIGHT_BRACKET",
+    "LEFT_PAREN", "RIGHT_PAREN", "SEMICOLON", "COMMA", "COLON", "NS",
+    "DOT", "DOUBLE_DOT"
+};
 
 typedef struct {
     const char *str;
@@ -143,21 +158,35 @@ comment "/*"([^*]|\*+[^*/])*\*+"/"|\/\/.*
 }
 
 {keyword} {
-  int value = find_enum(yytext, keyword_map);
-  newToken(++tokenCount, yylineno, value, yytext,  "KEYWORD");
-  return value;
+  int enum_val = find_enum(yytext, keyword_map);
+  if (enum_val == -1) {
+      fprintf(stderr, "Error: Unrecognized keyword %s\n", yytext);
+      exit(EXIT_FAILURE);
+  }
+  newToken(++tokenCount, yylineno, "KEYWORD", yytext, keyword_str[enum_val]);
+  return enum_val;
 }
+
 
 {operator} {
-  int value = find_enum(yytext, operator_map);
-  newToken(++tokenCount, yylineno, value, yytext,  "OPERATOR");
-  return value;
+  int enum_val = find_enum(yytext, operator_map);
+  if (enum_val == -1) {
+      fprintf(stderr, "Error: Unrecognized operator %s\n", yytext);
+      exit(EXIT_FAILURE);
+  }
+  newToken(++tokenCount, yylineno, "OPERATOR", yytext, operator_str[enum_val]);
+  return enum_val;
 }
 
+
 {punc_mark} {
-  int value = find_enum(yytext, punc_map);
-  newToken(++tokenCount, yylineno, value, yytext,  "PUNC_MARK");
-  return value;
+  int enum_val = find_enum(yytext, punc_map);
+  if (enum_val == -1) {
+      fprintf(stderr, "Error: Unrecognized punctuation %s\n", yytext);
+      exit(EXIT_FAILURE);
+  }
+  newToken(++tokenCount, yylineno, "PUNCTUATION", yytext, punc_str[enum_val]);
+  return enum_val;
 }
 
 {id} {
