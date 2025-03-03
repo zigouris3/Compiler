@@ -67,6 +67,57 @@ void freeList(){
     }
 }
 
+enum keywords {
+    IF, ELSE, WHILE, FOR, FUNCTION, RETURN, BREAK, CONTINUE,
+    AND, NOT, OR, LOCAL, TRUE, FALSE, NIL
+};
+
+enum operators {
+    ASSIGN, PLUS, MINUS, MULTI, DIV, MOD, EQUAL, NEQUAL,
+    INC, DEC, GT, LT, GTE, LTE
+};
+
+enum punc_mark {
+    LAB, RAB, LB, RB, LP, RP, SEMI, COMMA, COLON, NS, DOT, DD
+};
+
+
+typedef struct {
+    const char *str;
+    int enum_val;
+} TokenMap;
+
+TokenMap keyword_map[] = {
+    {"if", IF}, {"else", ELSE}, {"while", WHILE}, {"for", FOR},
+    {"function", FUNCTION}, {"return", RETURN}, {"break", BREAK},
+    {"continue", CONTINUE}, {"and", AND}, {"not", NOT}, {"or", OR},
+    {"local", LOCAL}, {"true", TRUE}, {"false", FALSE}, {"nil", NIL},
+    {NULL, -1}  // Sentinel value (end of array)
+};
+
+TokenMap operator_map[] = {
+    {"=", ASSIGN}, {"+", PLUS}, {"-", MINUS}, {"*", MULTI}, {"/", DIV},
+    {"%", MOD}, {"==", EQUAL}, {"!=", NEQUAL}, {"++", INC}, {"--", DEC},
+    {">", GT}, {"<", LT}, {">=", GTE}, {"<=", LTE},
+    {NULL, -1}  // Sentinel value
+};
+
+TokenMap punc_map[] = {
+    {"{", LAB}, {"}", RAB}, {"[", LB}, {"]", RB}, {"(", LP}, {")", RP},
+    {";", SEMI}, {",", COMMA}, {":", COLON}, {"::", NS}, {".", DOT}, {"..", DD},
+    {NULL, -1}  // Sentinel value
+};
+
+int find_enum(const char *text, TokenMap *map) {
+    for (int i = 0; map[i].str != NULL; i++) {
+        if (strcmp(text, map[i].str) == 0) {
+            return map[i].enum_val;
+        }
+    }
+    return -1; // Not found
+}
+
+
 %}
 
 
@@ -88,5 +139,43 @@ comment "/*"([^*]|\*+[^*/])*\*+"/"|\/\/.*
 %%
 {int} {
     newToken(++tokenCount, yylineno, yytext, yytext, "INT");
-    return 1;
+    return INTEGER;
 }
+
+{keyword} {
+  int value = find_enum(yytext, keyword_map);
+  newToken(++tokenCount, yylineno, value, yytext,  "KEYWORD");
+  return value;
+}
+
+{operator} {
+  int value = find_enum(yytext, operator_map);
+  newToken(++tokenCount, yylineno, value, yytext,  "OPERATOR");
+  return value;
+}
+
+{punc_mark} {
+  int value = find_enum(yytext, punc_map);
+  newToken(++tokenCount, yylineno, value, yytext,  "PUNC_MARK");
+  return value;
+}
+
+{id} {
+    newToken(++tokenCount, yylineno, yytext, yytext, "ID");
+    return IDENTIFIER;
+}
+
+{float} {
+    newToken(++tokenCount, yylineno, yytext, yytext, "FLOAT");
+    return FLOAT;
+}
+
+{string} {
+    newToken(++tokenCount, yylineno, yytext, yytext, "STRING");
+    return STRING;
+}
+
+
+
+
+
