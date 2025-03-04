@@ -32,6 +32,48 @@ struct alpha_token_t{
 alpha_token_t *head = NULL; 
 int tokenCount=0;
 
+/* Create a new token and append it to the list*/
+void newToken(int num, int line,char *value, char *rawV,char *type){
+    alpha_token_t* token = (alpha_token_t*)malloc(sizeof(alpha_token_t));
+    if (!token) {
+        fprintf(stderr, "Memory allocation failed\n");
+        exit(EXIT_FAILURE);
+    }
+
+    token->num = num;
+    token->line = line;
+    token->value = value;
+    token->rawV = rawV;
+    token->type = type;
+    token->next = NULL;
+    token->prev = NULL;
+
+    if (head == NULL) {
+        head = token;
+    } else {
+        alpha_token_t* iter = head;
+        while (iter->next != NULL) {
+            iter = iter->next;
+        }
+        iter->next = token;
+        token->prev = iter;
+    }
+
+    return;
+}
+
+
+/* Free the list */
+void freeList(){
+    alpha_token_t* iter = head;
+    alpha_token_t* temp;
+    while(iter != NULL){
+        temp = iter;
+        iter = iter->next;
+        free(temp);
+    }
+}
+
 enum keywords {
     IF, ELSE, WHILE, FOR, FUNCTION, RETURN, BREAK, CONTINUE,
     AND, NOT, OR, LOCAL, TRUE, FALSE, NIL
@@ -352,3 +394,83 @@ char* processEscapeSequences(const char* str) {
     return result;
 }
 
+%}
+
+
+/*Regular expressions*/
+letter [a-zA-Z]
+digit [0-9]
+underscore [_]
+id {letter}({letter}|{digit}|{underscore})*
+int {digit}+
+float {digit}*\.{digit}*
+keyword while|for|if|else|and|not|nil|or|true|false|local|function|continue|break|return
+operator =|==|!=|>=|<=|<|>|\+|\+\+|--|-=|\+=|\/|\*|-|%|\*=|\/=
+punc_mark \{|\}|\[|\]|\(|\)|;|,|:|::|\.|\.\.
+delim [ \n\t\v\r]
+string \"(\\.|[^\"])*\"  
+comment \/\/.*
+
+
+
+%%
+{delim} {}
+{int} {
+    newToken(++tokenCount, yylineno, yytext, yytext, "INT");
+    
+}
+
+{keyword} {
+  int enum_val = find_enum(yytext, keyword_map);
+  if (enum_val == -1) {
+      fprintf(stderr, "Error: Unrecognized keyword %s\n", yytext);
+      exit(EXIT_FAILURE);
+  }
+  newToken(++tokenCount, yylineno, "KEYWORD", yytext, keyword_str[enum_val]);
+}
+
+
+{operator} {
+  int enum_val = find_enum(yytext, operator_map);
+  if (enum_val == -1) {
+      fprintf(stderr, "Error: Unrecognized operator %s\n", yytext);
+      exit(EXIT_FAILURE);
+  }
+  newToken(++tokenCount, yylineno, "OPERATOR", yytext, operator_str[enum_val]);
+}
+
+
+{punc_mark} {
+  int enum_val = find_enum(yytext, punc_map);
+  if (enum_val == -1) {
+      fprintf(stderr, "Error: Unrecognized punctuation %s\n", yytext);
+      exit(EXIT_FAILURE);
+  }
+  newToken(++tokenCount, yylineno, "PUNCTUATION", yytext, punc_str[enum_val]);
+}
+
+{id} {
+    newToken(++tokenCount, yylineno, yytext, yytext, "ID");
+}
+
+{float} {
+    newToken(++tokenCount, yylineno, yytext, yytext, "FLOAT");
+}
+
+{string} {
+    char* processed_string = processEscapeSequences(yytext);
+    newToken(++tokenCount, yylineno, yytext, yytext, "STRING");
+    printf("%d: #%d \"%s\" %s \"%s\" <-char*\n", yylineno, tokenCount, yytext, "STRING", processed_string);
+    free(processed_string);  // Free the processed string
+}
+
+{comment} {
+    newToken(++tokenCount, yylineno, yytext, yytext, "COMMENT");
+}
+
+. {
+    fprintf(stderr, "Error: Undefined input %s in line %d\n", yytext, yylineno);
+    exit(EXIT_FAILURE);
+}
+
+%%
