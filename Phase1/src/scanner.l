@@ -8,6 +8,7 @@ Authors:    Dimitris Zigouris csd4631
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "al.h"
 #define YY_DECL int alpha_yylex(void* ylval)
 
 /* The struct of the tokens and their necessary functions */
@@ -132,6 +133,37 @@ int find_enum(const char *text, TokenMap *map) {
     return -1; // Not found
 }
 
+// A print function, that takes as a parameter the stream at which we want to print the output
+void Print(FILE* stream) {
+    fprintf(stream, "\n\n=======================Lexical Analysis==========================\n\n");
+    alpha_token_t* current = head;
+
+    while (current) {
+        if (!strcmp(current->type, "STRING")) {
+            char* processed_content = processEscapeSequences(current->raw_content);
+            fprintf(stream, "%d: #%d %s %s %s <-char*\n", current->numline, current->numToken, current->raw_content, current->type, processed_content);
+            free(processed_content);
+        } else if (!strcmp(current->type, "IDENTIFIER")) {
+            fprintf(stream, "%d: #%d \"%s\" %s %s <-char*\n", current->numline, current->numToken, current->raw_content, current->type, current->content);
+        } else if (!strcmp(current->type, "KEYWORD") || !strcmp(current->type, "OPERATOR") || !strcmp(current->type, "PUNCT_MARK") || !strcmp(current->type, "COMMENT")) {
+            fprintf(stream, "%d: #%d \"%s\" %s %s <-enumerated\n", current->numline, current->numToken, current->raw_content, current->type, current->content);
+        } else if (!strcmp(current->type, "INTEGER")) {
+            fprintf(stream, "%d: #%d \"%s\" %s %s <-integer\n", current->numline, current->numToken, current->raw_content, current->type, current->content);
+        }else if (!strcmp(current->type, "FLOAT")) {
+            fprintf(stream, "%d: #%d \"%s\" %s %s <-float\n", current->numline, current->numToken, current->raw_content, current->type, current->content);
+        } else if (!strcmp(current->type, "BLOCK_COMMENT")) {
+            fprintf(stream, "%d: #%d \"%s\" %s %s <-block_comment\n", current->numline, current->numToken, current->raw_content, current->type, current->content);
+        }else if (!strcmp(current->type, "SINGLE_LINE_COMMNENT")) {
+            fprintf(stream, "%d: #%d \"%s\" %s %s <-single_line_comment\n", current->numline, current->numToken, current->raw_content, current->type, current->content);
+        }else if (!strcmp(current->type, "NESTED_COMMENT")) {
+            fprintf(stream, "%d: #%d \"%s\" %s %s <-nested_comment\n", current->numline, current->numToken, current->raw_content, current->type, current->content);
+        }else{
+          // For debugging
+          fprintf(stream,"Error in printing");
+        }
+        current = current->next;
+    }
+}
 
 %}
 
@@ -162,6 +194,7 @@ comment \/\/.*
 %%
 {int} {
     newToken(++tokenCount, yylineno, yytext, yytext, "INT");
+    printf("%d: #%d \"%s\" %s %s <-integer\n", current->numline, current->numToken, current->raw_content, current->type, current->content);
 }
 
 {keyword} {
