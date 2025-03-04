@@ -14,7 +14,7 @@ Authors:    Dimitris Zigouris csd4631
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "include\al.h"
+#include "include/al.h"
 #define YY_DECL int alpha_yylex(void* ylval)
 
 /* The struct of the tokens and their necessary functions */
@@ -171,15 +171,16 @@ TokenType getTokenType(const char* type) {
     return UNKNOWN;
 }
 
-// Helper function to print the common part of the token
 void printToken(FILE* stream, alpha_token_t* token, const char* additional_info) {
-    fprintf(stream, "%d: #%d \"%s\" %s %s %s\n", token->numline, token->numToken, token->raw_content, token->type, token->content, additional_info);
+    // Using the correct struct field names
+    fprintf(stream, "%d: #%d \"%s\" %s %s %s\n", token->line, token->num, token->rawV, token->type, token->value, additional_info);
 }
 
 // Function to handle string tokens and escape sequences
 void printStringToken(FILE* stream, alpha_token_t* token) {
-    char* processed_content = processEscapeSequences(token->raw_content);
-    fprintf(stream, "%d: #%d %s %s %s <-char*\n", token->numline, token->numToken, token->raw_content, token->type, processed_content);
+    // Using the correct struct field names
+    char* processed_content = processEscapeSequences(token->rawV);
+    fprintf(stream, "%d: #%d %s %s %s <-char*\n", token->line, token->num, token->rawV, token->type, processed_content);
     free(processed_content);
 }
 
@@ -228,6 +229,7 @@ void Print(FILE* stream) {
     }
 }
 
+
 char* processEscapeSequences(const char* str) {
     int len = strlen(str);
     char* result = (char*)malloc(len + 1);
@@ -272,9 +274,6 @@ char* processEscapeSequences(const char* str) {
 %}
 
 
-
-
-
 /*Regular expressions*/
 letter [a-zA-Z]
 digit [0-9]
@@ -295,6 +294,7 @@ comment \/\/.*
 {delim} {}
 {int} {
     newToken(++tokenCount, yylineno, yytext, yytext, "INT");
+    
 }
 
 {keyword} {

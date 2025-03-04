@@ -3,7 +3,7 @@ CC = gcc
 CFLAGS = -Wall 
 INC = include
 SRC = src
-TEST = tests
+TEST = test
 
 all: al
 
