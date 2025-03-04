@@ -136,25 +136,32 @@ int find_enum(const char *text, TokenMap *map) {
 %}
 
 
+/* Flex option to only read from one file at a time */
+%option noyywrap
+
+/* Flex option to keep count of the line number */
+%option yylineno
+
+
 /*Regular expressions*/
 letter [a-zA-Z]
 digit [0-9]
-underscore _*
+underscore [_]
 id {letter}({letter}|{digit}|{underscore})*
 int {digit}+
 float {digit}*\.{digit}*
 keyword while|for|if|else|and|not|nil|or|true|false|local|function|continue|break|return
 operator =|==|!=|>=|<=|<|>|\+|\+\+|--|-=|\+=|\/|\*|-|%|\*=|\/=
 punc_mark \{|\}|\[|\]|\(|\)|;|,|:|::|\.|\.\.
-space   [\r\n \t\v]
-string  \"[^\"\\]*(\\.[^\"\\]*)*\"
-comment "/*"([^*]|\*+[^*/])*\*+"/"|\/\/.*
+delim [ \n\t\v\r]
+string \"(\\.|[^\"])*\"  
+comment \/\/.*
+
 
 
 %%
 {int} {
     newToken(++tokenCount, yylineno, yytext, yytext, "INT");
-    return INTEGER;
 }
 
 {keyword} {
@@ -164,7 +171,6 @@ comment "/*"([^*]|\*+[^*/])*\*+"/"|\/\/.*
       exit(EXIT_FAILURE);
   }
   newToken(++tokenCount, yylineno, "KEYWORD", yytext, keyword_str[enum_val]);
-  return enum_val;
 }
 
 
@@ -175,7 +181,6 @@ comment "/*"([^*]|\*+[^*/])*\*+"/"|\/\/.*
       exit(EXIT_FAILURE);
   }
   newToken(++tokenCount, yylineno, "OPERATOR", yytext, operator_str[enum_val]);
-  return enum_val;
 }
 
 
@@ -186,27 +191,22 @@ comment "/*"([^*]|\*+[^*/])*\*+"/"|\/\/.*
       exit(EXIT_FAILURE);
   }
   newToken(++tokenCount, yylineno, "PUNCTUATION", yytext, punc_str[enum_val]);
-  return enum_val;
 }
 
 {id} {
     newToken(++tokenCount, yylineno, yytext, yytext, "ID");
-    return IDENTIFIER;
 }
 
 {float} {
     newToken(++tokenCount, yylineno, yytext, yytext, "FLOAT");
-    return FLOAT;
 }
 
 {string} {
     newToken(++tokenCount, yylineno, yytext, yytext, "STRING");
-    return STRING;
 }
 
 {comment} {
     newToken(++tokenCount, yylineno, yytext, yytext, "COMMENT");
-    return COMMENT;
 }
 
 . {
