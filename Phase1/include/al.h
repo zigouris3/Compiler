@@ -7,6 +7,6 @@ typedef struct alpha_token_t alpha_token_t;
 extern FILE* yyin;
 extern alpha_token_t *head;
 int alpha_yylex(void* ylval);
-void FreeFunct();
-
+void freeList();
+void Print(FILE* stream);
 #endif // _AL_H_

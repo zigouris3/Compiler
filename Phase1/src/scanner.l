@@ -1,3 +1,9 @@
+/* Flex option to only read from one file at a time */
+%option noyywrap
+
+/* Flex option to keep count of the line number */
+%option yylineno
+
 %{
 /***
 Authors:    Dimitris Zigouris csd4631
@@ -8,11 +14,11 @@ Authors:    Dimitris Zigouris csd4631
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "al.h"
+#include "include\al.h"
 #define YY_DECL int alpha_yylex(void* ylval)
 
 /* The struct of the tokens and their necessary functions */
-typedef struct token_t{
+struct alpha_token_t{
     unsigned int num;
     unsigned int line;
     char* value;
@@ -20,14 +26,14 @@ typedef struct token_t{
     char* type;
     struct alpha_token_t *next;
     struct alpha_token_t *prev;
-}alpha_token_t;
+};
 
 /* First token and and the counter of the tokens */
-alpha_token_t *head=NULL;
+alpha_token_t *head = NULL; 
 int tokenCount=0;
 
 /* Create a new token and append it to the list*/
-void newToken(int num, int line,char *value, char *rawV, char *type){
+void newToken(int num, int line,char *value, char *rawV,char *type){
     alpha_token_t* token = (alpha_token_t*)malloc(sizeof(alpha_token_t));
     if (!token) {
         fprintf(stderr, "Memory allocation failed\n");
@@ -136,43 +142,80 @@ int find_enum(const char *text, TokenMap *map) {
 // A print function, that takes as a parameter the stream at which we want to print the output
 void Print(FILE* stream) {
     fprintf(stream, "\n\n=======================Lexical Analysis==========================\n\n");
-    alpha_token_t* current = head;
+    // alpha_token_t* current = head;
 
-    while (current) {
-        if (!strcmp(current->type, "STRING")) {
-            char* processed_content = processEscapeSequences(current->raw_content);
-            fprintf(stream, "%d: #%d %s %s %s <-char*\n", current->numline, current->numToken, current->raw_content, current->type, processed_content);
-            free(processed_content);
-        } else if (!strcmp(current->type, "IDENTIFIER")) {
-            fprintf(stream, "%d: #%d \"%s\" %s %s <-char*\n", current->numline, current->numToken, current->raw_content, current->type, current->content);
-        } else if (!strcmp(current->type, "KEYWORD") || !strcmp(current->type, "OPERATOR") || !strcmp(current->type, "PUNCT_MARK") || !strcmp(current->type, "COMMENT")) {
-            fprintf(stream, "%d: #%d \"%s\" %s %s <-enumerated\n", current->numline, current->numToken, current->raw_content, current->type, current->content);
-        } else if (!strcmp(current->type, "INTEGER")) {
-            fprintf(stream, "%d: #%d \"%s\" %s %s <-integer\n", current->numline, current->numToken, current->raw_content, current->type, current->content);
-        }else if (!strcmp(current->type, "FLOAT")) {
-            fprintf(stream, "%d: #%d \"%s\" %s %s <-float\n", current->numline, current->numToken, current->raw_content, current->type, current->content);
-        } else if (!strcmp(current->type, "BLOCK_COMMENT")) {
-            fprintf(stream, "%d: #%d \"%s\" %s %s <-block_comment\n", current->numline, current->numToken, current->raw_content, current->type, current->content);
-        }else if (!strcmp(current->type, "SINGLE_LINE_COMMNENT")) {
-            fprintf(stream, "%d: #%d \"%s\" %s %s <-single_line_comment\n", current->numline, current->numToken, current->raw_content, current->type, current->content);
-        }else if (!strcmp(current->type, "NESTED_COMMENT")) {
-            fprintf(stream, "%d: #%d \"%s\" %s %s <-nested_comment\n", current->numline, current->numToken, current->raw_content, current->type, current->content);
-        }else{
-          // For debugging
-          fprintf(stream,"Error in printing");
-        }
-        current = current->next;
+    // while (current) {
+    //     if (!strcmp(current->type, "STRING")) {
+    //         char* processed_content = processEscapeSequences(current->raw_content);
+    //         fprintf(stream, "%d: #%d %s %s %s <-char*\n", current->numline, current->numToken, current->raw_content, current->type, processed_content);
+    //         free(processed_content);
+    //     } else if (!strcmp(current->type, "IDENTIFIER")) {
+    //         fprintf(stream, "%d: #%d \"%s\" %s %s <-char*\n", current->numline, current->numToken, current->raw_content, current->type, current->content);
+    //     } else if (!strcmp(current->type, "KEYWORD") || !strcmp(current->type, "OPERATOR") || !strcmp(current->type, "PUNCT_MARK") || !strcmp(current->type, "COMMENT")) {
+    //         fprintf(stream, "%d: #%d \"%s\" %s %s <-enumerated\n", current->numline, current->numToken, current->raw_content, current->type, current->content);
+    //     } else if (!strcmp(current->type, "INTEGER")) {
+    //         fprintf(stream, "%d: #%d \"%s\" %s %s <-integer\n", current->numline, current->numToken, current->raw_content, current->type, current->content);
+    //     }else if (!strcmp(current->type, "FLOAT")) {
+    //         fprintf(stream, "%d: #%d \"%s\" %s %s <-float\n", current->numline, current->numToken, current->raw_content, current->type, current->content);
+    //     } else if (!strcmp(current->type, "BLOCK_COMMENT")) {
+    //         fprintf(stream, "%d: #%d \"%s\" %s %s <-block_comment\n", current->numline, current->numToken, current->raw_content, current->type, current->content);
+    //     }else if (!strcmp(current->type, "SINGLE_LINE_COMMNENT")) {
+    //         fprintf(stream, "%d: #%d \"%s\" %s %s <-single_line_comment\n", current->numline, current->numToken, current->raw_content, current->type, current->content);
+    //     }else if (!strcmp(current->type, "NESTED_COMMENT")) {
+    //         fprintf(stream, "%d: #%d \"%s\" %s %s <-nested_comment\n", current->numline, current->numToken, current->raw_content, current->type, current->content);
+    //     }else{
+    //       // For debugging
+    //       fprintf(stream,"Error in printing");
+    //     }
+    //     current = current->next;
+    // }
+}
+
+char* processEscapeSequences(const char* str) {
+    int len = strlen(str);
+    char* result = (char*)malloc(len + 1);
+    if (!result) {
+        fprintf(stderr, "Memory allocation failed\n");
+        exit(EXIT_FAILURE);
     }
+
+    int j = 0;
+    for (int i = 0; i < len; ++i) {
+        if (str[i] == '\\' && i + 1 < len) {
+            // Handle escape sequences
+            switch (str[i + 1]) {
+                case 'n':
+                    result[j++] = '\n';  // Newline
+                    i++;  // Skip the 'n'
+                    break;
+                case 't':
+                    result[j++] = '\t';  // Tab
+                    i++;  // Skip the 't'
+                    break;
+                case '\\':
+                    result[j++] = '\\';  // Backslash
+                    i++;  // Skip the second backslash
+                    break;
+                case '"':
+                    result[j++] = '"';   // Quote
+                    i++;  // Skip the quote
+                    break;
+                default:
+                    result[j++] = str[i];  // Copy other characters
+                    break;
+            }
+        } else {
+            result[j++] = str[i];  // Copy normal characters
+        }
+    }
+    result[j] = '\0';  // Null-terminate the result string
+    return result;
 }
 
 %}
 
 
-/* Flex option to only read from one file at a time */
-%option noyywrap
 
-/* Flex option to keep count of the line number */
-%option yylineno
 
 
 /*Regular expressions*/
@@ -192,9 +235,9 @@ comment \/\/.*
 
 
 %%
+{delim} {}
 {int} {
     newToken(++tokenCount, yylineno, yytext, yytext, "INT");
-    printf("%d: #%d \"%s\" %s %s <-integer\n", current->numline, current->numToken, current->raw_content, current->type, current->content);
 }
 
 {keyword} {
@@ -235,7 +278,10 @@ comment \/\/.*
 }
 
 {string} {
+    char* processed_string = processEscapeSequences(yytext);
     newToken(++tokenCount, yylineno, yytext, yytext, "STRING");
+    printf("%d: #%d \"%s\" %s \"%s\" <-char*\n", yylineno, tokenCount, yytext, "STRING", processed_string);
+    free(processed_string);  // Free the processed string
 }
 
 {comment} {

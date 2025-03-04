@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "al.h"
+#include "../include/al.h"
 
 int main(int argc, char *argv[]){
      if(argc>1){
@@ -29,7 +29,7 @@ int main(int argc, char *argv[]){
     Print(stdout);
 
     /*Free the memory allocated for the tokens in the list*/
-    FreeFunct();
+    freeList();
     
     return 0;
 }

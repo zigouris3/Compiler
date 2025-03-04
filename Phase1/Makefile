@@ -3,21 +3,20 @@ CC = gcc
 CFLAGS = -Wall 
 INC = include
 SRC = src
-BLD = build
 TEST = tests
 
 all: al
 
-al: $(SRC)/lex.l ${SRC}/al.c
-	$(LEX) -o $(BLD)/lex.yy.c $^ 
-	$(CC) $(CFLAGS) -o $(BLD)/phase1 $(BLD)/lex.yy.c
+al: $(SRC)/scanner.l $(SRC)/al.c
+	$(LEX) $(SRC)/scanner.l
+	$(CC) $(CFLAGS) -o phase1 lex.yy.c $(SRC)/al.c
 
 test: al
-	$(BLD)/phase1 $(TEST)/$(input)
+	./phase1 $(TEST)/$(input)
 
 run: al
-	$(BLD)/phase1
+	./phase1
 
 clean:
-	rm -f build/*
+	rm -f phase1 lex.yy.c
 	clear
