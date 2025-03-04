@@ -204,7 +204,14 @@ comment "/*"([^*]|\*+[^*/])*\*+"/"|\/\/.*
     return STRING;
 }
 
+{comment} {
+    newToken(++tokenCount, yylineno, yytext, yytext, "COMMENT");
+    return COMMENT;
+}
 
+. {
+    fprintf(stderr, "Error: Undefined input %s in line %d\n", yytext, yylineno);
+    exit(EXIT_FAILURE);
+}
 
-
-
+%%
