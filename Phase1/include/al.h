@@ -9,7 +9,7 @@ extern alpha_token_t *head;
 extern int tokenCount;
 int alpha_yylex(void* ylval);
 char* processEscapeSequences(const char* str);
-void newToken(int num, int line, char *value, char *rawV, char *type);
+alpha_token_t* newToken(int num, int line, char *value, char *rawV, char *type);
 void freeList();
 void printToken(FILE* stream, alpha_token_t* token, const char* additional_info);
 void printStringToken(FILE* stream, alpha_token_t* token);
