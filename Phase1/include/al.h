@@ -6,6 +6,7 @@ typedef struct alpha_token_t alpha_token_t;
 typedef struct TokenMap TokenMap;
 extern FILE* yyin;
 extern alpha_token_t *head;
+extern int tokenCount;
 int alpha_yylex(void* ylval);
 char* processEscapeSequences(const char* str);
 void newToken(int num, int line, char *value, char *rawV, char *type);

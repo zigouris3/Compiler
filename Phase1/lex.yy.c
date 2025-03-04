@@ -454,9 +454,8 @@ goto find_rule; \
 char *yytext;
 #line 1 "src/scanner.l"
 #define INITIAL 0
-/* Flex option to only read from one file at a time */
-/* Flex option to keep count of the line number */
-#line 8 "src/scanner.l"
+#line 2 "src/scanner.l"
+// Declare any other necessary structures or functions here
 /***
 Authors:    Dimitris Zigouris csd4631
             Kiriaki Palasidi  csd3815
@@ -483,48 +482,6 @@ struct alpha_token_t{
 /* First token and and the counter of the tokens */
 alpha_token_t *head = NULL; 
 int tokenCount=0;
-
-/* Create a new token and append it to the list*/
-void newToken(int num, int line,char *value, char *rawV,char *type){
-    alpha_token_t* token = (alpha_token_t*)malloc(sizeof(alpha_token_t));
-    if (!token) {
-        fprintf(stderr, "Memory allocation failed\n");
-        exit(EXIT_FAILURE);
-    }
-
-    token->num = num;
-    token->line = line;
-    token->value = value;
-    token->rawV = rawV;
-    token->type = type;
-    token->next = NULL;
-    token->prev = NULL;
-
-    if (head == NULL) {
-        head = token;
-    } else {
-        alpha_token_t* iter = head;
-        while (iter->next != NULL) {
-            iter = iter->next;
-        }
-        iter->next = token;
-        token->prev = iter;
-    }
-
-    return;
-}
-
-
-/* Free the list */
-void freeList(){
-    alpha_token_t* iter = head;
-    alpha_token_t* temp;
-    while(iter != NULL){
-        temp = iter;
-        iter = iter->next;
-        free(temp);
-    }
-}
 
 enum keywords {
     IF, ELSE, WHILE, FOR, FUNCTION, RETURN, BREAK, CONTINUE,
@@ -571,10 +528,10 @@ const char* punc_str[] = {
     "DOT", "DOUBLE_DOT"
 };
 
-typedef struct {
+struct TokenMap{
     const char *str;
     int enum_val;
-} TokenMap;
+};
 
 TokenMap keyword_map[] = {
     {"if", IF}, {"else", ELSE}, {"while", WHILE}, {"for", FOR},
@@ -597,6 +554,47 @@ TokenMap punc_map[] = {
     {NULL, -1}  // Sentinel value
 };
 
+/* Create a new token and append it to the list*/
+void newToken(int num, int line,char *value, char *rawV,char *type){
+    alpha_token_t* token = (alpha_token_t*)malloc(sizeof(alpha_token_t));
+    if (!token) {
+        fprintf(stderr, "Memory allocation failed\n");
+        exit(EXIT_FAILURE);
+    }
+
+    token->num = num;
+    token->line = line;
+    token->value = value;
+    token->rawV = rawV;
+    token->type = type;
+    token->next = NULL;
+    token->prev = NULL;
+
+    if (head == NULL) {
+        head = token;
+    } else {
+        alpha_token_t* iter = head;
+        while (iter->next != NULL) {
+            iter = iter->next;
+        }
+        iter->next = token;
+        token->prev = iter;
+    }
+
+    return;
+}
+
+
+/* Free the list */
+void freeList(){
+    alpha_token_t* iter = head;
+    alpha_token_t* temp;
+    while(iter != NULL){
+        temp = iter;
+        iter = iter->next;
+        free(temp);
+    }
+}
 int find_enum(const char *text, TokenMap *map) {
     for (int i = 0; map[i].str != NULL; i++) {
         if (strcmp(text, map[i].str) == 0) {
@@ -724,7 +722,7 @@ char* processEscapeSequences(const char* str) {
 }
 
 /*Regular expressions*/
-#line 728 "lex.yy.c"
+#line 726 "lex.yy.c"
 
 /* Macros after this point can all be overridden by user definitions in
  * section 1.
@@ -875,9 +873,9 @@ YY_DECL
 	register char *yy_cp, *yy_bp;
 	register int yy_act;
 
-#line 293 "src/scanner.l"
+#line 290 "src/scanner.l"
 
-#line 881 "lex.yy.c"
+#line 879 "lex.yy.c"
 
 	if ( yy_init )
 		{
@@ -970,12 +968,12 @@ do_action:	/* This label is used only to access EOF actions. */
 	{ /* beginning of action switch */
 case 1:
 YY_RULE_SETUP
-#line 294 "src/scanner.l"
+#line 291 "src/scanner.l"
 {}
 	YY_BREAK
 case 2:
 YY_RULE_SETUP
-#line 295 "src/scanner.l"
+#line 292 "src/scanner.l"
 {
     newToken(++tokenCount, yylineno, yytext, yytext, "INT");
     
@@ -983,7 +981,7 @@ YY_RULE_SETUP
 	YY_BREAK
 case 3:
 YY_RULE_SETUP
-#line 300 "src/scanner.l"
+#line 297 "src/scanner.l"
 {
   int enum_val = find_enum(yytext, keyword_map);
   if (enum_val == -1) {
@@ -995,7 +993,7 @@ YY_RULE_SETUP
 	YY_BREAK
 case 4:
 YY_RULE_SETUP
-#line 310 "src/scanner.l"
+#line 307 "src/scanner.l"
 {
   int enum_val = find_enum(yytext, operator_map);
   if (enum_val == -1) {
@@ -1007,7 +1005,7 @@ YY_RULE_SETUP
 	YY_BREAK
 case 5:
 YY_RULE_SETUP
-#line 320 "src/scanner.l"
+#line 317 "src/scanner.l"
 {
   int enum_val = find_enum(yytext, punc_map);
   if (enum_val == -1) {
@@ -1019,21 +1017,21 @@ YY_RULE_SETUP
 	YY_BREAK
 case 6:
 YY_RULE_SETUP
-#line 329 "src/scanner.l"
+#line 326 "src/scanner.l"
 {
     newToken(++tokenCount, yylineno, yytext, yytext, "ID");
 }
 	YY_BREAK
 case 7:
 YY_RULE_SETUP
-#line 333 "src/scanner.l"
+#line 330 "src/scanner.l"
 {
     newToken(++tokenCount, yylineno, yytext, yytext, "FLOAT");
 }
 	YY_BREAK
 case 8:
 YY_RULE_SETUP
-#line 337 "src/scanner.l"
+#line 334 "src/scanner.l"
 {
     char* processed_string = processEscapeSequences(yytext);
     newToken(++tokenCount, yylineno, yytext, yytext, "STRING");
@@ -1043,14 +1041,14 @@ YY_RULE_SETUP
 	YY_BREAK
 case 9:
 YY_RULE_SETUP
-#line 344 "src/scanner.l"
+#line 341 "src/scanner.l"
 {
     newToken(++tokenCount, yylineno, yytext, yytext, "COMMENT");
 }
 	YY_BREAK
 case 10:
 YY_RULE_SETUP
-#line 348 "src/scanner.l"
+#line 345 "src/scanner.l"
 {
     fprintf(stderr, "Error: Undefined input %s in line %d\n", yytext, yylineno);
     exit(EXIT_FAILURE);
@@ -1058,10 +1056,10 @@ YY_RULE_SETUP
 	YY_BREAK
 case 11:
 YY_RULE_SETUP
-#line 353 "src/scanner.l"
+#line 350 "src/scanner.l"
 ECHO;
 	YY_BREAK
-#line 1065 "lex.yy.c"
+#line 1063 "lex.yy.c"
 			case YY_STATE_EOF(INITIAL):
 				yyterminate();
 
@@ -1945,4 +1943,5 @@ int main()
 	return 0;
 	}
 #endif
-#line 353 "src/scanner.l"
+#line 350 "src/scanner.l"
+

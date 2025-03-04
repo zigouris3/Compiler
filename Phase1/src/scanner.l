@@ -1,10 +1,5 @@
-/* Flex option to only read from one file at a time */
-%option noyywrap
-
-/* Flex option to keep count of the line number */
-%option yylineno
-
 %{
+// Declare any other necessary structures or functions here
 /***
 Authors:    Dimitris Zigouris csd4631
             Kiriaki Palasidi  csd3815
@@ -77,10 +72,10 @@ const char* punc_str[] = {
     "DOT", "DOUBLE_DOT"
 };
 
-typedef struct {
+struct TokenMap{
     const char *str;
     int enum_val;
-} TokenMap;
+};
 
 TokenMap keyword_map[] = {
     {"if", IF}, {"else", ELSE}, {"while", WHILE}, {"for", FOR},
@@ -102,88 +97,6 @@ TokenMap punc_map[] = {
     {";", SEMI}, {",", COMMA}, {":", COLON}, {"::", NS}, {".", DOT}, {"..", DD},
     {NULL, -1}  // Sentinel value
 };
-
-
-%}
-
-
-/*Regular expressions*/
-letter [a-zA-Z]
-digit [0-9]
-underscore [_]
-id {letter}({letter}|{digit}|{underscore})*
-int {digit}+
-float {digit}*\.{digit}*
-keyword while|for|if|else|and|not|nil|or|true|false|local|function|continue|break|return
-operator =|==|!=|>=|<=|<|>|\+|\+\+|--|-=|\+=|\/|\*|-|%|\*=|\/=
-punc_mark \{|\}|\[|\]|\(|\)|;|,|:|::|\.|\.\.
-delim [ \n\t\v\r]
-string \"(\\.|[^\"])*\"  
-comment \/\/.*
-
-
-
-%%
-{delim} {}
-{int} {
-    newToken(++tokenCount, yylineno, yytext, yytext, "INT");
-    
-}
-
-{keyword} {
-  int enum_val = find_enum(yytext, keyword_map);
-  if (enum_val == -1) {
-      fprintf(stderr, "Error: Unrecognized keyword %s\n", yytext);
-      exit(EXIT_FAILURE);
-  }
-  newToken(++tokenCount, yylineno, "KEYWORD", yytext, keyword_str[enum_val]);
-}
-
-
-{operator} {
-  int enum_val = find_enum(yytext, operator_map);
-  if (enum_val == -1) {
-      fprintf(stderr, "Error: Unrecognized operator %s\n", yytext);
-      exit(EXIT_FAILURE);
-  }
-  newToken(++tokenCount, yylineno, "OPERATOR", yytext, operator_str[enum_val]);
-}
-
-
-{punc_mark} {
-  int enum_val = find_enum(yytext, punc_map);
-  if (enum_val == -1) {
-      fprintf(stderr, "Error: Unrecognized punctuation %s\n", yytext);
-      exit(EXIT_FAILURE);
-  }
-  newToken(++tokenCount, yylineno, "PUNCTUATION", yytext, punc_str[enum_val]);
-}
-
-{id} {
-    newToken(++tokenCount, yylineno, yytext, yytext, "ID");
-}
-
-{float} {
-    newToken(++tokenCount, yylineno, yytext, yytext, "FLOAT");
-}
-
-{string} {
-    char* processed_string = processEscapeSequences(yytext);
-    newToken(++tokenCount, yylineno, yytext, yytext, "STRING");
-    printf("%d: #%d \"%s\" %s \"%s\" <-char*\n", yylineno, tokenCount, yytext, "STRING", processed_string);
-    free(processed_string);  // Free the processed string
-}
-
-{comment} {
-    newToken(++tokenCount, yylineno, yytext, yytext, "COMMENT");
-}
-
-. {
-    fprintf(stderr, "Error: Undefined input %s in line %d\n", yytext, yylineno);
-    exit(EXIT_FAILURE);
-}
-
-%%
 
 /* Create a new token and append it to the list*/
 void newToken(int num, int line,char *value, char *rawV,char *type){
@@ -351,3 +264,87 @@ char* processEscapeSequences(const char* str) {
     result[j] = '\0';  // Null-terminate the result string
     return result;
 }
+
+%}
+
+%option noyywrap
+%option yylineno
+
+
+/*Regular expressions*/
+letter [a-zA-Z]
+digit [0-9]
+underscore [_]
+id {letter}({letter}|{digit}|{underscore})*
+int {digit}+
+float {digit}*\.{digit}*
+keyword while|for|if|else|and|not|nil|or|true|false|local|function|continue|break|return
+operator =|==|!=|>=|<=|<|>|\+|\+\+|--|-=|\+=|\/|\*|-|%|\*=|\/=
+punc_mark \{|\}|\[|\]|\(|\)|;|,|:|::|\.|\.\.
+delim [ \n\t\v\r]
+string \"(\\.|[^\"])*\"  
+comment \/\/.*
+
+
+
+%%
+{delim} {}
+{int} {
+    newToken(++tokenCount, yylineno, yytext, yytext, "INT");
+    
+}
+
+{keyword} {
+  int enum_val = find_enum(yytext, keyword_map);
+  if (enum_val == -1) {
+      fprintf(stderr, "Error: Unrecognized keyword %s\n", yytext);
+      exit(EXIT_FAILURE);
+  }
+  newToken(++tokenCount, yylineno, "KEYWORD", yytext, keyword_str[enum_val]);
+}
+
+
+{operator} {
+  int enum_val = find_enum(yytext, operator_map);
+  if (enum_val == -1) {
+      fprintf(stderr, "Error: Unrecognized operator %s\n", yytext);
+      exit(EXIT_FAILURE);
+  }
+  newToken(++tokenCount, yylineno, "OPERATOR", yytext, operator_str[enum_val]);
+}
+
+
+{punc_mark} {
+  int enum_val = find_enum(yytext, punc_map);
+  if (enum_val == -1) {
+      fprintf(stderr, "Error: Unrecognized punctuation %s\n", yytext);
+      exit(EXIT_FAILURE);
+  }
+  newToken(++tokenCount, yylineno, "PUNCTUATION", yytext, punc_str[enum_val]);
+}
+
+{id} {
+    newToken(++tokenCount, yylineno, yytext, yytext, "ID");
+}
+
+{float} {
+    newToken(++tokenCount, yylineno, yytext, yytext, "FLOAT");
+}
+
+{string} {
+    char* processed_string = processEscapeSequences(yytext);
+    newToken(++tokenCount, yylineno, yytext, yytext, "STRING");
+    printf("%d: #%d \"%s\" %s \"%s\" <-char*\n", yylineno, tokenCount, yytext, "STRING", processed_string);
+    free(processed_string);  // Free the processed string
+}
+
+{comment} {
+    newToken(++tokenCount, yylineno, yytext, yytext, "COMMENT");
+}
+
+. {
+    fprintf(stderr, "Error: Undefined input %s in line %d\n", yytext, yylineno);
+    exit(EXIT_FAILURE);
+}
+
+%%
