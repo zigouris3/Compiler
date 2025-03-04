@@ -540,6 +540,21 @@ enum punc_mark {
     LAB, RAB, LB, RB, LP, RP, SEMI, COMMA, COLON, NS, DOT, DD
 };
 
+typedef enum {
+    STRING,
+    IDENTIFIER,
+    KEYWORD,
+    OPERATOR,
+    PUNCT_MARK,
+    COMMENT,
+    INTEGER,
+    FLOAT,
+    BLOCK_COMMENT,
+    SINGLE_LINE_COMMENT,
+    NESTED_COMMENT,
+    UNKNOWN
+} TokenType;
+
 const char* keyword_str[] = {
     "IF", "ELSE", "WHILE", "FOR", "FUNCTION", "RETURN", "BREAK", "CONTINUE",
     "AND", "NOT", "OR", "LOCAL", "TRUE", "FALSE", "NIL"
@@ -591,36 +606,78 @@ int find_enum(const char *text, TokenMap *map) {
     return -1; // Not found
 }
 
-// A print function, that takes as a parameter the stream at which we want to print the output
+
+// Function to map string type to TokenType enum
+TokenType getTokenType(const char* type) {
+    if (strcmp(type, "STRING") == 0) return STRING;
+    if (strcmp(type, "IDENTIFIER") == 0) return IDENTIFIER;
+    if (strcmp(type, "KEYWORD") == 0) return KEYWORD;
+    if (strcmp(type, "OPERATOR") == 0) return OPERATOR;
+    if (strcmp(type, "PUNCT_MARK") == 0) return PUNCT_MARK;
+    if (strcmp(type, "COMMENT") == 0) return COMMENT;
+    if (strcmp(type, "INTEGER") == 0) return INTEGER;
+    if (strcmp(type, "FLOAT") == 0) return FLOAT;
+    if (strcmp(type, "BLOCK_COMMENT") == 0) return BLOCK_COMMENT;
+    if (strcmp(type, "SINGLE_LINE_COMMENT") == 0) return SINGLE_LINE_COMMENT;
+    if (strcmp(type, "NESTED_COMMENT") == 0) return NESTED_COMMENT;
+    return UNKNOWN;
+}
+
+// Helper function to print the common part of the token
+void printToken(FILE* stream, alpha_token_t* token, const char* additional_info) {
+    fprintf(stream, "%d: #%d \"%s\" %s %s %s\n", token->numline, token->numToken, token->raw_content, token->type, token->content, additional_info);
+}
+
+// Function to handle string tokens and escape sequences
+void printStringToken(FILE* stream, alpha_token_t* token) {
+    char* processed_content = processEscapeSequences(token->raw_content);
+    fprintf(stream, "%d: #%d %s %s %s <-char*\n", token->numline, token->numToken, token->raw_content, token->type, processed_content);
+    free(processed_content);
+}
+
+// General print function
 void Print(FILE* stream) {
     fprintf(stream, "\n\n=======================Lexical Analysis==========================\n\n");
-    // alpha_token_t* current = head;
+    alpha_token_t* current = head;
 
-    // while (current) {
-    //     if (!strcmp(current->type, "STRING")) {
-    //         char* processed_content = processEscapeSequences(current->raw_content);
-    //         fprintf(stream, "%d: #%d %s %s %s <-char*\n", current->numline, current->numToken, current->raw_content, current->type, processed_content);
-    //         free(processed_content);
-    //     } else if (!strcmp(current->type, "IDENTIFIER")) {
-    //         fprintf(stream, "%d: #%d \"%s\" %s %s <-char*\n", current->numline, current->numToken, current->raw_content, current->type, current->content);
-    //     } else if (!strcmp(current->type, "KEYWORD") || !strcmp(current->type, "OPERATOR") || !strcmp(current->type, "PUNCT_MARK") || !strcmp(current->type, "COMMENT")) {
-    //         fprintf(stream, "%d: #%d \"%s\" %s %s <-enumerated\n", current->numline, current->numToken, current->raw_content, current->type, current->content);
-    //     } else if (!strcmp(current->type, "INTEGER")) {
-    //         fprintf(stream, "%d: #%d \"%s\" %s %s <-integer\n", current->numline, current->numToken, current->raw_content, current->type, current->content);
-    //     }else if (!strcmp(current->type, "FLOAT")) {
-    //         fprintf(stream, "%d: #%d \"%s\" %s %s <-float\n", current->numline, current->numToken, current->raw_content, current->type, current->content);
-    //     } else if (!strcmp(current->type, "BLOCK_COMMENT")) {
-    //         fprintf(stream, "%d: #%d \"%s\" %s %s <-block_comment\n", current->numline, current->numToken, current->raw_content, current->type, current->content);
-    //     }else if (!strcmp(current->type, "SINGLE_LINE_COMMNENT")) {
-    //         fprintf(stream, "%d: #%d \"%s\" %s %s <-single_line_comment\n", current->numline, current->numToken, current->raw_content, current->type, current->content);
-    //     }else if (!strcmp(current->type, "NESTED_COMMENT")) {
-    //         fprintf(stream, "%d: #%d \"%s\" %s %s <-nested_comment\n", current->numline, current->numToken, current->raw_content, current->type, current->content);
-    //     }else{
-    //       // For debugging
-    //       fprintf(stream,"Error in printing");
-    //     }
-    //     current = current->next;
-    // }
+    while (current) {
+        TokenType type = getTokenType(current->type);
+
+        switch (type) {
+            case STRING:
+                printStringToken(stream, current);
+                break;
+            case IDENTIFIER:
+                printToken(stream, current, "<-char*");
+                break;
+            case KEYWORD:
+            case OPERATOR:
+            case PUNCT_MARK:
+            case COMMENT:
+                printToken(stream, current, "<-enumerated");
+                break;
+            case INTEGER:
+                printToken(stream, current, "<-integer");
+                break;
+            case FLOAT:
+                printToken(stream, current, "<-float");
+                break;
+            case BLOCK_COMMENT:
+                printToken(stream, current, "<-block_comment");
+                break;
+            case SINGLE_LINE_COMMENT:
+                printToken(stream, current, "<-single_line_comment");
+                break;
+            case NESTED_COMMENT:
+                printToken(stream, current, "<-nested_comment");
+                break;
+            default:
+                // For debugging if no type matched
+                fprintf(stream, "Error in printing\n");
+                break;
+        }
+        current = current->next;
+    }
 }
 
 char* processEscapeSequences(const char* str) {
@@ -665,7 +722,7 @@ char* processEscapeSequences(const char* str) {
 }
 
 /*Regular expressions*/
-#line 669 "lex.yy.c"
+#line 726 "lex.yy.c"
 
 /* Macros after this point can all be overridden by user definitions in
  * section 1.
@@ -816,9 +873,9 @@ YY_DECL
 	register char *yy_cp, *yy_bp;
 	register int yy_act;
 
-#line 237 "src/scanner.l"
+#line 294 "src/scanner.l"
 
-#line 822 "lex.yy.c"
+#line 879 "lex.yy.c"
 
 	if ( yy_init )
 		{
@@ -911,19 +968,19 @@ do_action:	/* This label is used only to access EOF actions. */
 	{ /* beginning of action switch */
 case 1:
 YY_RULE_SETUP
-#line 238 "src/scanner.l"
+#line 295 "src/scanner.l"
 {}
 	YY_BREAK
 case 2:
 YY_RULE_SETUP
-#line 239 "src/scanner.l"
+#line 296 "src/scanner.l"
 {
     newToken(++tokenCount, yylineno, yytext, yytext, "INT");
 }
 	YY_BREAK
 case 3:
 YY_RULE_SETUP
-#line 243 "src/scanner.l"
+#line 300 "src/scanner.l"
 {
   int enum_val = find_enum(yytext, keyword_map);
   if (enum_val == -1) {
@@ -935,7 +992,7 @@ YY_RULE_SETUP
 	YY_BREAK
 case 4:
 YY_RULE_SETUP
-#line 253 "src/scanner.l"
+#line 310 "src/scanner.l"
 {
   int enum_val = find_enum(yytext, operator_map);
   if (enum_val == -1) {
@@ -947,7 +1004,7 @@ YY_RULE_SETUP
 	YY_BREAK
 case 5:
 YY_RULE_SETUP
-#line 263 "src/scanner.l"
+#line 320 "src/scanner.l"
 {
   int enum_val = find_enum(yytext, punc_map);
   if (enum_val == -1) {
@@ -959,21 +1016,21 @@ YY_RULE_SETUP
 	YY_BREAK
 case 6:
 YY_RULE_SETUP
-#line 272 "src/scanner.l"
+#line 329 "src/scanner.l"
 {
     newToken(++tokenCount, yylineno, yytext, yytext, "ID");
 }
 	YY_BREAK
 case 7:
 YY_RULE_SETUP
-#line 276 "src/scanner.l"
+#line 333 "src/scanner.l"
 {
     newToken(++tokenCount, yylineno, yytext, yytext, "FLOAT");
 }
 	YY_BREAK
 case 8:
 YY_RULE_SETUP
-#line 280 "src/scanner.l"
+#line 337 "src/scanner.l"
 {
     char* processed_string = processEscapeSequences(yytext);
     newToken(++tokenCount, yylineno, yytext, yytext, "STRING");
@@ -983,14 +1040,14 @@ YY_RULE_SETUP
 	YY_BREAK
 case 9:
 YY_RULE_SETUP
-#line 287 "src/scanner.l"
+#line 344 "src/scanner.l"
 {
     newToken(++tokenCount, yylineno, yytext, yytext, "COMMENT");
 }
 	YY_BREAK
 case 10:
 YY_RULE_SETUP
-#line 291 "src/scanner.l"
+#line 348 "src/scanner.l"
 {
     fprintf(stderr, "Error: Undefined input %s in line %d\n", yytext, yylineno);
     exit(EXIT_FAILURE);
@@ -998,10 +1055,10 @@ YY_RULE_SETUP
 	YY_BREAK
 case 11:
 YY_RULE_SETUP
-#line 296 "src/scanner.l"
+#line 353 "src/scanner.l"
 ECHO;
 	YY_BREAK
-#line 1005 "lex.yy.c"
+#line 1062 "lex.yy.c"
 			case YY_STATE_EOF(INITIAL):
 				yyterminate();
 
@@ -1885,4 +1942,4 @@ int main()
 	return 0;
 	}
 #endif
-#line 296 "src/scanner.l"
+#line 353 "src/scanner.l"

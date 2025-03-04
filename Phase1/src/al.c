@@ -17,9 +17,6 @@ int main(int argc, char *argv[]){
         yyin=stdin;
     }
 
-    printf("=================================================================\n");
-    printf("Lexicographical analysis of the given input is being processed...\n");
-    printf("=================================================================\n\n");
 
     /*This calls the lexicographical analysis with the head of the list
     and will fill the list with all found tokens */
