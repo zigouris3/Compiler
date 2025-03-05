@@ -25,49 +25,7 @@ struct alpha_token_t{
 
 /* First token and and the counter of the tokens */
 alpha_token_t *head = NULL; 
-int tokenCount=0;
-
-/* Create a new token and append it to the list*/
-void newToken(int num, int line,char *value, char *rawV,char *type){
-    alpha_token_t* token = (alpha_token_t*)malloc(sizeof(alpha_token_t));
-    if (!token) {
-        fprintf(stderr, "Memory allocation failed\n");
-        exit(EXIT_FAILURE);
-    }
-
-    token->num = num;
-    token->line = line;
-    token->value = value;
-    token->rawV = rawV;
-    token->type = type;
-    token->next = NULL;
-    token->prev = NULL;
-
-    if (head == NULL) {
-        head = token;
-    } else {
-        alpha_token_t* iter = head;
-        while (iter->next != NULL) {
-            iter = iter->next;
-        }
-        iter->next = token;
-        token->prev = iter;
-    }
-
-    return;
-}
-
-
-/* Free the list */
-void freeList(){
-    alpha_token_t* iter = head;
-    alpha_token_t* temp;
-    while(iter != NULL){
-        temp = iter;
-        iter = iter->next;
-        free(temp);
-    }
-}
+int tokenCount = 0;
 
 enum keywords {
     IF, ELSE, WHILE, FOR, FUNCTION, RETURN, BREAK, CONTINUE,
@@ -98,17 +56,15 @@ typedef enum {
     UNKNOWN
 } TokenType;
 
-const char* keyword_str[] = {
+char* keyword_str[] = {
     "IF", "ELSE", "WHILE", "FOR", "FUNCTION", "RETURN", "BREAK", "CONTINUE",
     "AND", "NOT", "OR", "LOCAL", "TRUE", "FALSE", "NIL"
 };
-
-const char* operator_str[] = {
+char* operator_str[] = {
     "ASSIGN", "PLUS", "MINUS", "MULTI", "DIV", "MOD", "EQUAL", "NEQUAL",
     "INC", "DEC", "GT", "LT", "GTE", "LTE"
 };
-
-const char* punc_str[] = {
+ char* punc_str[] = {
     "LEFT_BRACE", "RIGHT_BRACE", "LEFT_BRACKET", "RIGHT_BRACKET",
     "LEFT_PAREN", "RIGHT_PAREN", "SEMICOLON", "COMMA", "COLON", "NS",
     "DOT", "DOUBLE_DOT"
@@ -140,8 +96,94 @@ TokenMap punc_map[] = {
     {NULL, -1}  // Sentinel value
 };
 
+
+%}
+
+%option noyywrap
+%option yylineno
+/* Create a STATE[sub-Lex] to handle comments */
+
+%x COMMENT_STATE 
+
+/*Regular expressions*/
+letter [a-zA-Z]
+digit [0-9]
+underscore [_]
+id {letter}({letter}|{digit}|{underscore})*
+int {digit}+
+float {digit}*\.{digit}*
+keyword while|for|if|else|and|not|nil|or|true|false|local|function|continue|break|return
+operator =|==|!=|>=|<=|<|>|\+|\+\+|--|-=|\+=|\/|\*|-|%|\*=|\/=
+punc_mark \{|\}|\[|\]|\(|\)|;|,|:|::|\.|\.\.
+delim [ \n\t\v\r]
+string \"(\\.|[^\"])*\"  
+comment \/\/.*
+
+/*=====================================================================================================================================*/
+%%
+
+"/*"    { handleComment("BLOCK_COMMENT");}
+
+{delim} {}
+{int} {
+   newToken(++tokenCount, yylineno, yytext, yytext, "INT");
+    
+}
+
+{keyword} {
+  int enum_val = find_enum(yytext, keyword_map);
+  if (enum_val == -1) {
+      fprintf(stderr, "Error: Unrecognized keyword %s\n", yytext);
+      exit(EXIT_FAILURE);
+  }
+  newToken(++tokenCount, yylineno,keyword_str[enum_val] , yytext, "KEYWORD");
+}
+
+
+{operator} {
+  int enum_val = find_enum(yytext, operator_map);
+  if (enum_val == -1) {
+      fprintf(stderr, "Error: Unrecognized operator %s\n", yytext);
+      exit(EXIT_FAILURE);
+  }
+  newToken(++tokenCount, yylineno, operator_str[enum_val], yytext, "OPERATOR");
+}
+
+
+{punc_mark} {
+  int enum_val = find_enum(yytext, punc_map);
+  if (enum_val == -1) {
+      fprintf(stderr, "Error: Unrecognized punctuation %s\n", yytext);
+      exit(EXIT_FAILURE);
+  }
+  newToken(++tokenCount, yylineno,punc_str[enum_val] , yytext, "PUNCTUATION");
+}
+
+
+{float} {
+    newToken(++tokenCount, yylineno, yytext, yytext, "FLOAT");
+}
+
+{string} {
+    char* processed_string = processEscapeSequences(yytext);
+    newToken(++tokenCount, yylineno, yytext, yytext, "STRING");
+    free(processed_string);  // Free the processed string
+}
+
+{comment} {
+    newToken(++tokenCount, yylineno, yytext, yytext, "SINGLE_LINE_COMMENT");
+}
+{id} {
+    newToken(++tokenCount, yylineno, yytext, yytext, "ID");
+}
+. {
+    fprintf(stderr, "Error: Undefined input %s in line %d\n", yytext, yylineno);
+}
+
+%%
+
 /* Create a new token and append it to the list*/
-alpha_token_t* newToken(int num, int line, char *value, char *rawV, char *type) {
+void newToken(int num, int line, char *value, char *rawV, char *type) {
     alpha_token_t* token = (alpha_token_t*)malloc(sizeof(alpha_token_t));
     if (!token) {
         fprintf(stderr, "Memory allocation failed\n");
@@ -168,21 +210,10 @@ alpha_token_t* newToken(int num, int line, char *value, char *rawV, char *type) 
         token->prev = iter;    // Set the previous pointer of the new token
     }
 
-    return token;
+    return ;
 }
 
 
-
-/* Free the list */
-void freeList(){
-    alpha_token_t* iter = head;
-    alpha_token_t* temp;
-    while(iter != NULL){
-        temp = iter;
-        iter = iter->next;
-        free(temp);
-    }
-}
 int find_enum(const char *text, TokenMap *map) {
     for (int i = 0; map[i].str != NULL; i++) {
         if (strcmp(text, map[i].str) == 0) {
@@ -191,7 +222,6 @@ int find_enum(const char *text, TokenMap *map) {
     }
     return -1; // Not found
 }
-
 
 TokenType getTokenType(const char* type) {
     if (strcmp(type, "STRING") == 0) return STRING;
@@ -209,15 +239,101 @@ TokenType getTokenType(const char* type) {
     // If no match, return UNKNOWN (can be used for debugging or error handling)
     return UNKNOWN;
 }
+char* processEscapeSequences(const char* str) {
+    int len = strlen(str);
+    char* result = (char*)malloc(len + 1);
+    if (!result) {
+        fprintf(stderr, "Memory allocation failed\n");
+        exit(EXIT_FAILURE);
+    }
 
+    int j = 0;
+    for (int i = 0; i < len; ++i) {
+        if (str[i] == '\\' && i + 1 < len) {
+            // Handle escape sequences
+            switch (str[i + 1]) {
+                case 'n':
+                    result[j++] = '\n';  // Newline
+                    i++;  // Skip the 'n'
+                    break;
+                case 't':
+                    result[j++] = '\t';  // Tab
+                    i++;  // Skip the 't'
+                    break;
+                case '\\':
+                    result[j++] = '\\';  // Backslash
+                    i++;  // Skip the second backslash
+                    break;
+                case '"':
+                    result[j++] = '"';   // Quote
+                    i++;  // Skip the quote
+                    break;
+                default:
+                    result[j++] = str[i];  // Copy other characters
+                    break;
+            }
+        } else {
+            result[j++] = str[i];  // Copy normal characters
+        }
+    }
+    result[j] = '\0';  // Null-terminate the result string
+    return result;
+}
+void handleComment(char* commentType) {
+    char currentChar, nextChar;
+
+    // Save the line where the comment begins
+    int commentStartLine = yylineno;
+
+    // Buffer to store line range as a string
+    char lineRange[20];
+
+    // Loop through the input until we hit EOF, checking for closing block comment (*/) or new nested comment (/*)
+    while ((currentChar = input()) != '\0') {
+        switch (currentChar) {
+
+        case '*':
+            nextChar = input();
+            if (nextChar == '/') {
+                // Found the closing (*/) of the block comment
+
+                // Format the line range string (e.g., "9-14")
+                snprintf(lineRange, sizeof(lineRange), "%d-%d", commentStartLine, yylineno);
+
+                // Record the token and return
+                newToken(++tokenCount,commentStartLine, commentType, lineRange,"COMMENT");
+                return;
+            } else {
+                unput(nextChar);
+            }
+            break;
+
+        case '/':
+            nextChar = input();
+            if (nextChar == '*') {
+                // Nested comment detected, recursively handle it
+                handleComment("NESTED_COMMENT");
+            } else {
+                unput(nextChar);
+            }
+            break;
+
+        default:
+            continue;
+        }
+    }
+
+    // If EOF is reached and the comment is still not closed
+    printf("Error:\n\tUnterminated comment at line: %d\n", commentStartLine);
+}
 void printToken(FILE* stream, alpha_token_t* token, const char* additional_info) {
-    // Using the correct struct field names
+    
     fprintf(stream, "%d: #%d \"%s\" %s %s %s\n", token->line, token->num, token->rawV, token->type, token->value, additional_info);
 }
 
 // Function to handle string tokens and escape sequences
 void printStringToken(FILE* stream, alpha_token_t* token) {
-    // Using the correct struct field names
+
     char* processed_content = processEscapeSequences(token->rawV);
     fprintf(stream, "%d: #%d %s %s %s <-char*\n", token->line, token->num, token->rawV, token->type, processed_content);
     free(processed_content);
@@ -277,129 +393,13 @@ void Print(FILE* stream) {
     }
 }
 
-
-char* processEscapeSequences(const char* str) {
-    int len = strlen(str);
-    char* result = (char*)malloc(len + 1);
-    if (!result) {
-        fprintf(stderr, "Memory allocation failed\n");
-        exit(EXIT_FAILURE);
+/* Free the list */
+void freeList(){
+    alpha_token_t* iter = head;
+    alpha_token_t* temp;
+    while(iter != NULL){
+        temp = iter;
+        iter = iter->next;
+        free(temp);
     }
-
-    int j = 0;
-    for (int i = 0; i < len; ++i) {
-        if (str[i] == '\\' && i + 1 < len) {
-            // Handle escape sequences
-            switch (str[i + 1]) {
-                case 'n':
-                    result[j++] = '\n';  // Newline
-                    i++;  // Skip the 'n'
-                    break;
-                case 't':
-                    result[j++] = '\t';  // Tab
-                    i++;  // Skip the 't'
-                    break;
-                case '\\':
-                    result[j++] = '\\';  // Backslash
-                    i++;  // Skip the second backslash
-                    break;
-                case '"':
-                    result[j++] = '"';   // Quote
-                    i++;  // Skip the quote
-                    break;
-                default:
-                    result[j++] = str[i];  // Copy other characters
-                    break;
-            }
-        } else {
-            result[j++] = str[i];  // Copy normal characters
-        }
-    }
-    result[j] = '\0';  // Null-terminate the result string
-    return result;
 }
-
-%}
-
-%option noyywrap
-%option yylineno
-
-
-/*Regular expressions*/
-letter [a-zA-Z]
-digit [0-9]
-underscore [_]
-id {letter}({letter}|{digit}|{underscore})*
-int {digit}+
-float {digit}*\.{digit}*
-keyword while|for|if|else|and|not|nil|or|true|false|local|function|continue|break|return
-operator =|==|!=|>=|<=|<|>|\+|\+\+|--|-=|\+=|\/|\*|-|%|\*=|\/=
-punc_mark \{|\}|\[|\]|\(|\)|;|,|:|::|\.|\.\.
-delim [ \n\t\v\r]
-string \"(\\.|[^\"])*\"  
-comment \/\/.*
-
-
-
-%%
-{delim} {}
-{int} {
-    alpha_token_t* temp = newToken(++tokenCount, yylineno, yytext, yytext, "INT");
-    // printf("%d: #%d %s %s %s <-integerfrom\n", yylineno, tokenCount, yytext, "INT", yytext);
-    printf("%d: #%d %s %s %s <-integerfrom\n", yylineno, tokenCount, temp->value, temp->type, temp->rawV);
-    
-}
-
-{keyword} {
-  int enum_val = find_enum(yytext, keyword_map);
-  if (enum_val == -1) {
-      fprintf(stderr, "Error: Unrecognized keyword %s\n", yytext);
-      exit(EXIT_FAILURE);
-  }
-  newToken(++tokenCount, yylineno,keyword_str[enum_val] , yytext, "KEYWORD");
-}
-
-
-{operator} {
-  int enum_val = find_enum(yytext, operator_map);
-  if (enum_val == -1) {
-      fprintf(stderr, "Error: Unrecognized operator %s\n", yytext);
-      exit(EXIT_FAILURE);
-  }
-  newToken(++tokenCount, yylineno, operator_str[enum_val], yytext, "OPERATOR");
-}
-
-
-{punc_mark} {
-  int enum_val = find_enum(yytext, punc_map);
-  if (enum_val == -1) {
-      fprintf(stderr, "Error: Unrecognized punctuation %s\n", yytext);
-      exit(EXIT_FAILURE);
-  }
-  newToken(++tokenCount, yylineno,punc_str[enum_val] , yytext, "PUNCTUATION");
-}
-
-{id} {
-    newToken(++tokenCount, yylineno, yytext, yytext, "ID");
-}
-
-{float} {
-    newToken(++tokenCount, yylineno, yytext, yytext, "FLOAT");
-}
-
-{string} {
-    char* processed_string = processEscapeSequences(yytext);
-    newToken(++tokenCount, yylineno, yytext, yytext, "STRING");
-    free(processed_string);  // Free the processed string
-}
-
-{comment} {
-    newToken(++tokenCount, yylineno, yytext, yytext, "COMMENT");
-}
-
-. {
-    fprintf(stderr, "Error: Undefined input %s in line %d\n", yytext, yylineno);
-    exit(EXIT_FAILURE);
-}
-
-%%
