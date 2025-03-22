@@ -103,8 +103,6 @@ TokenMap punc_map[] = {
 %option yylineno
 /* Create a STATE[sub-Lex] to handle comments */
 
-%x COMMENT_STATE 
-
 /*Regular expressions*/
 letter [a-zA-Z]
 digit [0-9]
