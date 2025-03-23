@@ -101,9 +101,7 @@ TokenMap punc_map[] = {
 
 %option noyywrap
 %option yylineno
-/* Create a STATE[sub-Lex] to handle comments */
 
-%x COMMENT_STATE 
 
 /*Regular expressions*/
 letter [a-zA-Z]
@@ -111,7 +109,7 @@ digit [0-9]
 underscore [_]
 id {letter}({letter}|{digit}|{underscore})*
 int {digit}+
-float {digit}*\.{digit}*
+float {int}\.{int}*
 keyword while|for|if|else|and|not|nil|or|true|false|local|function|continue|break|return
 operator =|==|!=|>=|<=|<|>|\+|\+\+|--|-=|\+=|\/|\*|-|%|\*=|\/=
 punc_mark \{|\}|\[|\]|\(|\)|;|,|:|::|\.|\.\.
@@ -325,6 +323,7 @@ void handleComment(char* commentType) {
 
     // If EOF is reached and the comment is still not closed
     printf("Error:\n\tUnterminated comment at line: %d\n", commentStartLine);
+    return;
 }
 void printToken(FILE* stream, alpha_token_t* token, const char* additional_info) {
     
