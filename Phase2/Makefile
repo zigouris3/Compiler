@@ -9,14 +9,14 @@ all: al
 
 al: $(SRC)/scanner.l $(SRC)/al.c
 	$(LEX) $(SRC)/scanner.l
-	$(CC) $(CFLAGS) -o phase1 lex.yy.c $(SRC)/al.c
+	$(CC) $(CFLAGS) -o phase2 lex.yy.c $(SRC)/al.c
 
 test: al
 	./phase1 $(TEST)/$(input)
 
 run: al
-	./phase1
+	./phase2
 
 clean:
-	rm -f phase1 lex.yy.c
+	rm -f phase2 lex.yy.c
 	clear
