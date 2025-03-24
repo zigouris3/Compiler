@@ -1,8 +1,9 @@
 %{
 #include <iostream>
+#include <string>
 #include <cstdlib>
 #include <cstdio>
-#include "symtable.h"
+#include "symTable.h"
 #include "semantics.h"
 
 extern int yylineno;
@@ -32,26 +33,33 @@ SymbolTable symbolTable;
 
 %type <sym> lvalue
 %type <sym> funcdef
+%type <sym> member
+%type <sym> call
+%type <sym> primary
+%type <sym> expr
+%type <sym> term
+%type <sym> assignexpr
 
-/* Define operator precedence */
+/* Define operator precedence (highest to lowest) */
+%right ASSIGN
 %left OR
 %left AND
 %nonassoc EQUAL NEQUAL
 %nonassoc GT GTE LT LTE
 %left PLUS MINUS
 %left MULTI DIV MOD
-%right NOT
-%left DOT
-%right ASSIGN
+%right NOT UMINUS
+%left DOT DD
+%left LB RB
+%left LP RP
 %nonassoc INC DEC
-%nonassoc UMINUS
 
 %start program
 
 %%
 
-program       : stmt_list                           
-              { 
+program       : stmt_list
+              {
                   std::cout << "program -> stmt_list" << std::endl;
                   
                   // At the end of parsing, print the symbol table
@@ -59,25 +67,31 @@ program       : stmt_list
               }
               ;
 
-stmt_list     : stmt stmt_list              
+stmt_list     : stmt stmt_list
+              {
+                  std::cout << "stmt_list -> stmt stmt_list" << std::endl;
+              }
               | /* empty */
+              {
+                  std::cout << "stmt_list -> empty" << std::endl;
+              }
               ;
 
-stmt          : expr SEMI                           
-              { 
-                  std::cout << "stmt -> expr;" << std::endl; 
+stmt          : expr SEMI
+              {
+                  std::cout << "stmt -> expr;" << std::endl;
               }
               | ifstmt
               | whilestmt
               | forstmt
               | returnstmt
-              | BREAK SEMI                          
-              { 
-                  std::cout << "stmt -> break;" << std::endl; 
+              | BREAK SEMI
+              {
+                  std::cout << "stmt -> break;" << std::endl;
               }
-              | CONTINUE SEMI                       
-              { 
-                  std::cout << "stmt -> continue;" << std::endl; 
+              | CONTINUE SEMI
+              {
+                  std::cout << "stmt -> continue;" << std::endl;
               }
               | block
               | funcdef SEMI
@@ -90,54 +104,106 @@ stmt          : expr SEMI
               }
               ;
 
-whilestmt     : WHILE LP expr RP stmt
-              {
-                  std::cout << "whilestmt -> while (expr) stmt" << std::endl;
-              }
-              ;
-
-forstmt       : FOR LP elist SEMI expr SEMI elist RP stmt
-              {
-                  std::cout << "forstmt -> for (elist; expr; elist) stmt" << std::endl;
-              }
-              ;
-
-returnstmt    : RETURN expr SEMI
-              {
-                  std::cout << "returnstmt -> return expr;" << std::endl;
-              }
-              | RETURN SEMI
-              {
-                  std::cout << "returnstmt -> return;" << std::endl;
-              }
-              ;
-
 expr          : assignexpr
+              {
+                  std::cout << "expr -> assignexpr" << std::endl;
+                  $$ = $1;
+              }
               | expr PLUS expr
+              {
+                  std::cout << "expr -> expr + expr" << std::endl;
+                  $$ = nullptr; // For expressions, we're not tracking intermediate symbols
+              }
               | expr MINUS expr
+              {
+                  std::cout << "expr -> expr - expr" << std::endl;
+                  $$ = nullptr;
+              }
               | expr MULTI expr
+              {
+                  std::cout << "expr -> expr * expr" << std::endl;
+                  $$ = nullptr;
+              }
               | expr DIV expr
+              {
+                  std::cout << "expr -> expr / expr" << std::endl;
+                  $$ = nullptr;
+              }
               | expr MOD expr
+              {
+                  std::cout << "expr -> expr % expr" << std::endl;
+                  $$ = nullptr;
+              }
               | expr GT expr
+              {
+                  std::cout << "expr -> expr > expr" << std::endl;
+                  $$ = nullptr;
+              }
               | expr GTE expr
+              {
+                  std::cout << "expr -> expr >= expr" << std::endl;
+                  $$ = nullptr;
+              }
               | expr LT expr
+              {
+                  std::cout << "expr -> expr < expr" << std::endl;
+                  $$ = nullptr;
+              }
               | expr LTE expr
+              {
+                  std::cout << "expr -> expr <= expr" << std::endl;
+                  $$ = nullptr;
+              }
               | expr EQUAL expr
+              {
+                  std::cout << "expr -> expr == expr" << std::endl;
+                  $$ = nullptr;
+              }
               | expr NEQUAL expr
+              {
+                  std::cout << "expr -> expr != expr" << std::endl;
+                  $$ = nullptr;
+              }
               | expr AND expr
+              {
+                  std::cout << "expr -> expr and expr" << std::endl;
+                  $$ = nullptr;
+              }
               | expr OR expr
+              {
+                  std::cout << "expr -> expr or expr" << std::endl;
+                  $$ = nullptr;
+              }
               | term
+              {
+                  std::cout << "expr -> term" << std::endl;
+                  $$ = $1;
+              }
               ;
 
 term          : LP expr RP
+              {
+                  std::cout << "term -> ( expr )" << std::endl;
+                  $$ = $2;
+              }
               | MINUS expr %prec UMINUS
+              {
+                  std::cout << "term -> -expr" << std::endl;
+                  $$ = nullptr;
+              }
               | NOT expr
+              {
+                  std::cout << "term -> not expr" << std::endl;
+                  $$ = nullptr;
+              }
               | INC lvalue
               {
                   // Check if lvalue is assignable
                   if (!checkAssignable(symbolTable, $2, yylineno)) {
                       YYERROR;
                   }
+                  std::cout << "term -> ++lvalue" << std::endl;
+                  $$ = $2;
               }
               | lvalue INC
               {
@@ -145,6 +211,8 @@ term          : LP expr RP
                   if (!checkAssignable(symbolTable, $1, yylineno)) {
                       YYERROR;
                   }
+                  std::cout << "term -> lvalue++" << std::endl;
+                  $$ = $1;
               }
               | DEC lvalue
               {
@@ -152,6 +220,8 @@ term          : LP expr RP
                   if (!checkAssignable(symbolTable, $2, yylineno)) {
                       YYERROR;
                   }
+                  std::cout << "term -> --lvalue" << std::endl;
+                  $$ = $2;
               }
               | lvalue DEC
               {
@@ -159,8 +229,14 @@ term          : LP expr RP
                   if (!checkAssignable(symbolTable, $1, yylineno)) {
                       YYERROR;
                   }
+                  std::cout << "term -> lvalue--" << std::endl;
+                  $$ = $1;
               }
               | primary
+              {
+                  std::cout << "term -> primary" << std::endl;
+                  $$ = $1;
+              }
               ;
 
 assignexpr    : lvalue ASSIGN expr
@@ -169,14 +245,36 @@ assignexpr    : lvalue ASSIGN expr
                   if (!checkAssignable(symbolTable, $1, yylineno)) {
                       YYERROR;
                   }
+                  std::cout << "assignexpr -> lvalue = expr" << std::endl;
+                  $$ = $1;
               }
               ;
 
 primary       : lvalue
+              {
+                  std::cout << "primary -> lvalue" << std::endl;
+                  $$ = $1;
+              }
               | call
+              {
+                  std::cout << "primary -> call" << std::endl;
+                  $$ = $1;
+              }
               | objectdef
+              {
+                  std::cout << "primary -> objectdef" << std::endl;
+                  $$ = nullptr;
+              }
               | LP funcdef RP
+              {
+                  std::cout << "primary -> ( funcdef )" << std::endl;
+                  $$ = $2;
+              }
               | const
+              {
+                  std::cout << "primary -> const" << std::endl;
+                  $$ = nullptr;
+              }
               ;
 
 lvalue        : IDENTIFIER
@@ -210,21 +308,46 @@ lvalue        : IDENTIFIER
                   std::cout << "lvalue -> :: " << $2 << std::endl;
               }
               | member
+              {
+                  std::cout << "lvalue -> member" << std::endl;
+                  $$ = $1;
+              }
               ;
 
-/* Example of member handling - would need to be expanded */
-member        : lvalue DOT IDENTIFIER { std::cout << "member -> lvalue . id" << std::endl; }
-              | lvalue LB expr RB { std::cout << "member -> lvalue [ expr ]" << std::endl; }
-              | call DOT IDENTIFIER { std::cout << "member -> call . id" << std::endl; }
-              | call LB expr RB { std::cout << "member -> call [ expr ]" << std::endl; }
+member        : lvalue DOT IDENTIFIER
+              {
+                  std::cout << "member -> lvalue . " << $3 << std::endl;
+                  // For now, just pass through the lvalue symbol
+                  $$ = $1;
+              }
+              | lvalue LB expr RB
+              {
+                  std::cout << "member -> lvalue [ expr ]" << std::endl;
+                  // For now, just pass through the lvalue symbol
+                  $$ = $1;
+              }
+              | call DOT IDENTIFIER
+              {
+                  std::cout << "member -> call . " << $3 << std::endl;
+                  // For now, just pass through the call symbol
+                  $$ = $1;
+              }
+              | call LB expr RB
+              {
+                  std::cout << "member -> call [ expr ]" << std::endl;
+                  // For now, just pass through the call symbol
+                  $$ = $1;
+              }
               ;
 
-/* Call handling */
 call          : call LP elist RP
               {
                   // Check if the call expression is a function
-                  // This would require additional semantic handling
-                  std::cout << "call -> call (elist)" << std::endl;
+                  if (!checkCallable(symbolTable, $1, yylineno)) {
+                      YYERROR;
+                  }
+                  std::cout << "call -> call ( elist )" << std::endl;
+                  $$ = $1;
               }
               | lvalue callsuffix
               {
@@ -233,27 +356,35 @@ call          : call LP elist RP
                       YYERROR;
                   }
                   std::cout << "call -> lvalue callsuffix" << std::endl;
+                  $$ = $1;
               }
               | LP funcdef RP LP elist RP
               {
                   // Anonymous function call
-                  std::cout << "call -> (funcdef) (elist)" << std::endl;
+                  std::cout << "call -> ( funcdef ) ( elist )" << std::endl;
+                  $$ = $2;
               }
               ;
 
 callsuffix    : normcall
+              {
+                  std::cout << "callsuffix -> normcall" << std::endl;
+              }
               | methodcall
+              {
+                  std::cout << "callsuffix -> methodcall" << std::endl;
+              }
               ;
 
 normcall      : LP elist RP
               {
-                  std::cout << "normcall -> (elist)" << std::endl;
+                  std::cout << "normcall -> ( elist )" << std::endl;
               }
               ;
 
 methodcall    : DD IDENTIFIER LP elist RP
               {
-                  std::cout << "methodcall -> .. " << $2 << " (elist)" << std::endl;
+                  std::cout << "methodcall -> .. " << $2 << " ( elist )" << std::endl;
               }
               ;
 
@@ -267,11 +398,10 @@ elist         : /* empty */
               }
               | expr COMMA elist
               {
-                  std::cout << "elist -> expr, elist" << std::endl;
+                  std::cout << "elist -> expr , elist" << std::endl;
               }
               ;
 
-/* Object definition handling */
 objectdef     : LB elist RB
               {
                   std::cout << "objectdef -> [ elist ]" << std::endl;
@@ -288,7 +418,7 @@ indexed       : indexedelem
               }
               | indexedelem COMMA indexed
               {
-                  std::cout << "indexed -> indexedelem, indexed" << std::endl;
+                  std::cout << "indexed -> indexedelem , indexed" << std::endl;
               }
               ;
 
@@ -302,12 +432,13 @@ block         : LAB
               {
                   // Enter a new non-function scope
                   symbolTable.enterScope(false);
+                  std::cout << "block -> { (enter scope)" << std::endl;
               }
               stmt_list RAB
               {
                   // Exit the scope when leaving the block
                   symbolTable.exitScope();
-                  std::cout << "block -> { stmt_list }" << std::endl;
+                  std::cout << "block -> { stmt_list } (exit scope)" << std::endl;
               }
               ;
 
@@ -326,7 +457,7 @@ funcdef       : FUNCTION IDENTIFIER
                   // Exit function scope after processing the function body
                   symbolTable.exitScope();
                   $$ = $<sym>3;  // Use the saved function symbol
-                  std::cout << "funcdef -> function " << $2 << " (idlist) block" << std::endl;
+                  std::cout << "funcdef -> function " << $2 << " ( idlist ) block" << std::endl;
               }
               | FUNCTION
               {
@@ -348,7 +479,33 @@ funcdef       : FUNCTION IDENTIFIER
                   // Exit function scope after processing the function body
                   symbolTable.exitScope();
                   $$ = $<sym>2;  // Use the saved function symbol
-                  std::cout << "funcdef -> function (idlist) block" << std::endl;
+                  std::cout << "funcdef -> function ( idlist ) block" << std::endl;
+              }
+              ;
+
+const         : INTEGER
+              {
+                  std::cout << "const -> " << $1 << std::endl;
+              }
+              | FLOAT
+              {
+                  std::cout << "const -> " << $1 << std::endl;
+              }
+              | STRING
+              {
+                  std::cout << "const -> " << $1 << std::endl;
+              }
+              | NIL
+              {
+                  std::cout << "const -> nil" << std::endl;
+              }
+              | TRUE
+              {
+                  std::cout << "const -> true" << std::endl;
+              }
+              | FALSE
+              {
+                  std::cout << "const -> false" << std::endl;
               }
               ;
 
@@ -376,19 +533,62 @@ idlist        : /* empty */
               }
               ;
 
-const         : INTEGER { std::cout << "const -> " << $1 << std::endl; }
-              | FLOAT { std::cout << "const -> " << $1 << std::endl; }
-              | STRING { std::cout << "const -> " << $1 << std::endl; }
-              | NIL { std::cout << "const -> nil" << std::endl; }
-              | TRUE { std::cout << "const -> true" << std::endl; }
-              | FALSE { std::cout << "const -> false" << std::endl; }
-              ;
-
 ifstmt        : IF LP expr RP stmt ELSE stmt
               {
-                  std::cout << "ifstmt -> if (expr) stmt else stmt" << std::endl;
+                  std::cout << "ifstmt -> if ( expr ) stmt else stmt" << std::endl;
               }
               | IF LP expr RP stmt %prec UMINUS
               {
-                  std::cout << "ifstmt -> if (expr) stmt" << std::endl;
+                  std::cout << "ifstmt -> if ( expr ) stmt" << std::endl;
               }
+              ;
+
+whilestmt     : WHILE LP expr RP stmt
+              {
+                  std::cout << "whilestmt -> while ( expr ) stmt" << std::endl;
+              }
+              ;
+
+forstmt       : FOR LP elist SEMI expr SEMI elist RP stmt
+              {
+                  std::cout << "forstmt -> for ( elist ; expr ; elist ) stmt" << std::endl;
+              }
+              ;
+
+returnstmt    : RETURN expr SEMI
+              {
+                  std::cout << "returnstmt -> return expr;" << std::endl;
+              }
+              | RETURN SEMI
+              {
+                  std::cout << "returnstmt -> return;" << std::endl;
+              }
+              ;
+
+%%
+
+void yyerror(const char* msg) {
+    std::cerr << "Error at line " << yylineno << ": " << msg << std::endl;
+}
+
+int main(int argc, char *argv[]) {
+    symbolTable.setCurrentLine(1);  // Start from line 1
+    
+    if (argc > 1) {
+        yyin = fopen(argv[1], "r");
+        if (!yyin) {
+            std::cerr << "Cannot open file: " << argv[1] << std::endl;
+            return 1;
+        }
+    } else {
+        yyin = stdin;
+    }
+    
+    int result = yyparse();
+    
+    if (yyin != stdin) {
+        fclose(yyin);
+    }
+    
+    return result;
+}

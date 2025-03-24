@@ -2,6 +2,17 @@
 #define _AL_H_
 #define YY_DECL int alpha_yylex(void* ylval)
 
+#include <stdio.h>  // Add this for FILE*
+
+// Define the complete structure instead of just forward-declaring it
+struct alpha_token_t {
+    int line;
+    char* type;
+    char* value;
+    char* rawValue;  // Based on usage in lexer_adapter
+    struct alpha_token_t* next;
+};
+
 typedef struct alpha_token_t alpha_token_t;
 typedef struct TokenMap TokenMap;
 
@@ -20,6 +31,5 @@ void printToken(FILE* stream, alpha_token_t* token, const char* additional_info)
 void printStringToken(FILE* stream, alpha_token_t* token);
 void Print(FILE* stream);
 void freeList();
-
 
 #endif // _AL_H_

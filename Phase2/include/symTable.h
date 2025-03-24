@@ -16,13 +16,14 @@ enum class SymbolType {
 };
 
 struct Symbol {
-    std::string name;       // Symbol name
-    SymbolType type;        // Type of symbol
-    unsigned int line;      // Line of definition (first appearance)
-    int scopeLevel;         // Scope level (0 is global)
-    bool isActive;          // Is the symbol active in current scope
+    std::string name;
+    SymbolType type;
+    unsigned int line;
+    int scopeLevel;
+    bool isActive;
     
-    Symbol(std::string n, SymbolType t, unsigned int ln, int sl);
+     Symbol();
+     Symbol(std::string n, SymbolType t, unsigned int ln, int sl);
 };
 
 class SymbolTable {

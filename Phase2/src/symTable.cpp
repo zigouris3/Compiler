@@ -1,9 +1,12 @@
-#include "include\symTable.h"
+#include "symTable.h"
 #include <iostream>
 
 // Symbol constructor implementation
 Symbol::Symbol(std::string n, SymbolType t, unsigned int ln, int sl)
     : name(n), type(t), line(ln), scopeLevel(sl), isActive(true) {}
+// Add a default constructor (this is needed for std::unordered_map)
+Symbol::Symbol()
+    : name(""), type(SymbolType::GLOBAL_VAR), line(0), scopeLevel(0), isActive(true) {}
 
 // SymbolTable constructor
 SymbolTable::SymbolTable() : currentLine(1) {
@@ -22,7 +25,7 @@ void SymbolTable::initializeLibFunctions() {
     
     for (const auto& funcName : stdLibFuncs) {
         // Insert library functions in the global scope with line 0
-        scopeStack[0][funcName] = Symbol(funcName, SymbolType::LIB_FUNC, 0, 0);
+        scopeStack[0].emplace(funcName, Symbol(funcName, SymbolType::LIB_FUNC, 0, 0));
         libFunctions.insert(funcName);
     }
 }
@@ -64,7 +67,7 @@ bool SymbolTable::insertGlobalVar(const std::string& name) {
     }
     
     // Create the new global variable
-    scopeStack[0][name] = Symbol(name, SymbolType::GLOBAL_VAR, currentLine, 0);
+    scopeStack[0].emplace(name, Symbol(name, SymbolType::GLOBAL_VAR, currentLine, 0));
     return true;
 }
 
@@ -72,9 +75,9 @@ bool SymbolTable::insertGlobalVar(const std::string& name) {
 bool SymbolTable::insertLocalVar(const std::string& name) {
     // If we're in global scope, it's a global variable
     if (scopeStack.size() == 1) {
-        scopeStack[0][name] = Symbol(name, SymbolType::GLOBAL_VAR, currentLine, 0);
+        scopeStack[0].emplace(name, Symbol(name, SymbolType::GLOBAL_VAR, currentLine, 0));
     } else {
-        scopeStack.back()[name] = Symbol(name, SymbolType::LOCAL_VAR, currentLine, scopeStack.size() - 1);
+        scopeStack.back().emplace(name, Symbol(name, SymbolType::LOCAL_VAR, currentLine, static_cast<int>(scopeStack.size()) - 1));
     }
     
     return true;
@@ -88,14 +91,14 @@ bool SymbolTable::insertFormalArg(const std::string& name) {
     }
     
     // Create the new formal argument
-    scopeStack.back()[name] = Symbol(name, SymbolType::FORMAL_ARG, currentLine, scopeStack.size() - 1);
+    scopeStack.back().emplace(name, Symbol(name, SymbolType::FORMAL_ARG, currentLine, static_cast<int>(scopeStack.size()) - 1));
     return true;
 }
 
 // Insert a user-defined function
 bool SymbolTable::insertFunction(const std::string& name) {
     // Create the new function
-    scopeStack.back()[name] = Symbol(name, SymbolType::USER_FUNC, currentLine, scopeStack.size() - 1);
+    scopeStack.back().emplace(name, Symbol(name, SymbolType::USER_FUNC, currentLine, static_cast<int>(scopeStack.size()) - 1));
     return true;
 }
 
@@ -128,7 +131,7 @@ bool SymbolTable::isAccessible(const Symbol* symbol) {
     }
     
     // Current scope variables are accessible
-    if (symbol->scopeLevel == scopeStack.size() - 1) {
+    if (symbol->scopeLevel == static_cast<int>(scopeStack.size()) - 1) {
         return true;
     }
     
@@ -146,7 +149,7 @@ bool SymbolTable::isAccessible(const Symbol* symbol) {
         }
         
         // Even if not in a function scope, check for function boundaries
-        for (int i = symbol->scopeLevel + 1; i < scopeStack.size(); i++) {
+        for (int i = symbol->scopeLevel + 1; i < static_cast<int>(scopeStack.size()); i++) {
             if (isFunctionScope[i]) {
                 return false;  // Function boundary exists - cannot access
             }
@@ -162,8 +165,9 @@ Symbol* SymbolTable::lookup(const std::string& name, bool forceGlobal, bool loca
     if (forceGlobal) {
         // Check in the global scope (the first scope in the stack)
         auto& globalScope = scopeStack.front();
-        if (globalScope.find(name) != globalScope.end()) {
-            return &globalScope[name];  // Found in global scope
+        auto it = globalScope.find(name);
+        if (it != globalScope.end()) {
+            return &(it->second);  // Found in global scope
         }
         return nullptr;  // Not found in global scope
     }
@@ -171,23 +175,26 @@ Symbol* SymbolTable::lookup(const std::string& name, bool forceGlobal, bool loca
     // 2. If localOnly, only check the current scope
     if (localOnly) {
         auto& currentScope = scopeStack.back();
-        if (currentScope.find(name) != currentScope.end()) {
-            return &currentScope[name];  // Found in current scope
+        auto it = currentScope.find(name);
+        if (it != currentScope.end()) {
+            return &(it->second);  // Found in current scope
         }
         return nullptr;  // Not found in current scope
     }
     
     // 3. Normal lookup: check current scope first
     auto& currentScope = scopeStack.back();
-    if (currentScope.find(name) != currentScope.end()) {
-        return &currentScope[name];  // Found in the current scope
+    auto it = currentScope.find(name);
+    if (it != currentScope.end()) {
+        return &(it->second);  // Found in the current scope
     }
     
     // 4. Check in enclosing scopes
-    for (int i = scopeStack.size() - 2; i >= 0; i--) {
+    for (int i = static_cast<int>(scopeStack.size()) - 2; i >= 0; i--) {
         auto& scope = scopeStack[i];
-        if (scope.find(name) != scope.end()) {
-            Symbol* sym = &scope[name];
+        auto it = scope.find(name);
+        if (it != scope.end()) {
+            Symbol* sym = &(it->second);
             
             // Check if it's accessible based on function boundaries and symbol type
             if (isAccessible(sym)) {
@@ -215,7 +222,7 @@ bool SymbolTable::canBeAssigned(const Symbol* symbol) {
 
 // Get current scope level
 int SymbolTable::getCurrentScopeLevel() const {
-    return scopeStack.size() - 1;
+    return static_cast<int>(scopeStack.size()) - 1;
 }
 
 // Check if current scope is a function scope

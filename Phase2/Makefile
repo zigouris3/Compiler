@@ -1,33 +1,49 @@
-# Compiler and tools
 CC = g++
-LEX = flex
-YACC = bison
-CFLAGS = -Wall -std=c++17
-SRC = src
-OBJ = obj
-BIN = bin
+CFLAGS = -Wall -std=c++11
+LDFLAGS = -lfl
 
-# Executable name
-EXEC = calcTEST
+# Directories
+INC_DIR = ./include
+SRC_DIR = ./src
 
-# All target
-all: $(EXEC)
+# Files
+SRCS = $(SRC_DIR)/symTable.cpp $(SRC_DIR)/semantics.cpp $(SRC_DIR)/lexer_adapter.cpp
+OBJS = $(SRCS:.cpp=.o) $(SRC_DIR)/parser.tab.o
+TARGET = alpha
 
-# Linking the final executable
-$(EXEC): $(OBJ)/parser.o $(OBJ)/scanner.o
-	$(CC) $(CFLAGS) -o $(BIN)/$(EXEC) $(OBJ)/parser.o $(OBJ)/scanner.o
+# Lexer and parser sources
+LEX_SRC = $(SRC_DIR)/scanner.l
+YACC_SRC = $(SRC_DIR)/parser.y
 
-# Generate parser.cpp and parser.hpp with Bison
-$(OBJ)/parser.o: $(SRC)/parser.y
-	$(YACC) -d -o $(SRC)/parser.cpp $(SRC)/parser.y
-	$(CC) $(CFLAGS) -c $(SRC)/parser.cpp -o $(OBJ)/parser.o
+# Generated files
+LEX_C = $(SRC_DIR)/lex.yy.c
+YACC_C = $(SRC_DIR)/parser.tab.c
+YACC_H = $(SRC_DIR)/parser.tab.h
 
-# Generate scanner.cpp with Flex
-$(OBJ)/scanner.o: $(SRC)/scanner.l
-	$(LEX) -o $(SRC)/scanner.cpp $(SRC)/scanner.l
-	$(CC) $(CFLAGS) -c $(SRC)/scanner.cpp -o $(OBJ)/scanner.o
+all: $(TARGET)
 
-# Clean up generated files
+# Link all object files to create the executable
+$(TARGET): $(OBJS)
+	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
+
+# Create parser.tab.c and parser.tab.h from parser.y
+$(YACC_C) $(YACC_H): $(YACC_SRC)
+	cd $(SRC_DIR) && bison -d -v $(notdir $(YACC_SRC))
+
+# Compile parser.tab.c to parser.tab.o
+$(SRC_DIR)/parser.tab.o: $(YACC_C)
+	$(CC) $(CFLAGS) -c $< -o $@ -I$(INC_DIR)
+
+# Compile C++ source files
+$(SRC_DIR)/%.o: $(SRC_DIR)/%.cpp $(YACC_H)
+	$(CC) $(CFLAGS) -c $< -o $@ -I$(INC_DIR)
+
+# Clean up
 clean:
-	rm -f $(OBJ)/*.o $(SRC)/scanner.cpp $(SRC)/parser.cpp $(SRC)/parser.hpp $(BIN)/$(EXEC)
-	clear
+	rm -f $(TARGET) $(OBJS) $(YACC_C) $(YACC_H) $(SRC_DIR)/parser.output $(LEX_C)
+
+# Run test
+test: $(TARGET)
+	./$(TARGET) test.alpha
+
+.PHONY: all clean test
