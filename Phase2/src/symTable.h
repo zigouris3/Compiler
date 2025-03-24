@@ -106,11 +106,18 @@ class SymbolTable {
             return true;
         }
         
-        // Insert a local variable
         bool insertLocalVar(const std::string& name) {
             // Check if already exists in current scope
-            if (scopeStack.back().find(name) != scopeStack.back().end()) {
-                return false;  // Symbol already exists in the current scope
+            auto& currentScope = scopeStack.back();
+            auto it = currentScope.find(name);
+            if (it != currentScope.end()) {
+                // Symbol already exists in current scope
+                if (it->second.type == SymbolType::USER_FUNC || it->second.type == SymbolType::LIB_FUNC) {
+                    // Error: can't redefine a function as a variable
+                    return false;
+                }
+                // Same variable type - could be a redeclaration which might be allowed
+                return false;
             }
             
             // Check if name collides with a library function
@@ -149,11 +156,20 @@ class SymbolTable {
             return true;
         }
         
-        // Insert a user-defined function
         bool insertFunction(const std::string& name) {
             // Check if already exists in current scope
-            if (scopeStack.back().find(name) != scopeStack.back().end()) {
-                return false;  // Symbol already exists in the current scope
+            auto& currentScope = scopeStack.back();
+            auto it = currentScope.find(name);
+            if (it != currentScope.end()) {
+                // Symbol already exists in current scope
+                if (it->second.type == SymbolType::GLOBAL_VAR || 
+                    it->second.type == SymbolType::LOCAL_VAR ||
+                    it->second.type == SymbolType::FORMAL_ARG) {
+                    // Error: can't redefine a variable as a function
+                    return false;
+                }
+                // Same function type - could be a redeclaration which might be allowed
+                return false;
             }
             
             // Check if name collides with a library function
@@ -165,31 +181,35 @@ class SymbolTable {
             return true;
         }
         
-        // Check if a variable can be accessed from the current scope
         bool isAccessible(const Symbol* symbol) {
             if (!symbol || !symbol->isActive) return false;
             
-            // Global variables and library functions are always accessible
+            // Global variables and all functions are always accessible
             if (symbol->type == SymbolType::GLOBAL_VAR || 
-                symbol->type == SymbolType::LIB_FUNC) {
+                symbol->type == SymbolType::LIB_FUNC || 
+                symbol->type == SymbolType::USER_FUNC) {
                 return true;
             }
             
-            // User functions are always accessible
-            if (symbol->type == SymbolType::USER_FUNC) {
-                return true;
-            }
-            
-            // Variables in current scope are accessible
+            // Current scope variables are accessible
             if (symbol->scopeLevel == scopeStack.size() - 1) {
                 return true;
             }
             
-            // Handle the function boundary rule for local variables and formal args
+            // LOCAL_VAR and FORMAL_ARG need special handling
             if (symbol->type == SymbolType::LOCAL_VAR || 
                 symbol->type == SymbolType::FORMAL_ARG) {
                 
-                // Check if any function boundary exists between current scope and symbol's scope
+                // If we're in a function scope and trying to access variables from outside...
+                if (isCurrentScopeFunctionScope()) {
+                    // For variables in outer scopes, they must be in scope 0 (global)
+                    // to be accessible from within a function
+                    if (symbol->scopeLevel != 0) {
+                        return false;
+                    }
+                }
+                
+                // Even if not in a function scope, check for function boundaries
                 for (int i = symbol->scopeLevel + 1; i < scopeStack.size(); i++) {
                     if (isFunctionScope[i]) {
                         return false;  // Function boundary exists - cannot access
@@ -197,7 +217,7 @@ class SymbolTable {
                 }
             }
             
-            return true;  // No function boundaries - variable is accessible
+            return true;  // Passed all checks, variable is accessible
         }
         
         // Lookup a symbol by name (with different lookup modes)
