@@ -85,46 +85,22 @@ class SymbolTable {
             return libFunctions.find(name) != libFunctions.end();
         }
         
-        // Insert a global variable
+        // Simplified insert functions that assume prior checks have been done
+        
+        // Insert a global variable (assumes checks for existence and library function collision are done)
         bool insertGlobalVar(const std::string& name) {
             // Only insert in global scope (scope 0)
             if (scopeStack.size() != 1) {
                 return false;
             }
             
-            // Check if already exists in current scope
-            if (scopeStack[0].find(name) != scopeStack[0].end()) {
-                return false;  // Symbol already exists in the global scope
-            }
-            
-            // Check if name collides with a library function
-            if (isLibraryFunction(name)) {
-                return false;  // Collision with library function
-            }
-            
+            // Create the new global variable
             scopeStack[0][name] = Symbol(name, SymbolType::GLOBAL_VAR, currentLine, 0);
             return true;
         }
         
+        // Insert a local variable (assumes checks for existence and library function collision are done)
         bool insertLocalVar(const std::string& name) {
-            // Check if already exists in current scope
-            auto& currentScope = scopeStack.back();
-            auto it = currentScope.find(name);
-            if (it != currentScope.end()) {
-                // Symbol already exists in current scope
-                if (it->second.type == SymbolType::USER_FUNC || it->second.type == SymbolType::LIB_FUNC) {
-                    // Error: can't redefine a function as a variable
-                    return false;
-                }
-                // Same variable type - could be a redeclaration which might be allowed
-                return false;
-            }
-            
-            // Check if name collides with a library function
-            if (isLibraryFunction(name)) {
-                return false;  // Collision with library function
-            }
-            
             // If we're in global scope, it's a global variable
             if (scopeStack.size() == 1) {
                 scopeStack[0][name] = Symbol(name, SymbolType::GLOBAL_VAR, currentLine, 0);
@@ -135,52 +111,43 @@ class SymbolTable {
             return true;
         }
         
-        // Insert a function formal argument
+        // Insert a function formal argument (assumes checks for existence and library function collision are done)
         bool insertFormalArg(const std::string& name) {
             // Must be in a function scope
             if (scopeStack.empty() || !isFunctionScope.back()) {
                 return false;
             }
             
-            // Check if already exists in current scope
-            if (scopeStack.back().find(name) != scopeStack.back().end()) {
-                return false;  // Symbol already exists in the current scope
-            }
-            
-            // Check if name collides with a library function
-            if (isLibraryFunction(name)) {
-                return false;  // Collision with library function
-            }
-            
+            // Create the new formal argument
             scopeStack.back()[name] = Symbol(name, SymbolType::FORMAL_ARG, currentLine, scopeStack.size() - 1);
             return true;
         }
         
+        // Insert a user-defined function (assumes checks for existence and library function collision are done)
         bool insertFunction(const std::string& name) {
-            // Check if already exists in current scope
-            auto& currentScope = scopeStack.back();
-            auto it = currentScope.find(name);
-            if (it != currentScope.end()) {
-                // Symbol already exists in current scope
-                if (it->second.type == SymbolType::GLOBAL_VAR || 
-                    it->second.type == SymbolType::LOCAL_VAR ||
-                    it->second.type == SymbolType::FORMAL_ARG) {
-                    // Error: can't redefine a variable as a function
-                    return false;
-                }
-                // Same function type - could be a redeclaration which might be allowed
-                return false;
-            }
-            
-            // Check if name collides with a library function
-            if (isLibraryFunction(name)) {
-                return false;  // Collision with library function
-            }
-            
+            // Create the new function
             scopeStack.back()[name] = Symbol(name, SymbolType::USER_FUNC, currentLine, scopeStack.size() - 1);
             return true;
         }
         
+        // Check if a symbol exists in the current scope
+        bool existsInCurrentScope(const std::string& name) {
+            auto& currentScope = scopeStack.back();
+            return currentScope.find(name) != currentScope.end();
+        }
+        
+        // Get symbol type in current scope (if it exists)
+        SymbolType getSymbolTypeInCurrentScope(const std::string& name) {
+            auto& currentScope = scopeStack.back();
+            auto it = currentScope.find(name);
+            if (it != currentScope.end()) {
+                return it->second.type;
+            }
+            // Default if not found (should check existsInCurrentScope first)
+            return SymbolType::GLOBAL_VAR;
+        }
+        
+        // Check if a variable can be accessed from the current scope
         bool isAccessible(const Symbol* symbol) {
             if (!symbol || !symbol->isActive) return false;
             
