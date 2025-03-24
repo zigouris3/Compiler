@@ -1,22 +1,33 @@
+# Compiler and tools
+CC = g++
 LEX = flex
-CC = gcc
-CFLAGS = -Wall 
-INC = include
+YACC = bison
+CFLAGS = -Wall -std=c++17
 SRC = src
-TEST = test
+OBJ = obj
+BIN = bin
 
-all: al
+# Executable name
+EXEC = calcTEST
 
-al: $(SRC)/scanner.l $(SRC)/al.c
-	$(LEX) $(SRC)/scanner.l
-	$(CC) $(CFLAGS) -o phase2 lex.yy.c $(SRC)/al.c
+# All target
+all: $(EXEC)
 
-test: al
-	./phase1 $(TEST)/$(input)
+# Linking the final executable
+$(EXEC): $(OBJ)/parser.o $(OBJ)/scanner.o
+	$(CC) $(CFLAGS) -o $(BIN)/$(EXEC) $(OBJ)/parser.o $(OBJ)/scanner.o
 
-run: al
-	./phase2
+# Generate parser.cpp and parser.hpp with Bison
+$(OBJ)/parser.o: $(SRC)/parser.y
+	$(YACC) -d -o $(SRC)/parser.cpp $(SRC)/parser.y
+	$(CC) $(CFLAGS) -c $(SRC)/parser.cpp -o $(OBJ)/parser.o
 
+# Generate scanner.cpp with Flex
+$(OBJ)/scanner.o: $(SRC)/scanner.l
+	$(LEX) -o $(SRC)/scanner.cpp $(SRC)/scanner.l
+	$(CC) $(CFLAGS) -c $(SRC)/scanner.cpp -o $(OBJ)/scanner.o
+
+# Clean up generated files
 clean:
-	rm -f phase2 lex.yy.c
+	rm -f $(OBJ)/*.o $(SRC)/scanner.cpp $(SRC)/parser.cpp $(SRC)/parser.hpp $(BIN)/$(EXEC)
 	clear

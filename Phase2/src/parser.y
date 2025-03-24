@@ -7,9 +7,12 @@
 void yyerror(const char *s);
 extern int yylex();
 extern int yyparse();
+extern char *yytext;
 extern FILE *yyin;
 %}
 
+%define parse.error verbose
+%start program
 %union {
     char* str;
     int intval;
@@ -19,11 +22,25 @@ extern FILE *yyin;
 %token <str>    IDENTIFIER STRING
 %token <intval>  INTEGER
 %token <floatval> FLOAT
-%token          IF ELSE WHILE FOR FUNCTION RETURN BREAK CONTINUE AND NOT OR LOCAL TRUE FALSE NIL
-%token          ASSIGN PLUS MINUS MULTI DIV MOD EQUAL NEQUAL INC DEC GT LT GTE LTE
+%token <str>     IF ELSE WHILE FOR FUNCTION RETURN BREAK CONTINUE AND NOT OR LOCAL TRUE FALSE NIL
+%token          ASSIGN PLUS MINUS MULTI DIV MOD EQUAL NEQUAL INC DEC GT LT GTE LTE PLUSEQ MINEQ MULTEQ DIVEQ
 %token          LAB RAB LB RB LP RP SEMI COMMA COLON NS DOT DD
 
-%start program
+//Define bottom-up and left-to-right operator precedence
+%right ASSIGN              // Assignment has right-to-left associativity, high precedence
+%left OR                   // OR has left-to-right associativity, lower precedence than AND
+%left AND                  // AND has left-to-right associativity
+%nonassoc EQUAL NEQUAL     // Equal/Not equal comparisons are non-associative
+%nonassoc GT GTE LT LTE    // Relational comparisons
+%nonassoc LOWER_THAN_ELSE  // Special precedence for handling ELSE in conditionals
+%nonassoc ELSE             // Handle else precedence carefully
+%left PLUS MINUS           // Addition and subtraction have left-to-right associativity
+%left MULTI DIV MOD        // Multiplication, division, and modulus have left-to-right associativity
+%right NOT INC DEC UMINUS  // These are right-associative and usually unary operators
+%left DOT DD               // Dot and double dot are typically used for member accesses or ranges
+%left LB RB                // Brackets usually for array indexing or list definitions
+%left LP RP                // Parentheses for grouping expressions
+
 %%
 
 program       : stmt_list                           { std::cout << "program -> stmt_list" << std::endl; };
@@ -46,7 +63,7 @@ expr          : assignexpr
              | expr op expr
              | term;
 
-op            : PLUS | MINUS | MULTI | DIV | MOD | GT | GTE | LT | LTE | EQUAL | NEQUAL | AND | OR;
+op            : PLUS | MINUS | MULTI | DIV | MOD | GT | GTE | LT | LTE | EQUAL | NEQUAL | AND | OR | PLUSEQ | MINEQ | MULTEQ | DIVEQ;
 
 term          : LP expr RP
              | MINUS expr
@@ -57,7 +74,11 @@ term          : LP expr RP
              | lvalue DEC
              | primary;
 
-assignexpr    : lvalue ASSIGN expr;
+assignexpr    : lvalue ASSIGN expr
+             | lvalue PLUSEQ expr
+             | lvalue MINEQ expr
+             | lvalue MULTEQ expr
+             | lvalue DIVEQ expr;
 
 primary       : lvalue
              | call
@@ -140,5 +161,6 @@ int main(int argc, char *argv[]) {
     } else {
         yyin = stdin;
     }
-    return yyparse();
+    yyparse();
+    return 0;
 }

@@ -10,7 +10,7 @@ Authors:    Dimitris Zigouris csd4631
 #include <stdlib.h>
 #include <string.h>
 #include "include/al.h"
-#define YY_DECL int alpha_yylex(void* ylval)
+#include "parser.h"
 
 /* The struct of the tokens and their necessary functions */
 struct alpha_token_t{
@@ -125,6 +125,7 @@ comment \/\/.*
 {delim} {}
 {int} {
    newToken(++tokenCount, yylineno, yytext, yytext, "INT");
+   return INTEGER;
     
 }
 
@@ -135,6 +136,7 @@ comment \/\/.*
       exit(EXIT_FAILURE);
   }
   newToken(++tokenCount, yylineno,keyword_str[enum_val] , yytext, "KEYWORD");
+  return enum_val;
 }
 
 
@@ -145,6 +147,7 @@ comment \/\/.*
       exit(EXIT_FAILURE);
   }
   newToken(++tokenCount, yylineno, operator_str[enum_val], yytext, "OPERATOR");
+  return enum_val;
 }
 
 
@@ -155,24 +158,29 @@ comment \/\/.*
       exit(EXIT_FAILURE);
   }
   newToken(++tokenCount, yylineno,punc_str[enum_val] , yytext, "PUNCTUATION");
+  return enum_val;
 }
 
 
 {float} {
     newToken(++tokenCount, yylineno, yytext, yytext, "FLOAT");
+    return FLOAT;
 }
 
 {string} {
     char* processed_string = processEscapeSequences(yytext);
     newToken(++tokenCount, yylineno, yytext, yytext, "STRING");
     free(processed_string);  // Free the processed string
+    return STRING;
 }
 
 {comment} {
     newToken(++tokenCount, yylineno, yytext, yytext, "SINGLE_LINE_COMMENT");
+    return SINGLE_LINE_COMMENT;
 }
 {id} {
     newToken(++tokenCount, yylineno, yytext, yytext, "ID");
+    return ID;
 }
 . {
     fprintf(stderr, "Error: Undefined input %s in line %d\n", yytext, yylineno);
