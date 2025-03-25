@@ -54,9 +54,16 @@ void SymbolTable::exitScope() {
     }
 }
 
-// Check if a name is a library function
 bool SymbolTable::isLibraryFunction(const std::string& name) const {
-    return libFunctions.find(name) != libFunctions.end();
+    
+    // Print all library functions for debugging
+    for (const auto& func : libFunctions) {
+        std::cout << func << " ";
+    }
+    std::cout << std::endl;
+    
+    bool result = libFunctions.find(name) != libFunctions.end();
+    return result;
 }
 
 // Insert a global variable
@@ -105,12 +112,14 @@ bool SymbolTable::insertFunction(const std::string& name) {
 // Check if a symbol exists in the current scope
 bool SymbolTable::existsInCurrentScope(const std::string& name) {
     auto& currentScope = scopeStack.back();
+    std::cout <<"exincurrscope name: "<<name<<std::endl;
     return currentScope.find(name) != currentScope.end();
 }
 
 // Get symbol type in current scope (if it exists)
 SymbolType SymbolTable::getSymbolTypeInCurrentScope(const std::string& name) {
     auto& currentScope = scopeStack.back();
+    std::cout <<"getsymboletableincurrscope name: "<<name<<std::endl;
     auto it = currentScope.find(name);
     if (it != currentScope.end()) {
         return it->second.type;
@@ -161,53 +170,62 @@ bool SymbolTable::isAccessible(const Symbol* symbol) {
 
 // Lookup a symbol by name (with different lookup modes)
 Symbol* SymbolTable::lookup(const std::string& name, bool forceGlobal, bool localOnly) {
-    // 1. If the lookup follows "::", force a global scope lookup
-    if (forceGlobal) {
-        // Check in the global scope (the first scope in the stack)
-        auto& globalScope = scopeStack.front();
-        auto it = globalScope.find(name);
-        if (it != globalScope.end()) {
-            return &(it->second);  // Found in global scope
+    try {
+        // 1. If the lookup follows "::", force a global scope lookup
+        if (forceGlobal) {
+            // Check in the global scope (the first scope in the stack)
+            auto& globalScope = scopeStack.front();
+            auto it = globalScope.find(name);
+            if (it != globalScope.end()) {
+                return &(it->second);  // Found in global scope
+            }
+            return nullptr;  // Not found in global scope
         }
-        return nullptr;  // Not found in global scope
-    }
-    
-    // 2. If localOnly, only check the current scope
-    if (localOnly) {
+        
+        // 2. If localOnly, only check the current scope
+        if (localOnly) {
+            auto& currentScope = scopeStack.back();
+            auto it = currentScope.find(name);
+            if (it != currentScope.end()) {
+                return &(it->second);  // Found in current scope
+            }
+            return nullptr;  // Not found in current scope
+        }
+        
+        // 3. Normal lookup: check current scope first
         auto& currentScope = scopeStack.back();
         auto it = currentScope.find(name);
         if (it != currentScope.end()) {
-            return &(it->second);  // Found in current scope
+            return &(it->second);  // Found in the current scope
         }
-        return nullptr;  // Not found in current scope
-    }
-    
-    // 3. Normal lookup: check current scope first
-    auto& currentScope = scopeStack.back();
-    auto it = currentScope.find(name);
-    if (it != currentScope.end()) {
-        return &(it->second);  // Found in the current scope
-    }
-    
-    // 4. Check in enclosing scopes
-    for (int i = static_cast<int>(scopeStack.size()) - 2; i >= 0; i--) {
-        auto& scope = scopeStack[i];
-        auto it = scope.find(name);
-        if (it != scope.end()) {
-            Symbol* sym = &(it->second);
-            
-            // Check if it's accessible based on function boundaries and symbol type
-            if (isAccessible(sym)) {
-                return sym;  // Found in an accessible enclosing scope
-            } else {
-                // Found but not accessible due to function boundary
-                return nullptr;
+        
+        // 4. Check in enclosing scopes
+        for (int i = static_cast<int>(scopeStack.size()) - 2; i >= 0; i--) {
+            auto& scope = scopeStack[i];
+            auto it = scope.find(name);
+            if (it != scope.end()) {
+                Symbol* sym = &(it->second);
+                
+                // Check if it's accessible based on function boundaries and symbol type
+                bool accessible = isAccessible(sym);
+                if (accessible) {
+                    return sym;  // Found in an accessible enclosing scope
+                } else {
+                    // Found but not accessible due to function boundary
+                    return nullptr;
+                }
             }
         }
+        
+        // 5. Not found in any scope
+        return nullptr;
+    } catch (const std::exception& e) {
+        std::cerr << "EXCEPTION in lookup: " << e.what() << std::endl;
+        return nullptr;
+    } catch (...) {
+        std::cerr << "UNKNOWN EXCEPTION in lookup" << std::endl;
+        return nullptr;
     }
-    
-    // 5. Not found in any scope
-    return nullptr;
 }
 
 // Check if a symbol can be used as an lvalue (assignable)

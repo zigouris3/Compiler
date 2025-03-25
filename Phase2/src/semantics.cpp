@@ -58,6 +58,7 @@ Symbol* handleLocalIdentifier(SymbolTable& symbolTable, const std::string& name,
 
 // Helper function for handling "plain identifier" lvalue
 Symbol* handlePlainIdentifier(SymbolTable& symbolTable, const std::string& name, unsigned int lineNumber) {
+    
     symbolTable.setCurrentLine(lineNumber);
     
     // Look for identifier in all accessible scopes
@@ -67,6 +68,7 @@ Symbol* handlePlainIdentifier(SymbolTable& symbolTable, const std::string& name,
         // Symbol found and is accessible
         return symbol;
     } else {
+
         // Symbol not found, create a new one in current scope
         
         // First check if it collides with a library function
@@ -203,7 +205,9 @@ bool checkAssignable(SymbolTable& symbolTable, Symbol* symbol, unsigned int line
 }
 
 // Helper function for checking function callability
+// Helper function for checking function callability
 bool checkCallable(SymbolTable& symbolTable, Symbol* symbol, unsigned int lineNumber) {
+    
     if (!symbol) {
         return false;
     }

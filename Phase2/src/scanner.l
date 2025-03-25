@@ -100,9 +100,9 @@ comment \/\/.*
 %%
 
 "/*"    { handleComment("BLOCK_COMMENT");}
-
 {delim} {}
 {int} {
+    sscanf(yytext, "%d", &yylval.intval);
    newToken(++tokenCount, yylineno, yytext, yytext, "INT");
    return INTEGER;
     
@@ -114,10 +114,25 @@ comment \/\/.*
       fprintf(stderr, "Error: Unrecognized keyword %s\n", yytext);
       exit(EXIT_FAILURE);
   }
-  newToken(++tokenCount, yylineno,keyword_str[enum_val] , yytext, "KEYWORD");
-  return enum_val;
+  
+  // Find the index in the keyword_map array
+  int index = 0;
+  while (keyword_map[index].str != NULL) {
+      if (keyword_map[index].enum_val == enum_val) {
+          break;
+      }
+      index++;
+  }
+  
+  // Use the index to access keyword_str
+  if (keyword_map[index].str != NULL) {
+      newToken(++tokenCount, yylineno, keyword_str[index], yytext, "KEYWORD");
+      return enum_val;
+  } else {
+      fprintf(stderr, "Error: Could not find string for keyword enum value %d\n", enum_val);
+      exit(EXIT_FAILURE);
+  }
 }
-
 
 {operator} {
   int enum_val = find_enum(yytext, operator_map);
@@ -125,8 +140,24 @@ comment \/\/.*
       fprintf(stderr, "Error: Unrecognized operator %s\n", yytext);
       exit(EXIT_FAILURE);
   }
-  newToken(++tokenCount, yylineno, operator_str[enum_val], yytext, "OPERATOR");
-  return enum_val;
+  
+  // Find the index in the operator_map array
+  int index = 0;
+  while (operator_map[index].str != NULL) {
+      if (operator_map[index].enum_val == enum_val) {
+          break;
+      }
+      index++;
+  }
+  
+  // Use the index to access operator_str
+  if (operator_map[index].str != NULL) {
+      newToken(++tokenCount, yylineno, operator_str[index], yytext, "OPERATOR");
+      return enum_val;
+  } else {
+      fprintf(stderr, "Error: Could not find string for operator enum value %d\n", enum_val);
+      exit(EXIT_FAILURE);
+  }
 }
 
 
@@ -136,17 +167,35 @@ comment \/\/.*
       fprintf(stderr, "Error: Unrecognized punctuation %s\n", yytext);
       exit(EXIT_FAILURE);
   }
-  newToken(++tokenCount, yylineno,punc_str[enum_val] , yytext, "PUNCTUATION");
-  return enum_val;
+  
+  // Find the index in the punc_map array
+  int index = 0;
+  while (punc_map[index].str != NULL) {
+      if (punc_map[index].enum_val == enum_val) {
+          break;
+      }
+      index++;
+  }
+  
+  // Use the index to access punc_str
+  if (punc_map[index].str != NULL) {
+      newToken(++tokenCount, yylineno, punc_str[index], yytext, "PUNCTUATION");
+      return enum_val;
+  } else {
+      fprintf(stderr, "Error: Could not find string for enum value %d\n", enum_val);
+      exit(EXIT_FAILURE);
+  }
 }
 
 
 {float} {
+    sscanf(yytext, "%f", &yylval.floatval);
     newToken(++tokenCount, yylineno, yytext, yytext, "FLOAT");
     return FLOAT;
 }
 
 {string} {
+    yylval.str = new std::string(yytext);
     char* processed_string = processEscapeSequences(yytext);
     newToken(++tokenCount, yylineno, yytext, yytext, "STRING");
     free(processed_string);  // Free the processed string
@@ -158,6 +207,7 @@ comment \/\/.*
     return SINGLE_LINE_COMMENT;
 }
 {id} {
+    yylval.str = new std::string(yytext);
     newToken(++tokenCount, yylineno, yytext, yytext, "ID");
     return IDENTIFIER;
 }
@@ -200,11 +250,20 @@ void newToken(int num, int line, const char *value, const char *rawV, const char
 
 
 int find_enum(const char *text, TokenMap *map) {
-    for (int i = 0; map[i].str != NULL; i++) {
+    if (!text || !map) {
+        printf("NULL pointer passed to find_enum\n");
+        return -1;
+    }
+    
+    int i = 0;
+    while (map[i].str != NULL) {
+        // Check for pointer validity before strcmp
         if (strcmp(text, map[i].str) == 0) {
             return map[i].enum_val;
         }
+        i++;
     }
+    printf("  NO MATCH FOUND\n");
     return -1; // Not found
 }
 

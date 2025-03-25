@@ -344,32 +344,43 @@ member        : lvalue DOT IDENTIFIER
               }
               ;
 
-call          : call LP elist RP
-              {
-                  // Check if the call expression is a function
-                  if (!checkCallable(symbolTable, $1, yylineno)) {
-                      YYERROR;
-                  }
-                  std::cout << "call -> call ( elist )" << std::endl;
-                  $$ = $1;
-              }
-              | lvalue callsuffix
-              {
-                  // Check if lvalue is callable
-                  if (!checkCallable(symbolTable, $1, yylineno)) {
-                      YYERROR;
-                  }
-                  std::cout << "call -> lvalue callsuffix" << std::endl;
-                  $$ = $1;
-              }
-              | LP funcdef RP LP elist RP
-              {
-                  // Anonymous function call
-                  std::cout << "call -> ( funcdef ) ( elist )" << std::endl;
-                  $$ = $2;
-              }
-              ;
+call : call LP elist RP
+     {
+         if ($1 == nullptr) {
+             std::cerr << "DEBUG: NULL call expression in call" << std::endl;
+             YYERROR;
+         }
+         
+         // Check if the call expression is a function
+         if (!checkCallable(symbolTable, $1, yylineno)) {
+             YYERROR;
+         }
+         std::cout << "call -> call ( elist )" << std::endl;
+         $$ = $1;
+     }
+     | lvalue callsuffix
+     {
+         if ($1 == nullptr) {
+             std::cerr << "DEBUG: NULL lvalue in call" << std::endl;
+             YYERROR;
+         }
+         
+         // Check if lvalue is callable
+         if (!checkCallable(symbolTable, $1, yylineno)) {
+             YYERROR;
+         }
+         std::cout << "call -> lvalue callsuffix" << std::endl;
+         $$ = $1;
+     }
+     | LP funcdef RP LP elist RP
+     {
+         // Anonymous function call
+         std::cout << "call -> ( funcdef ) ( elist )" << std::endl;
+         $$ = $2;
+     }
+;
 
+// Add this to the callsuffix rule
 callsuffix    : normcall
               {
                   std::cout << "callsuffix -> normcall" << std::endl;
@@ -380,12 +391,12 @@ callsuffix    : normcall
               }
               ;
 
+// Add this to the normcall rule
 normcall      : LP elist RP
               {
                   std::cout << "normcall -> ( elist )" << std::endl;
               }
               ;
-
 methodcall    : DD IDENTIFIER LP elist RP
               {
                   std::cout << "methodcall -> .. " << $2 << " ( elist )" << std::endl;
@@ -394,6 +405,7 @@ methodcall    : DD IDENTIFIER LP elist RP
 
 elist         : /* empty */
               {
+
                   std::cout << "elist -> empty" << std::endl;
               }
               | expr
@@ -405,7 +417,6 @@ elist         : /* empty */
                   std::cout << "elist -> expr , elist" << std::endl;
               }
               ;
-
 objectdef     : LB elist RB
               {
                   std::cout << "objectdef -> [ elist ]" << std::endl;
