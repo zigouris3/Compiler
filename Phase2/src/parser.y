@@ -6,10 +6,11 @@
 #include "symTable.h"
 #include "semantics.h"
 
+
 extern int yylineno;
 extern char* yytext;
 void yyerror(const char* msg);
-extern int yylex();
+extern int yylex(void);
 extern int yyparse();
 extern FILE* yyin;
 
@@ -18,13 +19,13 @@ SymbolTable symbolTable;
 %}
 
 %union {
-    char* str;
+    std::string* str;
     int intval;
     float floatval;
-    Symbol* sym;
+    struct Symbol* sym;
 }
 
-%token <str> IDENTIFIER STRING
+%token <str> IDENTIFIER STRING COMMENT BLOCK_COMMENT SINGLE_LINE_COMMENT KEYWORD OPERATOR PUNCT_MARK NESTED_COMMENT UNKNOWN
 %token <intval> INTEGER
 %token <floatval> FLOAT
 %token IF ELSE WHILE FOR FUNCTION RETURN BREAK CONTINUE AND NOT OR LOCAL TRUE FALSE NIL
@@ -41,18 +42,21 @@ SymbolTable symbolTable;
 %type <sym> assignexpr
 
 /* Define operator precedence (highest to lowest) */
-%right ASSIGN
+%right ASSIGN 
 %left OR
 %left AND
 %nonassoc EQUAL NEQUAL
 %nonassoc GT GTE LT LTE
+%nonassoc LOWER_THAN_ELSE
+%nonassoc ELSE
 %left PLUS MINUS
-%left MULTI DIV MOD
-%right NOT UMINUS
+%left MULTI DIV MOD 
+%right NOT INC DEC UMINUS 
 %left DOT DD
 %left LB RB
-%left LP RP
-%nonassoc INC DEC
+%left LP RP 
+
+
 
 %start program
 
@@ -280,7 +284,7 @@ primary       : lvalue
 lvalue        : IDENTIFIER
               {
                   // Plain identifier reference
-                  Symbol* sym = handlePlainIdentifier(symbolTable, $1, yylineno);
+                  Symbol* sym = handlePlainIdentifier(symbolTable, *$1, yylineno);
                   if (!sym) {
                       YYERROR;
                   }
@@ -290,7 +294,7 @@ lvalue        : IDENTIFIER
               | LOCAL IDENTIFIER
               {
                   // Local identifier reference
-                  Symbol* sym = handleLocalIdentifier(symbolTable, $2, yylineno);
+                  Symbol* sym = handleLocalIdentifier(symbolTable, *$2, yylineno);
                   if (!sym) {
                       YYERROR;
                   }
@@ -300,7 +304,7 @@ lvalue        : IDENTIFIER
               | NS IDENTIFIER
               {
                   // Global identifier reference
-                  Symbol* sym = handleGlobalIdentifier(symbolTable, $2, yylineno);
+                  Symbol* sym = handleGlobalIdentifier(symbolTable, *$2, yylineno);
                   if (!sym) {
                       YYERROR;
                   }
@@ -445,7 +449,7 @@ block         : LAB
 funcdef       : FUNCTION IDENTIFIER
               {
                   // Handle function definition start
-                  Symbol* sym = handleFunctionDefinition(symbolTable, $2, yylineno);
+                  Symbol* sym = handleFunctionDefinition(symbolTable, *$2, yylineno);
                   if (!sym) {
                       YYERROR;
                   }
@@ -516,7 +520,7 @@ idlist        : /* empty */
               | IDENTIFIER
               {
                   // First formal parameter
-                  Symbol* sym = handleFormalParameter(symbolTable, $1, yylineno);
+                  Symbol* sym = handleFormalParameter(symbolTable, *$1, yylineno);
                   if (!sym) {
                       YYERROR;
                   }
@@ -525,7 +529,7 @@ idlist        : /* empty */
               | IDENTIFIER COMMA idlist
               {
                   // Formal parameter followed by more parameters
-                  Symbol* sym = handleFormalParameter(symbolTable, $1, yylineno);
+                  Symbol* sym = handleFormalParameter(symbolTable, *$1, yylineno);
                   if (!sym) {
                       YYERROR;
                   }
@@ -537,7 +541,7 @@ ifstmt        : IF LP expr RP stmt ELSE stmt
               {
                   std::cout << "ifstmt -> if ( expr ) stmt else stmt" << std::endl;
               }
-              | IF LP expr RP stmt %prec UMINUS
+              | IF LP expr RP stmt %prec LOWER_THAN_ELSE
               {
                   std::cout << "ifstmt -> if ( expr ) stmt" << std::endl;
               }
@@ -573,22 +577,40 @@ void yyerror(const char* msg) {
 
 int main(int argc, char *argv[]) {
     symbolTable.setCurrentLine(1);  // Start from line 1
-    
+
+    // Check if a file is provided as a command-line argument
     if (argc > 1) {
+        // Open the file specified in the argument
         yyin = fopen(argv[1], "r");
         if (!yyin) {
             std::cerr << "Cannot open file: " << argv[1] << std::endl;
-            return 1;
+            return 1;  // Return error if file cannot be opened
         }
     } else {
+        // If no file provided, use stdin
         yyin = stdin;
     }
-    
-    int result = yyparse();
-    
+
+    // Debugging: Check if the file was successfully opened
+    if (yyin == nullptr) {
+        std::cerr << "Error: yyin is null!" << std::endl;
+        return 1;
+    }
+
+    // Call the Bison-generated parser
+    try {
+        int result = yyparse();
+        if (result != 0) {
+            std::cerr << "Parser encountered an error." << std::endl;
+        }
+    } catch (const std::exception& e) {
+        std::cerr << "Caught exception: " << e.what() << std::endl;
+    }
+
+    // Close the file if it was opened
     if (yyin != stdin) {
         fclose(yyin);
     }
-    
-    return result;
+
+    return 0;  // Return the result of the parser
 }

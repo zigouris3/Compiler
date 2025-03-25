@@ -1,3 +1,5 @@
+%option noyywrap
+%option yylineno
 %{
 // Declare any other necessary structures or functions here
 /***
@@ -9,9 +11,10 @@ Authors:    Dimitris Zigouris csd4631
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "include/al.h"
-#include "parser.h"
-
+#include <string>  // Include std::string
+#include <iostream>
+#include "../include/al.h"
+#include "parser.tab.hpp"
 /* The struct of the tokens and their necessary functions */
 struct alpha_token_t{
     unsigned int num; //the number of token
@@ -23,48 +26,28 @@ struct alpha_token_t{
     struct alpha_token_t *prev;
 };
 
+char* strdup(const char* str) {
+    size_t len = strlen(str) + 1;
+    char* copy = (char*)malloc(len);
+    if (copy) {
+        memcpy(copy, str, len);
+    }
+    return copy;
+}
+
 /* First token and and the counter of the tokens */
 alpha_token_t *head = NULL; 
 int tokenCount = 0;
 
-enum keywords {
-    IF, ELSE, WHILE, FOR, FUNCTION, RETURN, BREAK, CONTINUE,
-    AND, NOT, OR, LOCAL, TRUE, FALSE, NIL
-};
-
-enum operators {
-    ASSIGN, PLUS, MINUS, MULTI, DIV, MOD, EQUAL, NEQUAL,
-    INC, DEC, GT, LT, GTE, LTE
-};
-
-enum punc_mark {
-    LAB, RAB, LB, RB, LP, RP, SEMI, COMMA, COLON, NS, DOT, DD
-};
-
-typedef enum {
-    STRING,
-    IDENTIFIER,
-    KEYWORD,
-    OPERATOR,
-    PUNCT_MARK,
-    COMMENT,
-    INTEGER,
-    FLOAT,
-    BLOCK_COMMENT,
-    SINGLE_LINE_COMMENT,
-    NESTED_COMMENT,
-    UNKNOWN
-} TokenType;
-
-char* keyword_str[] = {
+const char* keyword_str[] = {
     "IF", "ELSE", "WHILE", "FOR", "FUNCTION", "RETURN", "BREAK", "CONTINUE",
     "AND", "NOT", "OR", "LOCAL", "TRUE", "FALSE", "NIL"
 };
-char* operator_str[] = {
+const char* operator_str[] = {
     "ASSIGN", "PLUS", "MINUS", "MULTI", "DIV", "MOD", "EQUAL", "NEQUAL",
     "INC", "DEC", "GT", "LT", "GTE", "LTE"
 };
- char* punc_str[] = {
+const char* punc_str[] = {
     "LEFT_BRACE", "RIGHT_BRACE", "LEFT_BRACKET", "RIGHT_BRACKET",
     "LEFT_PAREN", "RIGHT_PAREN", "SEMICOLON", "COMMA", "COLON", "NS",
     "DOT", "DOUBLE_DOT"
@@ -98,10 +81,6 @@ TokenMap punc_map[] = {
 
 
 %}
-
-%option noyywrap
-%option yylineno
-
 
 /*Regular expressions*/
 letter [a-zA-Z]
@@ -180,7 +159,7 @@ comment \/\/.*
 }
 {id} {
     newToken(++tokenCount, yylineno, yytext, yytext, "ID");
-    return ID;
+    return IDENTIFIER;
 }
 . {
     fprintf(stderr, "Error: Undefined input %s in line %d\n", yytext, yylineno);
@@ -189,7 +168,7 @@ comment \/\/.*
 %%
 
 /* Create a new token and append it to the list*/
-void newToken(int num, int line, char *value, char *rawV, char *type) {
+void newToken(int num, int line, const char *value, const char *rawV, const char *type) {
     alpha_token_t* token = (alpha_token_t*)malloc(sizeof(alpha_token_t));
     if (!token) {
         fprintf(stderr, "Memory allocation failed\n");
@@ -229,7 +208,7 @@ int find_enum(const char *text, TokenMap *map) {
     return -1; // Not found
 }
 
-TokenType getTokenType(const char* type) {
+int getTokenType(const char* type) {
     if (strcmp(type, "STRING") == 0) return STRING;
     if (strcmp(type, "ID") == 0) return IDENTIFIER;
     if (strcmp(type, "KEYWORD") == 0) return KEYWORD;
@@ -285,7 +264,7 @@ char* processEscapeSequences(const char* str) {
     result[j] = '\0';  // Null-terminate the result string
     return result;
 }
-void handleComment(char* commentType) {
+void handleComment(const char* commentType) {
     char currentChar, nextChar;
 
     // Save the line where the comment begins
@@ -295,11 +274,11 @@ void handleComment(char* commentType) {
     char lineRange[20];
 
     // Loop through the input until we hit EOF, checking for closing block comment (*/) or new nested comment (/*)
-    while ((currentChar = input()) != '\0') {
+    while ((currentChar = yyinput()) != EOF) {
         switch (currentChar) {
 
         case '*':
-            nextChar = input();
+            nextChar = yyinput();
             if (nextChar == '/') {
                 // Found the closing (*/) of the block comment
 
@@ -315,7 +294,7 @@ void handleComment(char* commentType) {
             break;
 
         case '/':
-            nextChar = input();
+            nextChar = yyinput();
             if (nextChar == '*') {
                 // Nested comment detected, recursively handle it
                 handleComment("NESTED_COMMENT");
@@ -355,7 +334,7 @@ void Print(FILE* stream) {
 
     while (current) {
         // Get the token type based on the token's type string
-        TokenType type = getTokenType(current->type);
+        int type = getTokenType(current->type);
 
         // Print token based on its type
         switch (type) {
