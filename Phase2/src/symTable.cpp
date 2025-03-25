@@ -1,5 +1,6 @@
 #include "symTable.h"
 #include <iostream>
+#include <algorithm>
 
 // Symbol constructor implementation
 Symbol::Symbol(std::string n, SymbolType t, unsigned int ln, int sl)
@@ -9,8 +10,9 @@ Symbol::Symbol()
     : name(""), type(SymbolType::GLOBAL_VAR), line(0), scopeLevel(0), isActive(true) {}
 
 // SymbolTable constructor
-SymbolTable::SymbolTable() : currentLine(1) {
-    enterScope(false);  // Start with a global scope (not a function scope)
+SymbolTable::SymbolTable() : currentLine(1), activeScope(0) {
+    scopeStack.push_back({});  // Start with a global scope
+    isFunctionScope.push_back(false);  // Global scope is not a function scope
     initializeLibFunctions();
 }
 
@@ -39,37 +41,32 @@ void SymbolTable::setCurrentLine(unsigned int lineNum) {
 void SymbolTable::enterScope(bool isFunction) {
     scopeStack.push_back({});
     isFunctionScope.push_back(isFunction);
+    activeScope++;
 }
 
-// Exit the current scope (pop the last symbol map)
+// Exit the current scope (DON'T pop the last symbol map)
 void SymbolTable::exitScope() {
-    if (!scopeStack.empty()) {
-        // Mark all symbols in this scope as inactive
-        for (auto& pair : scopeStack.back()) {
-            pair.second.isActive = false;
+    if (activeScope > 0) {
+        // Mark all symbols in the current scope as inactive
+        if (activeScope < static_cast<int>(scopeStack.size())) {
+            for (auto& pair : scopeStack[activeScope]) {
+                pair.second.isActive = false;
+            }
         }
         
-        scopeStack.pop_back();
-        isFunctionScope.pop_back();
+        // Just decrement the active scope counter
+        activeScope--;
     }
 }
 
 bool SymbolTable::isLibraryFunction(const std::string& name) const {
-    
-    // Print all library functions for debugging
-    for (const auto& func : libFunctions) {
-        std::cout << func << " ";
-    }
-    std::cout << std::endl;
-    
-    bool result = libFunctions.find(name) != libFunctions.end();
-    return result;
+    return libFunctions.find(name) != libFunctions.end();
 }
 
 // Insert a global variable
 bool SymbolTable::insertGlobalVar(const std::string& name) {
     // Only insert in global scope (scope 0)
-    if (scopeStack.size() != 1) {
+    if (scopeStack.empty()) {
         return false;
     }
     
@@ -81,10 +78,12 @@ bool SymbolTable::insertGlobalVar(const std::string& name) {
 // Insert a local variable
 bool SymbolTable::insertLocalVar(const std::string& name) {
     // If we're in global scope, it's a global variable
-    if (scopeStack.size() == 1) {
+    if (activeScope == 0) {
         scopeStack[0].emplace(name, Symbol(name, SymbolType::GLOBAL_VAR, currentLine, 0));
+    } else if (activeScope < static_cast<int>(scopeStack.size())) {
+        scopeStack[activeScope].emplace(name, Symbol(name, SymbolType::LOCAL_VAR, currentLine, activeScope));
     } else {
-        scopeStack.back().emplace(name, Symbol(name, SymbolType::LOCAL_VAR, currentLine, static_cast<int>(scopeStack.size()) - 1));
+        return false; // Invalid scope
     }
     
     return true;
@@ -93,33 +92,40 @@ bool SymbolTable::insertLocalVar(const std::string& name) {
 // Insert a function formal argument
 bool SymbolTable::insertFormalArg(const std::string& name) {
     // Must be in a function scope
-    if (scopeStack.empty() || !isFunctionScope.back()) {
+    if (activeScope <= 0 || activeScope >= static_cast<int>(isFunctionScope.size()) || !isFunctionScope[activeScope]) {
         return false;
     }
     
     // Create the new formal argument
-    scopeStack.back().emplace(name, Symbol(name, SymbolType::FORMAL_ARG, currentLine, static_cast<int>(scopeStack.size()) - 1));
+    scopeStack[activeScope].emplace(name, Symbol(name, SymbolType::FORMAL_ARG, currentLine, activeScope));
     return true;
 }
 
 // Insert a user-defined function
 bool SymbolTable::insertFunction(const std::string& name) {
-    // Create the new function
-    scopeStack.back().emplace(name, Symbol(name, SymbolType::USER_FUNC, currentLine, static_cast<int>(scopeStack.size()) - 1));
-    return true;
+    // Create the new function in the current scope
+    if (activeScope < static_cast<int>(scopeStack.size())) {
+        scopeStack[activeScope].emplace(name, Symbol(name, SymbolType::USER_FUNC, currentLine, activeScope));
+        return true;
+    }
+    return false;
 }
 
 // Check if a symbol exists in the current scope
 bool SymbolTable::existsInCurrentScope(const std::string& name) {
-    auto& currentScope = scopeStack.back();
-    std::cout <<"exincurrscope name: "<<name<<std::endl;
+    if (activeScope >= static_cast<int>(scopeStack.size())) {
+        return false;
+    }
+    auto& currentScope = scopeStack[activeScope];
     return currentScope.find(name) != currentScope.end();
 }
 
 // Get symbol type in current scope (if it exists)
 SymbolType SymbolTable::getSymbolTypeInCurrentScope(const std::string& name) {
-    auto& currentScope = scopeStack.back();
-    std::cout <<"getsymboletableincurrscope name: "<<name<<std::endl;
+    if (activeScope >= static_cast<int>(scopeStack.size())) {
+        return SymbolType::GLOBAL_VAR; // Default
+    }
+    auto& currentScope = scopeStack[activeScope];
     auto it = currentScope.find(name);
     if (it != currentScope.end()) {
         return it->second.type;
@@ -140,7 +146,7 @@ bool SymbolTable::isAccessible(const Symbol* symbol) {
     }
     
     // Current scope variables are accessible
-    if (symbol->scopeLevel == static_cast<int>(scopeStack.size()) - 1) {
+    if (symbol->scopeLevel == activeScope) {
         return true;
     }
     
@@ -158,7 +164,7 @@ bool SymbolTable::isAccessible(const Symbol* symbol) {
         }
         
         // Even if not in a function scope, check for function boundaries
-        for (int i = symbol->scopeLevel + 1; i < static_cast<int>(scopeStack.size()); i++) {
+        for (int i = symbol->scopeLevel + 1; i <= activeScope && i < static_cast<int>(isFunctionScope.size()); i++) {
             if (isFunctionScope[i]) {
                 return false;  // Function boundary exists - cannot access
             }
@@ -171,6 +177,10 @@ bool SymbolTable::isAccessible(const Symbol* symbol) {
 // Lookup a symbol by name (with different lookup modes)
 Symbol* SymbolTable::lookup(const std::string& name, bool forceGlobal, bool localOnly) {
     try {
+        if (scopeStack.empty()) {
+            return nullptr;
+        }
+        
         // 1. If the lookup follows "::", force a global scope lookup
         if (forceGlobal) {
             // Check in the global scope (the first scope in the stack)
@@ -182,9 +192,12 @@ Symbol* SymbolTable::lookup(const std::string& name, bool forceGlobal, bool loca
             return nullptr;  // Not found in global scope
         }
         
-        // 2. If localOnly, only check the current scope
+        // 2. If localOnly, only check the current active scope
         if (localOnly) {
-            auto& currentScope = scopeStack.back();
+            if (activeScope >= static_cast<int>(scopeStack.size())) {
+                return nullptr;
+            }
+            auto& currentScope = scopeStack[activeScope];
             auto it = currentScope.find(name);
             if (it != currentScope.end()) {
                 return &(it->second);  // Found in current scope
@@ -193,14 +206,18 @@ Symbol* SymbolTable::lookup(const std::string& name, bool forceGlobal, bool loca
         }
         
         // 3. Normal lookup: check current scope first
-        auto& currentScope = scopeStack.back();
-        auto it = currentScope.find(name);
-        if (it != currentScope.end()) {
-            return &(it->second);  // Found in the current scope
+        if (activeScope < static_cast<int>(scopeStack.size())) {
+            auto& currentScope = scopeStack[activeScope];
+            auto it = currentScope.find(name);
+            if (it != currentScope.end()) {
+                return &(it->second);  // Found in the current scope
+            }
         }
         
-        // 4. Check in enclosing scopes
-        for (int i = static_cast<int>(scopeStack.size()) - 2; i >= 0; i--) {
+        // 4. Check in enclosing scopes up to global
+        for (int i = activeScope - 1; i >= 0; i--) {
+            if (i >= static_cast<int>(scopeStack.size())) continue;
+            
             auto& scope = scopeStack[i];
             auto it = scope.find(name);
             if (it != scope.end()) {
@@ -240,38 +257,92 @@ bool SymbolTable::canBeAssigned(const Symbol* symbol) {
 
 // Get current scope level
 int SymbolTable::getCurrentScopeLevel() const {
-    return static_cast<int>(scopeStack.size()) - 1;
+    return activeScope;
 }
 
 // Check if current scope is a function scope
 bool SymbolTable::isCurrentScopeFunctionScope() const {
-    return !isFunctionScope.empty() && isFunctionScope.back();
+    return activeScope < static_cast<int>(isFunctionScope.size()) && 
+           activeScope >= 0 && isFunctionScope[activeScope];
 }
 
 // Print symbol table for debugging
 void SymbolTable::print() const {
-    std::cout << "Symbol Table:\n";
-    std::cout << "--------------------------------------------------\n";
-    std::cout << "Name\t\tType\t\tLine\tScope\tActive\n";
-    std::cout << "--------------------------------------------------\n";
-    
-    for (size_t i = 0; i < scopeStack.size(); i++) {
-        for (const auto& entry : scopeStack[i]) {
-            const Symbol& sym = entry.second;
-            std::string typeStr;
-            
-            switch (sym.type) {
-                case SymbolType::GLOBAL_VAR: typeStr = "Global Var"; break;
-                case SymbolType::LOCAL_VAR: typeStr = "Local Var"; break;
-                case SymbolType::FORMAL_ARG: typeStr = "Formal Arg"; break;
-                case SymbolType::USER_FUNC: typeStr = "User Func"; break;
-                case SymbolType::LIB_FUNC: typeStr = "Lib Func"; break;
+    // Print each scope separately
+    for (size_t scope = 0; scope < scopeStack.size(); scope++) {
+        // Skip empty scopes
+        if (scopeStack[scope].empty()) {
+            continue;
+        }
+        
+        // Print scope header
+        if (scope == 0) {
+            std::cout << "-----------     Scope #0     -----------" << std::endl;
+        } else {
+            std::cout << "\n-----------     Scope #" << scope << "     -----------" << std::endl;
+        }
+        
+        // Collect symbols for this scope
+        std::vector<std::pair<std::string, Symbol>> scopeSymbols;
+        for (const auto& entry : scopeStack[scope]) {
+            scopeSymbols.push_back(entry);
+        }
+        
+        // Define a comparison function for sorting - C++11 compatible
+        struct SymbolCompare {
+            static int getTypeOrder(SymbolType type) {
+                switch (type) {
+                    case SymbolType::LIB_FUNC:   return 1;
+                    case SymbolType::USER_FUNC:  return 2;
+                    case SymbolType::FORMAL_ARG: return 3;
+                    case SymbolType::GLOBAL_VAR: return 4;
+                    case SymbolType::LOCAL_VAR:  return 5;
+                    default:                     return 6;
+                }
             }
             
-            std::cout << sym.name << "\t\t" << typeStr << "\t\t"
-                      << sym.line << "\t" << sym.scopeLevel << "\t"
-                      << (sym.isActive ? "Yes" : "No") << "\n";
+            bool operator()(const std::pair<std::string, Symbol>& a, 
+                            const std::pair<std::string, Symbol>& b) const {
+                int orderA = getTypeOrder(a.second.type);
+                int orderB = getTypeOrder(b.second.type);
+                
+                if (orderA != orderB) {
+                    return orderA < orderB;
+                }
+                
+                return a.first < b.first;
+            }
+        };
+        
+        // Sort symbols
+        std::sort(scopeSymbols.begin(), scopeSymbols.end(), SymbolCompare());
+        
+        // Print each symbol
+        for (const auto& entry : scopeSymbols) {
+            const std::string& name = entry.first;
+            const Symbol& sym = entry.second;
+            
+            std::string typeStr;
+            switch (sym.type) {
+                case SymbolType::LIB_FUNC:
+                    typeStr = "[library function]";
+                    break;
+                case SymbolType::USER_FUNC:
+                    typeStr = "[user function]";
+                    break;
+                case SymbolType::FORMAL_ARG:
+                    typeStr = "[formal argument]";
+                    break;
+                case SymbolType::GLOBAL_VAR:
+                    typeStr = "[global variable]";
+                    break;
+                case SymbolType::LOCAL_VAR:
+                    typeStr = "[local variable]";
+                    break;
+            }
+            
+            std::cout << "\"" << name << "\" " << typeStr << " (line " 
+                      << sym.line << ") (scope " << sym.scopeLevel << ")" << std::endl;
         }
     }
-    std::cout << "--------------------------------------------------\n";
 }

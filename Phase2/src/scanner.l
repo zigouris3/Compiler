@@ -100,6 +100,7 @@ comment \/\/.*
 %%
 
 "/*"    { handleComment("BLOCK_COMMENT");}
+"//".*    { /* Skip single-line comments */ }
 {delim} {}
 {int} {
     sscanf(yytext, "%d", &yylval.intval);

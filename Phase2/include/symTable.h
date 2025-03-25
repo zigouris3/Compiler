@@ -22,8 +22,8 @@ struct Symbol {
     int scopeLevel;
     bool isActive;
     
-     Symbol();
-     Symbol(std::string n, SymbolType t, unsigned int ln, int sl);
+    Symbol();
+    Symbol(std::string n, SymbolType t, unsigned int ln, int sl);
 };
 
 class SymbolTable {
@@ -32,6 +32,7 @@ class SymbolTable {
         std::vector<bool> isFunctionScope;  // Tracks which scopes are function scopes
         std::set<std::string> libFunctions; // Set of library function names
         unsigned int currentLine;           // Current line being processed
+        int activeScope;                   // Tracks the current active scope level
         
     public:
         SymbolTable();

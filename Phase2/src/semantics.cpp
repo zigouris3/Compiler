@@ -68,9 +68,8 @@ Symbol* handlePlainIdentifier(SymbolTable& symbolTable, const std::string& name,
         // Symbol found and is accessible
         return symbol;
     } else {
-
         // Symbol not found, create a new one in current scope
-        
+
         // First check if it collides with a library function
         if (symbolTable.isLibraryFunction(name)) {
             std::cerr << "Error at line " << lineNumber 
@@ -159,6 +158,7 @@ Symbol* handleFunctionDefinition(SymbolTable& symbolTable, const std::string& na
 }
 
 // Helper function for handling function formal parameters
+// Helper function for handling function formal parameters
 Symbol* handleFormalParameter(SymbolTable& symbolTable, const std::string& name, unsigned int lineNumber) {
     symbolTable.setCurrentLine(lineNumber);
     
@@ -166,9 +166,14 @@ Symbol* handleFormalParameter(SymbolTable& symbolTable, const std::string& name,
     Symbol* existingSymbol = symbolTable.lookup(name, false, true);  // localOnly=true
     
     if (existingSymbol) {
-        std::cerr << "Error at line " << lineNumber 
-                  << ": Formal parameter '" << name << "' already declared" << std::endl;
-        return nullptr;
+        // Only report error if the found symbol is also a formal parameter in this scope
+        // This allows reusing parameter names in different functions
+        if (existingSymbol->type == SymbolType::FORMAL_ARG && 
+            existingSymbol->scopeLevel == symbolTable.getCurrentScopeLevel()) {
+            std::cerr << "Error at line " << lineNumber 
+                      << ": Formal parameter '" << name << "' already declared" << std::endl;
+            return nullptr;
+        }
     }
     
     // Check for library function collision
@@ -189,10 +194,11 @@ Symbol* handleFormalParameter(SymbolTable& symbolTable, const std::string& name,
     return symbolTable.lookup(name, false, true);  // Look in current scope only
 }
 
-// Helper function for checking assignability
 bool checkAssignable(SymbolTable& symbolTable, Symbol* symbol, unsigned int lineNumber) {
+    // If symbol is nullptr, it means it's a member access or function call result
+    // At this stage of the compiler, we'll allow assigning to these
     if (!symbol) {
-        return false;
+        return true;
     }
     
     if (!symbolTable.canBeAssigned(symbol)) {
@@ -208,15 +214,20 @@ bool checkAssignable(SymbolTable& symbolTable, Symbol* symbol, unsigned int line
 // Helper function for checking function callability
 bool checkCallable(SymbolTable& symbolTable, Symbol* symbol, unsigned int lineNumber) {
     
+    // If symbol is nullptr, it means it's a member access or method call
     if (!symbol) {
-        return false;
+        return true;
     }
     
-    if (symbol->type != SymbolType::USER_FUNC && symbol->type != SymbolType::LIB_FUNC) {
-        std::cerr << "Error at line " << lineNumber 
-                  << ": '" << symbol->name << "' is not a function" << std::endl;
-        return false;
+    // In Alpha language, global variables and user-defined functions can be called
+    if (symbol->type == SymbolType::GLOBAL_VAR || 
+        symbol->type == SymbolType::USER_FUNC || 
+        symbol->type == SymbolType::LIB_FUNC) {
+        return true;
     }
     
-    return true;
+    // Other types (local variables, formal args) cannot be called
+    std::cerr << "Error at line " << lineNumber 
+              << ": '" << symbol->name << "' is not a function" << std::endl;
+    return false;
 }
