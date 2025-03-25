@@ -1,14 +1,14 @@
-CC = g++
-CFLAGS = -Wall -std=c++11
-LDFLAGS = -lfl
+CC = g++                  # Compiler
+CFLAGS = -Wall -std=c++11  # Compiler flags
+LDFLAGS = -L"C:/MinGW/msys/1.0/lib" -lfl  # Linker flags for Flex
 
 # Directories
 INC_DIR = ./include
 SRC_DIR = ./src
 
 # Files
-SRCS = $(SRC_DIR)/symTable.cpp $(SRC_DIR)/semantics.cpp $(SRC_DIR)/lexer_adapter.cpp
-OBJS = $(SRCS:.cpp=.o) $(SRC_DIR)/parser.tab.o
+SRCS = $(SRC_DIR)/symTable.cpp $(SRC_DIR)/semantics.cpp  # C++ source files
+OBJS = $(SRCS:.cpp=.o) $(SRC_DIR)/parser.o          # Object files
 TARGET = alpha
 
 # Lexer and parser sources
@@ -17,8 +17,8 @@ YACC_SRC = $(SRC_DIR)/parser.y
 
 # Generated files
 LEX_C = $(SRC_DIR)/lex.yy.c
-YACC_C = $(SRC_DIR)/parser.tab.c
-YACC_H = $(SRC_DIR)/parser.tab.h
+YACC_C = $(SRC_DIR)/parser.c
+YACC_H = $(SRC_DIR)/parser.h
 
 all: $(TARGET)
 
@@ -26,12 +26,16 @@ all: $(TARGET)
 $(TARGET): $(OBJS)
 	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
 
-# Create parser.tab.c and parser.tab.h from parser.y
-$(YACC_C) $(YACC_H): $(YACC_SRC)
-	cd $(SRC_DIR) && bison -d -v $(notdir $(YACC_SRC))
+# Generate lex.yy.c from scanner.l
+$(LEX_C): $(LEX_SRC)
+	cd $(SRC_DIR) && flex $(notdir $(LEX_SRC))
 
-# Compile parser.tab.c to parser.tab.o
-$(SRC_DIR)/parser.tab.o: $(YACC_C)
+# Generate parser.c and parser.h from parser.y
+$(YACC_C) $(YACC_H): $(YACC_SRC)
+	cd $(SRC_DIR) && bison -d -v $(notdir $(YACC_SRC)) -o parser.c
+
+# Compile parser.c to parser.o
+$(SRC_DIR)/parser.o: $(YACC_C)
 	$(CC) $(CFLAGS) -c $< -o $@ -I$(INC_DIR)
 
 # Compile C++ source files

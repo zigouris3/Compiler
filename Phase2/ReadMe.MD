@@ -1,3 +1,14 @@
+# MAKE FILE STILL NOT WORKING SO TO RUN: 
+rm *.o
+flex scanner.l
+bison -d -o parser.tab.cpp parser.y
+g++ -Wall -std=gnu++11 -c lex.yy.c -o lex.yy.o -I../include
+g++ -Wall -std=gnu++11 -c parser.tab.cpp -o parser.tab.o -I../include
+g++ -Wall -std=gnu++11 -c semantics.cpp -o semantics.o -I../include
+g++ -Wall -std=gnu++11 -c symTable.cpp -o symTable.o -I../include
+g++ -o my_parser lex.yy.o parser.tab.o semantics.o symTable.o -I../include
+
+
 # Alpha Language Parser - Phase 2
 
 This README explains how to integrate and use the semantic analyzer for the Alpha language.
