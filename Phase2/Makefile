@@ -1,53 +1,56 @@
-CC = g++                  # Compiler
-CFLAGS = -Wall -std=c++11  # Compiler flags
-LDFLAGS = -L"C:/MinGW/msys/1.0/lib" -lfl  # Linker flags for Flex
+CC = g++
+CFLAGS = -Wall -std=gnu++11
+INCLUDE = -I../include
 
-# Directories
-INC_DIR = ./include
-SRC_DIR = ./src
+# Target executable name
+TARGET = my_parser
 
-# Files
-SRCS = $(SRC_DIR)/symTable.cpp $(SRC_DIR)/semantics.cpp  # C++ source files
-OBJS = $(SRCS:.cpp=.o) $(SRC_DIR)/parser.o          # Object files
-TARGET = alpha
+# Object files
+OBJS = lex.yy.o parser.tab.o semantics.o symTable.o
 
-# Lexer and parser sources
-LEX_SRC = $(SRC_DIR)/scanner.l
-YACC_SRC = $(SRC_DIR)/parser.y
-
-# Generated files
-LEX_C = $(SRC_DIR)/lex.yy.c
-YACC_C = $(SRC_DIR)/parser.c
-YACC_H = $(SRC_DIR)/parser.h
-
+# Default target
 all: $(TARGET)
 
-# Link all object files to create the executable
+# Link object files to create the executable
 $(TARGET): $(OBJS)
-	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
+	$(CC) -o $@ $^ $(INCLUDE)
+
+# Generate parser.tab.cpp and parser.tab.hpp from parser.y
+parser.tab.cpp parser.tab.hpp: parser.y
+	bison -d -o parser.tab.cpp $<
 
 # Generate lex.yy.c from scanner.l
-$(LEX_C): $(LEX_SRC)
-	cd $(SRC_DIR) && flex $(notdir $(LEX_SRC))
+lex.yy.c: scanner.l
+	flex $<
 
-# Generate parser.c and parser.h from parser.y
-$(YACC_C) $(YACC_H): $(YACC_SRC)
-	cd $(SRC_DIR) && bison -d -v $(notdir $(YACC_SRC)) -o parser.c
+# Compile lex.yy.c
+lex.yy.o: lex.yy.c parser.tab.hpp
+	$(CC) $(CFLAGS) -c $< -o $@ $(INCLUDE)
 
-# Compile parser.c to parser.o
-$(SRC_DIR)/parser.o: $(YACC_C)
-	$(CC) $(CFLAGS) -c $< -o $@ -I$(INC_DIR)
+# Compile parser.tab.cpp
+parser.tab.o: parser.tab.cpp
+	$(CC) $(CFLAGS) -c $< -o $@ $(INCLUDE)
 
-# Compile C++ source files
-$(SRC_DIR)/%.o: $(SRC_DIR)/%.cpp $(YACC_H)
-	$(CC) $(CFLAGS) -c $< -o $@ -I$(INC_DIR)
+# Compile semantics.cpp
+semantics.o: semantics.cpp
+	$(CC) $(CFLAGS) -c $< -o $@ $(INCLUDE)
 
-# Clean up
-clean:
-	rm -f $(TARGET) $(OBJS) $(YACC_C) $(YACC_H) $(SRC_DIR)/parser.output $(LEX_C)
+# Compile symTable.cpp
+symTable.o: symTable.cpp
+	$(CC) $(CFLAGS) -c $< -o $@ $(INCLUDE)
 
-# Run test
+# Run the compiler with a test file
 test: $(TARGET)
 	./$(TARGET) test.alpha
 
+# Run the compiler with a specific test file
+# Usage: make run FILE=your_test_file.alpha
+run: $(TARGET)
+	./$(TARGET) $(FILE)
+
+# Clean up generated files
+clean:
+	rm -f *.o lex.yy.c parser.tab.cpp parser.tab.hpp $(TARGET)
+
+# Phony targets
 .PHONY: all clean test

@@ -10,7 +10,29 @@ g++ -Wall -std=gnu++11 -c symTable.cpp -o symTable.o -I../include
 g++ -o my_parser lex.yy.o parser.tab.o semantics.o symTable.o -I../include
 ./my_parser test.alpha
 
+./my_parser ../phase2_tests/Working/Anonymous.asc
+./my_parser ../phase2_tests/Working/Block.asc
+./my_parser ../phase2_tests/Working/Circle.asc
+./my_parser ../phase2_tests/Working/GlobalAndLocal.asc
+./my_parser ../phase2_tests/Working/Grammar.asc
+./my_parser ../phase2_tests/Working/Random.asc
+./my_parser ../phase2_tests/Working/ShadowedNameOffunctions.asc
+./my_parser ../phase2_tests/Working/Simple.asc
+./my_parser ../phase2_tests/Working/Tree.asc
 
+./my_parser ../phase2_tests/Errors/Error0.asc
+./my_parser ../phase2_tests/Errors/Error1.asc
+./my_parser ../phase2_tests/Errors/Error2.asc
+./my_parser ../phase2_tests/Errors/Error3.asc
+./my_parser ../phase2_tests/Errors/Error4.asc
+./my_parser ../phase2_tests/Errors/Error5.asc
+./my_parser ../phase2_tests/Errors/Error6.asc
+./my_parser ../phase2_tests/Errors/Error7.asc
+./my_parser ../phase2_tests/Errors/Error8.asc
+./my_parser ../phase2_tests/Errors/Error9.asc
+./my_parser ../phase2_tests/Errors/Error10.asc
+./my_parser ../phase2_tests/Errors/Error11.asc
+./my_parser ../phase2_tests/Errors/Error12.asc
 # Alpha Language Parser - Phase 2
 
 This README explains how to integrate and use the semantic analyzer for the Alpha language.

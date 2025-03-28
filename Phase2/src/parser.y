@@ -5,6 +5,7 @@
 #include <cstdio>
 #include "symTable.h"
 #include "semantics.h"
+#include "context_tracker.h"
 
 
 extern int yylineno;
@@ -16,6 +17,7 @@ extern FILE* yyin;
 
 // Global symbol table instance
 SymbolTable symbolTable;
+ContextTracker contextTracker;
 %}
 
 %union {
@@ -85,9 +87,21 @@ stmt          : expr SEMI
               | returnstmt
               | BREAK SEMI
               {
+                  // Check if break is used inside a loop
+                  if (!contextTracker.isInLoop()) {
+                      std::cerr << "Error at line " << yylineno 
+                                << ": 'break' statement must be inside a loop" << std::endl;
+                      YYERROR;
+                  }
               }
               | CONTINUE SEMI
               {
+                  // Check if continue is used inside a loop
+                  if (!contextTracker.isInLoop()) {
+                      std::cerr << "Error at line " << yylineno 
+                                << ": 'continue' statement must be inside a loop" << std::endl;
+                      YYERROR;
+                  }
               }
               | block
               | funcdef
@@ -98,7 +112,6 @@ stmt          : expr SEMI
               {
               }
               ;
-
 expr          : assignexpr
               {
                   $$ = $1;
@@ -400,13 +413,17 @@ funcdef       : FUNCTION IDENTIFIER
                   if (!sym) {
                       YYERROR;
                   }
+                  // Enter function context - keep this if you're using contextTracker
+                  contextTracker.enterFunction();
                   $<sym>$ = sym;  // Save function symbol for later
               }
               LP idlist RP
-              block
+              function_body
               {
                   // Exit function scope after processing the function body
                   symbolTable.exitScope();
+                  // Exit function context - keep this if you're using contextTracker
+                  contextTracker.exitFunction();
                   $$ = $<sym>3;  // Use the saved function symbol
               }
               | FUNCTION
@@ -421,17 +438,30 @@ funcdef       : FUNCTION IDENTIFIER
                   if (!sym) {
                       YYERROR;
                   }
+                  // Enter function context - keep this if you're using contextTracker
+                  contextTracker.enterFunction();
                   $<sym>$ = sym;  // Save function symbol for later
               }
               LP idlist RP
-              block
+              function_body
               {
                   // Exit function scope after processing the function body
                   symbolTable.exitScope();
+                  // Exit function context - keep this if you're using contextTracker
+                  contextTracker.exitFunction();
                   $$ = $<sym>2;  // Use the saved function symbol
               }
               ;
 
+
+              function_body : LAB stmt_list RAB
+              {
+                  // No need to enter/exit scopes here - already done in handleFunctionDefinition
+                  // No need to do anything with contextTracker here
+              }
+              ;
+
+              
 const         : INTEGER
               {
               }
@@ -490,23 +520,50 @@ ifstmt : IF LP expr RP stmt ELSE stmt  /* Handle comment after condition */
        | IF LP expr RP stmt %prec LOWER_THAN_ELSE
        ;
 
-whilestmt     : WHILE LP expr RP stmt
+whilestmt     : WHILE LP expr RP
               {
+                  // Enter loop context before processing loop body
+                  contextTracker.enterLoop();
+              }
+              stmt
+              {
+                  // Exit loop context after processing loop body
+                  contextTracker.exitLoop();
               }
               ;
 
-forstmt       : FOR LP elist SEMI expr SEMI elist RP stmt
+forstmt       : FOR LP elist SEMI expr SEMI elist RP
               {
+                  // Enter loop context before processing loop body
+                  contextTracker.enterLoop();
+              }
+              stmt
+              {
+                  // Exit loop context after processing loop body
+                  contextTracker.exitLoop();
               }
               ;
 
 returnstmt    : RETURN expr SEMI
               {
+                  // Check if return is used inside a function
+                  if (!contextTracker.isInFunction()) {
+                      std::cerr << "Error at line " << yylineno 
+                                << ": 'return' statement must be inside a function" << std::endl;
+                      YYERROR;
+                  }
               }
               | RETURN SEMI
               {
+                  // Check if return is used inside a function
+                  if (!contextTracker.isInFunction()) {
+                      std::cerr << "Error at line " << yylineno 
+                                << ": 'return' statement must be inside a function" << std::endl;
+                      YYERROR;
+                  }
               }
               ;
+
 
 %%
 
