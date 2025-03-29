@@ -58,42 +58,50 @@ Symbol* handleLocalIdentifier(SymbolTable& symbolTable, const std::string& name,
 
 // Helper function for handling "plain identifier" lvalue
 Symbol* handlePlainIdentifier(SymbolTable& symbolTable, const std::string& name, unsigned int lineNumber) {
-    
     symbolTable.setCurrentLine(lineNumber);
     
-    // Look for identifier in all accessible scopes
+    // First try to find the identifier in accessible scopes
     Symbol* symbol = symbolTable.lookup(name);
     
     if (symbol) {
         // Symbol found and is accessible
         return symbol;
-    } else {
-        // Symbol not found, create a new one in current scope
-
-        // First check if it collides with a library function
-        if (symbolTable.isLibraryFunction(name)) {
-            std::cerr << "Error at line " << lineNumber 
-                      << ": Cannot shadow library function '" << name << "'" << std::endl;
-            return nullptr;
-        }
-        
-        // Insert as appropriate based on current scope
-        bool success;
-        if (symbolTable.getCurrentScopeLevel() == 0) {
-            success = symbolTable.insertGlobalVar(name);
-        } else {
-            success = symbolTable.insertLocalVar(name);
-        }
-        
-        if (!success) {
-            std::cerr << "Error at line " << lineNumber 
-                      << ": Variable insertion failed for '" << name << "'" << std::endl;
-            return nullptr;
-        }
-        
-        // Get the newly created symbol
-        return symbolTable.lookup(name);
+    } 
+    
+    // Symbol not found in accessible scopes
+    // Check if it exists but isn't accessible
+    Symbol* existingSymbol = symbolTable.lookupAll(name);
+    
+    if (existingSymbol) {
+        // Symbol exists but isn't accessible
+        // Error already reported by isAccessible in the lookup method
+        return nullptr;
     }
+    
+    // Symbol truly doesn't exist, create a new one
+    // First check if it collides with a library function
+    if (symbolTable.isLibraryFunction(name)) {
+        std::cerr << "Error at line " << lineNumber 
+                  << ": Cannot shadow library function '" << name << "'" << std::endl;
+        return nullptr;
+    }
+    
+    // Insert as appropriate based on current scope
+    bool success;
+    if (symbolTable.getCurrentScopeLevel() == 0) {
+        success = symbolTable.insertGlobalVar(name);
+    } else {
+        success = symbolTable.insertLocalVar(name);
+    }
+    
+    if (!success) {
+        std::cerr << "Error at line " << lineNumber 
+                  << ": Variable insertion failed for '" << name << "'" << std::endl;
+        return nullptr;
+    }
+    
+    // Get the newly created symbol
+    return symbolTable.lookup(name);
 }
 
 // Helper function for handling "global identifier" lvalue (::id)

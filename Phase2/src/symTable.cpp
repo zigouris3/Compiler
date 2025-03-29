@@ -4,13 +4,16 @@
 
 // Symbol constructor implementation
 Symbol::Symbol(std::string n, SymbolType t, unsigned int ln, int sl)
-    : name(n), type(t), line(ln), scopeLevel(sl), isActive(true) {}
-// Add a default constructor (this is needed for std::unordered_map)
+    : name(n), type(t), line(ln), scopeLevel(sl), isActive(true), isArg(false) {}
+    
 Symbol::Symbol()
-    : name(""), type(SymbolType::GLOBAL_VAR), line(0), scopeLevel(0), isActive(true) {}
+    : name(""), type(SymbolType::GLOBAL_VAR), line(0), scopeLevel(0), isActive(true), isArg(false) {}
 
+    Symbol::Symbol(std::string n, SymbolType t, unsigned int ln, int sl, bool arg)
+    : name(n), type(t), line(ln), scopeLevel(sl), isActive(true), isArg(arg){}
+    
 // SymbolTable constructor
-SymbolTable::SymbolTable() : currentLine(1), activeScope(0) {
+SymbolTable::SymbolTable() : currentLine(1), activeScope(0), inArgumentEvaluation(false) {
     scopeStack.push_back({});  // Start with a global scope
     isFunctionScope.push_back(false);  // Global scope is not a function scope
     initializeLibFunctions();
@@ -39,8 +42,32 @@ void SymbolTable::setCurrentLine(unsigned int lineNum) {
 
 // Enter a new scope (push a new symbol map)
 void SymbolTable::enterScope(bool isFunction) {
-    scopeStack.push_back({});
-    isFunctionScope.push_back(isFunction);
+    if (activeScope + 1 >= static_cast<int>(scopeStack.size())) {
+        scopeStack.push_back({});
+    }
+    
+    if (isFunction) {
+        isFunctionScope.push_back(true);
+        // std::cout << "DEBUG: Entering function scope "<< activeScope << std::endl;
+        // make all the symbols in the previous scopes inactive but not global
+        for (int i = 1; i < activeScope + 1; i++) {
+            for (auto& pair : scopeStack[i]) {
+                // std:: cout << "DEBUG: Checking symbol '" << pair.second.name << "' in scope " << i << std::endl;
+                if ((pair.second.isActive || pair.second.isArg) && (pair.second.type == SymbolType::FORMAL_ARG || pair.second.type == SymbolType::LOCAL_VAR)) {
+                    // std::cout << "DEBUG: Hiding symbol '" << pair.second.name << "' in scope " << i << std::endl;
+                    // std::cout << "DEBUG: scopelevel: " << pair.second.scopeLevel << std::endl;
+                    // std::cout << "DEBUG: activeScope: " << activeScope << std::endl;
+                    pair.second.isActive = false;
+                    pair.second.isArg = false; // Reset isArg flag for non-active symbols
+                    // std::cout << "DEBUG: Symbol '" << pair.second.name << "' is now inactive" << std::endl;
+                    // std::cout << "isArg: " << pair.second.isArg << std::endl;
+                    // std::cout << "isActive: " << pair.second.isActive << std::endl;
+                }
+            }
+        }
+    } else {
+        isFunctionScope.push_back(false);
+    }
     activeScope++;
 }
 
@@ -97,7 +124,8 @@ bool SymbolTable::insertFormalArg(const std::string& name) {
     }
     
     // Create the new formal argument
-    scopeStack[activeScope].emplace(name, Symbol(name, SymbolType::FORMAL_ARG, currentLine, activeScope));
+    scopeStack[activeScope].emplace(name, Symbol(name, SymbolType::FORMAL_ARG, currentLine, activeScope, true));
+    // std::cout << "DEBUG: Inserting formal argument '" << name << "' in scope " << activeScope << std::endl;
     return true;
 }
 
@@ -120,6 +148,14 @@ bool SymbolTable::existsInCurrentScope(const std::string& name) {
     return currentScope.find(name) != currentScope.end();
 }
 
+bool SymbolTable::existsInScope(const std::string& name, int scope) const {
+    if (scope < 0 || scope >= static_cast<int>(scopeStack.size())) {
+        return false;
+    }
+    
+    auto it = scopeStack[scope].find(name);
+    return it != scopeStack[scope].end();
+}
 // Get symbol type in current scope (if it exists)
 SymbolType SymbolTable::getSymbolTypeInCurrentScope(const std::string& name) {
     if (activeScope >= static_cast<int>(scopeStack.size())) {
@@ -134,8 +170,24 @@ SymbolType SymbolTable::getSymbolTypeInCurrentScope(const std::string& name) {
     return SymbolType::GLOBAL_VAR;
 }
 
+void SymbolTable::setArgumentFlag(bool value) {
+    // Apply the isArg flag to all symbols in current scope
+    if (activeScope < static_cast<int>(scopeStack.size())) {
+        for (auto& pair : scopeStack[activeScope]) {
+            pair.second.isArg = value;
+        }
+    }
+}
+
 // Check if a variable can be accessed from the current scope
 bool SymbolTable::isAccessible(const Symbol* symbol) {
+
+        // std::cout << "DEBUG isAccessible: symbol->scopeLevel: " << symbol->scopeLevel
+        //             << ", activeScope: " << activeScope << std::endl;
+        // std::cout << "DEBUG isAccessible: symbol->isActive: " << symbol->isActive << std::endl;
+        // std::cout << "DEBUG isAccessible: inArgumentEvaluation: " << inArgumentEvaluation << std::endl;
+        // std::cout << "DEBUG isAccessible: symbol->isArg: " << symbol->isArg << std::endl;
+        
     if (!symbol || !symbol->isActive) return false;
     
     // Global variables and all functions are always accessible
@@ -150,84 +202,120 @@ bool SymbolTable::isAccessible(const Symbol* symbol) {
         return true;
     }
     
-    // LOCAL_VAR and FORMAL_ARG need special handling
+    // IMPORTANT: If we're evaluating function arguments, allow access
+    if (inArgumentEvaluation && symbol->isArg) {
+        return true;
+    }
+    
+    // For local variables and formal arguments, we need to check scope relationships
     if (symbol->type == SymbolType::LOCAL_VAR || 
         symbol->type == SymbolType::FORMAL_ARG) {
         
-        // If we're in a function scope and trying to access variables from outside...
-        if (isCurrentScopeFunctionScope()) {
-            // For variables in outer scopes, they must be in scope 0 (global)
-            // to be accessible from within a function
-            if (symbol->scopeLevel != 0) {
-                return false;
-            }
+        // If the symbol is in global scope, it's always accessible
+        if (symbol->scopeLevel == 0 && symbol->type == SymbolType::LOCAL_VAR) {
+            return true;
         }
         
-        // Even if not in a function scope, check for function boundaries
-        for (int i = symbol->scopeLevel + 1; i <= activeScope && i < static_cast<int>(isFunctionScope.size()); i++) {
-            if (isFunctionScope[i]) {
-                return false;  // Function boundary exists - cannot access
-            }
+        // Variables from outer scopes are accessible
+        // This is the key change - we're removing the function boundary check
+        // and simply checking if the symbol is from an outer scope
+        if (symbol->scopeLevel < activeScope && ((inArgumentEvaluation && symbol->isArg)|| symbol->isActive)) {
+            // std::cout << "DEBUG isAccessible: Symbol '" << symbol->name 
+            //           << "' is accessible from outer scope" << std::endl;
+            // std::cout << "DEBUG isAccessible: symbol->scopeLevel: " << symbol->scopeLevel 
+            //           << ", activeScope: " << activeScope << std::endl;
+            // std::cout << "DEBUG isAccessible: symbol->isActive: " << symbol->isActive << std::endl;
+            // std::cout << "DEBUG isAccessible: inArgumentEvaluation: " << inArgumentEvaluation << std::endl;
+            // std::cout << "DEBUG isAccessible: symbol->isArg: " << symbol->isArg << std::endl;
+            return true;
         }
+        //printt info about the symbol
+        
+        // Variables from inner scopes are not accessible
+        std::cerr << "Error at line " << currentLine 
+                  << ": Cannot access '" << symbol->name << "' inside function" << std::endl;
+        return false;
     }
     
-    return true;  // Passed all checks, variable is accessible
+    return true;
 }
-
-// Lookup a symbol by name (with different lookup modes)
+// Lookup a symbol by name in the symbol table
 Symbol* SymbolTable::lookup(const std::string& name, bool forceGlobal, bool localOnly) {
+     // std::cerr << "DEBUG lookup: Looking for symbol '" << name << std ::endl;
+    //           << "', forceGlobal: " << forceGlobal 
+    //           << ", localOnly: " << localOnly 
+    //           << ", activeScope: " << activeScope << std::endl;
+    
     try {
         if (scopeStack.empty()) {
+            // std::cerr << "DEBUG lookup: Scope stack is empty, returning nullptr" << std::endl;
             return nullptr;
         }
         
         // 1. If the lookup follows "::", force a global scope lookup
         if (forceGlobal) {
+            // std::cerr << "DEBUG lookup: Forcing global scope lookup" << std::endl;
             // Check in the global scope (the first scope in the stack)
             auto& globalScope = scopeStack.front();
             auto it = globalScope.find(name);
             if (it != globalScope.end()) {
+                // std::cerr << "DEBUG lookup: Found in global scope, returning symbol" << std::endl;
                 return &(it->second);  // Found in global scope
             }
+            // std::cerr << "DEBUG lookup: Not found in global scope, returning nullptr" << std::endl;
             return nullptr;  // Not found in global scope
         }
         
         // 2. If localOnly, only check the current active scope
         if (localOnly) {
+            // std::cerr << "DEBUG lookup: Checking local scope only" << std::endl;
             if (activeScope >= static_cast<int>(scopeStack.size())) {
+                // std::cerr << "DEBUG lookup: Active scope out of range, returning nullptr" << std::endl;
                 return nullptr;
             }
             auto& currentScope = scopeStack[activeScope];
             auto it = currentScope.find(name);
             if (it != currentScope.end()) {
+                // std::cerr << "DEBUG lookup: Found in current scope, returning symbol" << std::endl;
                 return &(it->second);  // Found in current scope
             }
+            // std::cerr << "DEBUG lookup: Not found in current scope, returning nullptr" << std::endl;
             return nullptr;  // Not found in current scope
         }
         
         // 3. Normal lookup: check current scope first
+        // std::cerr << "DEBUG lookup: Starting normal lookup, checking current scope first" << std::endl;
         if (activeScope < static_cast<int>(scopeStack.size())) {
             auto& currentScope = scopeStack[activeScope];
             auto it = currentScope.find(name);
             if (it != currentScope.end()) {
+                // std::cerr << "DEBUG lookup: Found in current scope, returning symbol" << std::endl;
                 return &(it->second);  // Found in the current scope
             }
         }
         
         // 4. Check in enclosing scopes up to global
+        // std::cerr << "DEBUG lookup: Checking enclosing scopes" << std::endl;
         for (int i = activeScope - 1; i >= 0; i--) {
-            if (i >= static_cast<int>(scopeStack.size())) continue;
+            if (i >= static_cast<int>(scopeStack.size())) {
+                // std::cerr << "DEBUG lookup: Scope " << i << " out of range, skipping" << std::endl;
+                continue;
+            }
             
+            // std::cerr << "DEBUG lookup: Checking scope " << i << std::endl;
             auto& scope = scopeStack[i];
             auto it = scope.find(name);
             if (it != scope.end()) {
                 Symbol* sym = &(it->second);
+                // std::cerr << "DEBUG lookup: Found symbol in scope " << i << ", checking accessibility" << std::endl;
                 
                 // Check if it's accessible based on function boundaries and symbol type
                 bool accessible = isAccessible(sym);
                 if (accessible) {
+                    // std::cerr << "DEBUG lookup: Symbol is accessible, returning it" << std::endl;
                     return sym;  // Found in an accessible enclosing scope
                 } else {
+                    // std::cerr << "DEBUG lookup: Symbol is not accessible, returning nullptr" << std::endl;
                     // Found but not accessible due to function boundary
                     return nullptr;
                 }
@@ -235,6 +323,7 @@ Symbol* SymbolTable::lookup(const std::string& name, bool forceGlobal, bool loca
         }
         
         // 5. Not found in any scope
+        // std::cerr << "DEBUG lookup: Symbol not found in any scope, returning nullptr" << std::endl;
         return nullptr;
     } catch (const std::exception& e) {
         std::cerr << "EXCEPTION in lookup: " << e.what() << std::endl;
@@ -245,6 +334,19 @@ Symbol* SymbolTable::lookup(const std::string& name, bool forceGlobal, bool loca
     }
 }
 
+Symbol* SymbolTable::lookupAll(const std::string& name) {
+    // Check in all scopes from current down to global
+    for (int i = activeScope; i >= 0; i--) {
+        if (i < static_cast<int>(scopeStack.size())) {
+            auto& scope = scopeStack[i];
+            auto it = scope.find(name);
+            if (it != scope.end()) {
+                return &(it->second);  // Found in some scope
+            }
+        }
+    }
+    return nullptr;  // Not found in any scope
+}
 // Check if a symbol can be used as an lvalue (assignable)
 bool SymbolTable::canBeAssigned(const Symbol* symbol) {
     if (!symbol) return false;

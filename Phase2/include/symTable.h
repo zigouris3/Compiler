@@ -21,9 +21,11 @@ struct Symbol {
     unsigned int line;
     int scopeLevel;
     bool isActive;
+    bool isArg;
     
     Symbol();
     Symbol(std::string n, SymbolType t, unsigned int ln, int sl);
+    Symbol(std::string n, SymbolType t, unsigned int ln, int sl, bool arg);
 };
 
 class SymbolTable {
@@ -33,6 +35,8 @@ class SymbolTable {
         std::set<std::string> libFunctions; // Set of library function names
         unsigned int currentLine;           // Current line being processed
         int activeScope;                   // Tracks the current active scope level
+        bool inArgumentEvaluation; // Add this flag
+        
         
     public:
         SymbolTable();
@@ -66,7 +70,8 @@ class SymbolTable {
         
         // Check if a symbol exists in the current scope
         bool existsInCurrentScope(const std::string& name);
-        
+        // Check if a symbol exists in a specific scope
+        bool existsInScope(const std::string& name, int scope) const;
         // Get symbol type in current scope (if it exists)
         SymbolType getSymbolTypeInCurrentScope(const std::string& name);
         
@@ -75,7 +80,7 @@ class SymbolTable {
         
         // Lookup a symbol by name (with different lookup modes)
         Symbol* lookup(const std::string& name, bool forceGlobal = false, bool localOnly = false);
-        
+        Symbol* lookupAll(const std::string& name);
         // Check if a symbol can be used as an lvalue (assignable)
         bool canBeAssigned(const Symbol* symbol);
         
@@ -85,6 +90,10 @@ class SymbolTable {
         // Check if current scope is a function scope
         bool isCurrentScopeFunctionScope() const;
         
+        void setInArgumentEvaluation(bool value) { inArgumentEvaluation = value; }
+        bool isInArgumentEvaluation() const { return inArgumentEvaluation; }
+        // Add these to the public section of the SymbolTable class
+        void setArgumentFlag(bool value);
         // Print symbol table for debugging
         void print() const;
 };

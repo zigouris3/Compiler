@@ -312,8 +312,16 @@ member        : lvalue DOT IDENTIFIER
               ;
 
 /* Completely revised call-related rules to fix segfault */
-
-call          : call LP elist RP
+call          : call LP 
+              {
+                symbolTable.setInArgumentEvaluation(true);
+                symbolTable.setArgumentFlag(true);
+              }
+              elist 
+              {
+                symbolTable.setInArgumentEvaluation(false);
+              }
+              RP
               {
                   if ($1 == nullptr) {
                       std::cerr << "DEBUG: NULL call expression in call" << std::endl;
@@ -343,25 +351,51 @@ call          : call LP elist RP
                   /* For method calls, we don't check if the lvalue is callable */
                   $$ = $1;
               }
-              | LP funcdef RP LP elist RP
+              | LP funcdef RP LP
+              {
+                symbolTable.setInArgumentEvaluation(true);
+              }
+              elist
+              {
+                symbolTable.setInArgumentEvaluation(false);
+                symbolTable.setArgumentFlag(false);
+              }
+              RP
               {
                   /* Anonymous function call */
                   $$ = $2;
               }
               ;
 
-/* Remove callsuffix rule entirely and directly reference normcall and methodcall */
-
-normcall      : LP elist RP
+normcall      : LP
+              {
+                symbolTable.setInArgumentEvaluation(true);
+                symbolTable.setArgumentFlag(true);
+              }
+              elist
+              {
+                symbolTable.setInArgumentEvaluation(false);
+                symbolTable.setArgumentFlag(false);
+              }
+              RP
               {
               }
               ;
 
-methodcall    : DD IDENTIFIER LP elist RP
+methodcall    : DD IDENTIFIER LP
+              {
+                symbolTable.setInArgumentEvaluation(true);
+                symbolTable.setArgumentFlag(true);
+              }
+              elist
+              {
+                symbolTable.setInArgumentEvaluation(false);
+                symbolTable.setArgumentFlag(false);
+              }
+              RP
               {
               }
               ;
-
 elist         : /* empty */
               {
               }

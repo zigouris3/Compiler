@@ -1,5 +1,5 @@
 # MAKE FILE STILL NOT WORKING SO TO RUN: 
-go to /src 
+cd src
 rm *.o 
 flex scanner.l 
 bison -d -o parser.tab.cpp parser.y
