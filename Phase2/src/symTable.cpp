@@ -72,7 +72,7 @@ void SymbolTable::enterScope(bool isFunction) {
 }
 
 // Exit the current scope (DON'T pop the last symbol map)
-void SymbolTable::exitScope() {
+void SymbolTable::exitScope(bool isFunction) {
     if (activeScope > 0) {
         // Mark all symbols in the current scope as inactive
         if (activeScope < static_cast<int>(scopeStack.size())) {
@@ -275,9 +275,15 @@ Symbol* SymbolTable::lookup(const std::string& name, bool forceGlobal, bool loca
             }
             auto& currentScope = scopeStack[activeScope];
             auto it = currentScope.find(name);
-            if (it != currentScope.end()) {
-                // std::cerr << "DEBUG lookup: Found in current scope, returning symbol" << std::endl;
-                return &(it->second);  // Found in current scope
+            if (it != currentScope.end() ) {
+                // std:: cerr << "DEBUG lookup: Found in current scope, checking accessibility" << std::endl;
+                Symbol* sym = &(it->second);
+                // Use isAccessible to check if the symbol is active and accessible
+                if (isAccessible(sym)) {
+                    return sym;
+                }
+                // Found but not accessible
+                return nullptr;
             }
             // std::cerr << "DEBUG lookup: Not found in current scope, returning nullptr" << std::endl;
             return nullptr;  // Not found in current scope
@@ -369,6 +375,7 @@ bool SymbolTable::isCurrentScopeFunctionScope() const {
 }
 
 // Print symbol table for debugging
+// Print symbol table for debugging
 void SymbolTable::print() const {
     // Print each scope separately
     for (size_t scope = 0; scope < scopeStack.size(); scope++) {
@@ -390,7 +397,7 @@ void SymbolTable::print() const {
             scopeSymbols.push_back(entry);
         }
         
-        // Define a comparison function for sorting - C++11 compatible
+        // Define a comparison function for sorting - primary sort by line number
         struct SymbolCompare {
             static int getTypeOrder(SymbolType type) {
                 switch (type) {
@@ -405,6 +412,12 @@ void SymbolTable::print() const {
             
             bool operator()(const std::pair<std::string, Symbol>& a, 
                             const std::pair<std::string, Symbol>& b) const {
+                // First sort by line number
+                if (a.second.line != b.second.line) {
+                    return a.second.line < b.second.line;
+                }
+                
+                // If same line, sort by type
                 int orderA = getTypeOrder(a.second.type);
                 int orderB = getTypeOrder(b.second.type);
                 
@@ -412,6 +425,7 @@ void SymbolTable::print() const {
                     return orderA < orderB;
                 }
                 
+                // If same type, sort alphabetically
                 return a.first < b.first;
             }
         };

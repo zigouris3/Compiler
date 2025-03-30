@@ -541,8 +541,8 @@ static const yytype_uint16 yyrline[] =
      302,   307,   316,   321,   315,   337,   349,   355,   359,   354,
      371,   376,   370,   386,   391,   385,   400,   402,   405,   410,
      413,   418,   421,   426,   432,   431,   444,   443,   464,   463,
-     491,   499,   502,   505,   508,   511,   514,   520,   522,   543,
-     566,   567,   571,   570,   583,   582,   594,   603
+     491,   499,   502,   505,   508,   511,   514,   520,   522,   531,
+     541,   542,   546,   545,   558,   557,   569,   578
 };
 #endif
 
@@ -2354,7 +2354,7 @@ yyreduce:
 #line 456 "parser.y"
     {
                   // Exit function scope after processing the function body
-                  symbolTable.exitScope();
+                  symbolTable.exitScope(true);
                   // Exit function context - keep this if you're using contextTracker
                   contextTracker.exitFunction();
                   (yyval.sym) = (yyvsp[(3) - (7)].sym);  // Use the saved function symbol
@@ -2466,23 +2466,11 @@ yyreduce:
 /* Line 1455 of yacc.c  */
 #line 523 "parser.y"
     {
-                  // First formal parameter - check for library function collision
-                  if (symbolTable.isLibraryFunction(*(yyvsp[(1) - (1)].str))) {
-                      std::cerr << "Error at line " << yylineno 
-                                << ": Cannot shadow library function '" << *(yyvsp[(1) - (1)].str) << "'" << std::endl;
+                  // First formal parameter - use the handler function
+                  Symbol* sym = handleFormalParameter(symbolTable, *(yyvsp[(1) - (1)].str), yylineno);
+                  if (!sym) {
+                      // Error already reported by the handler function
                       YYERROR;
-                  } 
-                  // Check if parameter already exists in the current scope
-                  else if (symbolTable.existsInCurrentScope(*(yyvsp[(1) - (1)].str))) {
-                      std::cerr << "Error at line " << yylineno 
-                                << ": Variable '" << *(yyvsp[(1) - (1)].str) << "' already defined at line "
-                                << symbolTable.lookupAll(*(yyvsp[(1) - (1)].str))->line << std::endl;
-                      YYERROR;
-                  }
-                  else {
-                      // Insert the parameter
-                      symbolTable.setCurrentLine(yylineno);
-                      symbolTable.insertFormalArg(*(yyvsp[(1) - (1)].str));
                   }
               ;}
     break;
@@ -2490,26 +2478,13 @@ yyreduce:
   case 89:
 
 /* Line 1455 of yacc.c  */
-#line 544 "parser.y"
+#line 532 "parser.y"
     {
-                  // Formal parameter followed by more parameters
-                  // Check for library function collision
-                  if (symbolTable.isLibraryFunction(*(yyvsp[(1) - (3)].str))) {
-                      std::cerr << "Error at line " << yylineno 
-                                << ": Cannot shadow library function '" << *(yyvsp[(1) - (3)].str) << "'" << std::endl;
+                  // Formal parameter followed by more parameters - use the handler function
+                  Symbol* sym = handleFormalParameter(symbolTable, *(yyvsp[(1) - (3)].str), yylineno);
+                  if (!sym) {
+                      // Error already reported by the handler function
                       YYERROR;
-                  } 
-                  // Check if parameter already exists in the current scope
-                  else if (symbolTable.existsInCurrentScope(*(yyvsp[(1) - (3)].str))) {
-                      std::cerr << "Error at line " << yylineno 
-                                << ": Variable '" << *(yyvsp[(1) - (3)].str) << "' already defined at line "
-                                << symbolTable.lookupAll(*(yyvsp[(1) - (3)].str))->line << std::endl;
-                      YYERROR;
-                  }
-                  else {
-                      // Insert the parameter
-                      symbolTable.setCurrentLine(yylineno);
-                      symbolTable.insertFormalArg(*(yyvsp[(1) - (3)].str));
                   }
               ;}
     break;
@@ -2517,7 +2492,7 @@ yyreduce:
   case 92:
 
 /* Line 1455 of yacc.c  */
-#line 571 "parser.y"
+#line 546 "parser.y"
     {
                   // Enter loop context before processing loop body
                   contextTracker.enterLoop();
@@ -2527,7 +2502,7 @@ yyreduce:
   case 93:
 
 /* Line 1455 of yacc.c  */
-#line 576 "parser.y"
+#line 551 "parser.y"
     {
                   // Exit loop context after processing loop body
                   contextTracker.exitLoop();
@@ -2537,7 +2512,7 @@ yyreduce:
   case 94:
 
 /* Line 1455 of yacc.c  */
-#line 583 "parser.y"
+#line 558 "parser.y"
     {
                   // Enter loop context before processing loop body
                   contextTracker.enterLoop();
@@ -2547,7 +2522,7 @@ yyreduce:
   case 95:
 
 /* Line 1455 of yacc.c  */
-#line 588 "parser.y"
+#line 563 "parser.y"
     {
                   // Exit loop context after processing loop body
                   contextTracker.exitLoop();
@@ -2557,7 +2532,7 @@ yyreduce:
   case 96:
 
 /* Line 1455 of yacc.c  */
-#line 595 "parser.y"
+#line 570 "parser.y"
     {
                   // Check if return is used inside a function
                   if (!contextTracker.isInFunction()) {
@@ -2571,7 +2546,7 @@ yyreduce:
   case 97:
 
 /* Line 1455 of yacc.c  */
-#line 604 "parser.y"
+#line 579 "parser.y"
     {
                   // Check if return is used inside a function
                   if (!contextTracker.isInFunction()) {
@@ -2585,7 +2560,7 @@ yyreduce:
 
 
 /* Line 1455 of yacc.c  */
-#line 2589 "parser.tab.cpp"
+#line 2564 "parser.tab.cpp"
       default: break;
     }
   YY_SYMBOL_PRINT ("-> $$ =", yyr1[yyn], &yyval, &yyloc);
@@ -2797,7 +2772,7 @@ yyreturn:
 
 
 /* Line 1675 of yacc.c  */
-#line 615 "parser.y"
+#line 590 "parser.y"
 
 
 void yyerror(const char* msg) {

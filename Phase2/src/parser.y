@@ -455,7 +455,7 @@ funcdef       : FUNCTION IDENTIFIER
               function_body
               {
                   // Exit function scope after processing the function body
-                  symbolTable.exitScope();
+                  symbolTable.exitScope(true);
                   // Exit function context - keep this if you're using contextTracker
                   contextTracker.exitFunction();
                   $$ = $<sym>3;  // Use the saved function symbol
@@ -521,32 +521,20 @@ idlist        : /* empty */
               }
               | IDENTIFIER
               {
-                  // First formal parameter - directly insert without checking for duplicates
-                  Symbol* sym = nullptr;
-                  
-                  // Check for library function collision
-                  if (symbolTable.isLibraryFunction(*$1)) {
-                      std::cerr << "Error at line " << yylineno 
-                                << ": Cannot shadow library function '" << *$1 << "'" << std::endl;
+                  // First formal parameter - use the handler function
+                  Symbol* sym = handleFormalParameter(symbolTable, *$1, yylineno);
+                  if (!sym) {
+                      // Error already reported by the handler function
                       YYERROR;
-                  } else {
-                      // Just insert the parameter without duplicate check
-                      symbolTable.setCurrentLine(yylineno);
-                      symbolTable.insertFormalArg(*$1);
                   }
               }
               | IDENTIFIER COMMA idlist
               {
-                  // Formal parameter followed by more parameters
-                  // Check for library function collision
-                  if (symbolTable.isLibraryFunction(*$1)) {
-                      std::cerr << "Error at line " << yylineno 
-                                << ": Cannot shadow library function '" << *$1 << "'" << std::endl;
+                  // Formal parameter followed by more parameters - use the handler function
+                  Symbol* sym = handleFormalParameter(symbolTable, *$1, yylineno);
+                  if (!sym) {
+                      // Error already reported by the handler function
                       YYERROR;
-                  } else {
-                      // Just insert the parameter without duplicate check
-                      symbolTable.setCurrentLine(yylineno);
-                      symbolTable.insertFormalArg(*$1);
                   }
               }
               ;

@@ -51,7 +51,7 @@ class SymbolTable {
         void enterScope(bool isFunction = false);
         
         // Exit the current scope (pop the last symbol map)
-        void exitScope();
+        void exitScope(bool isFunction = false);
         
         // Check if a name is a library function
         bool isLibraryFunction(const std::string& name) const;
