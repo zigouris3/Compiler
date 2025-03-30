@@ -42,9 +42,7 @@ void SymbolTable::setCurrentLine(unsigned int lineNum) {
 
 // Enter a new scope (push a new symbol map)
 void SymbolTable::enterScope(bool isFunction) {
-    if (activeScope + 1 >= static_cast<int>(scopeStack.size())) {
-        scopeStack.push_back({});
-    }
+    scopeStack.push_back({});
     
     if (isFunction) {
         isFunctionScope.push_back(true);
@@ -98,7 +96,7 @@ bool SymbolTable::insertGlobalVar(const std::string& name) {
     }
     
     // Create the new global variable
-    scopeStack[0].emplace(name, Symbol(name, SymbolType::GLOBAL_VAR, currentLine, 0));
+    scopeStack[0].insert({name, Symbol(name, SymbolType::GLOBAL_VAR, currentLine, 0)});
     return true;
 }
 
@@ -106,9 +104,9 @@ bool SymbolTable::insertGlobalVar(const std::string& name) {
 bool SymbolTable::insertLocalVar(const std::string& name) {
     // If we're in global scope, it's a global variable
     if (activeScope == 0) {
-        scopeStack[0].emplace(name, Symbol(name, SymbolType::GLOBAL_VAR, currentLine, 0));
+        scopeStack[0].insert({name, Symbol(name, SymbolType::GLOBAL_VAR, currentLine, 0)});
     } else if (activeScope < static_cast<int>(scopeStack.size())) {
-        scopeStack[activeScope].emplace(name, Symbol(name, SymbolType::LOCAL_VAR, currentLine, activeScope));
+        scopeStack[activeScope].insert({name, Symbol(name, SymbolType::LOCAL_VAR, currentLine, activeScope)});
     } else {
         return false; // Invalid scope
     }
@@ -118,22 +116,23 @@ bool SymbolTable::insertLocalVar(const std::string& name) {
 
 // Insert a function formal argument
 bool SymbolTable::insertFormalArg(const std::string& name) {
-    // Must be in a function scope
     if (activeScope <= 0 || activeScope >= static_cast<int>(isFunctionScope.size()) || !isFunctionScope[activeScope]) {
         return false;
     }
     
-    // Create the new formal argument
-    scopeStack[activeScope].emplace(name, Symbol(name, SymbolType::FORMAL_ARG, currentLine, activeScope, true));
-    // std::cout << "DEBUG: Inserting formal argument '" << name << "' in scope " << activeScope << std::endl;
+    // Get the current scope map
+    auto& currentScope = scopeStack[activeScope];
+    
+    // If the name already exists in this scope, we need to update it with the new line number
+    currentScope.insert({name, Symbol(name, SymbolType::FORMAL_ARG, currentLine, activeScope, true)});
+    
     return true;
 }
-
 // Insert a user-defined function
 bool SymbolTable::insertFunction(const std::string& name) {
     // Create the new function in the current scope
     if (activeScope < static_cast<int>(scopeStack.size())) {
-        scopeStack[activeScope].emplace(name, Symbol(name, SymbolType::USER_FUNC, currentLine, activeScope));
+        scopeStack[activeScope].insert({name, Symbol(name, SymbolType::USER_FUNC, currentLine, activeScope)});
         return true;
     }
     return false;
@@ -241,98 +240,61 @@ bool SymbolTable::isAccessible(const Symbol* symbol) {
 }
 // Lookup a symbol by name in the symbol table
 Symbol* SymbolTable::lookup(const std::string& name, bool forceGlobal, bool localOnly) {
-     // std::cerr << "DEBUG lookup: Looking for symbol '" << name << std ::endl;
-    //           << "', forceGlobal: " << forceGlobal 
-    //           << ", localOnly: " << localOnly 
-    //           << ", activeScope: " << activeScope << std::endl;
-    
     try {
         if (scopeStack.empty()) {
-            // std::cerr << "DEBUG lookup: Scope stack is empty, returning nullptr" << std::endl;
             return nullptr;
         }
         
-        // 1. If the lookup follows "::", force a global scope lookup
+        // For global scope lookup
         if (forceGlobal) {
-            // std::cerr << "DEBUG lookup: Forcing global scope lookup" << std::endl;
-            // Check in the global scope (the first scope in the stack)
             auto& globalScope = scopeStack.front();
             auto it = globalScope.find(name);
             if (it != globalScope.end()) {
-                // std::cerr << "DEBUG lookup: Found in global scope, returning symbol" << std::endl;
-                return &(it->second);  // Found in global scope
+                return &(it->second);
             }
-            // std::cerr << "DEBUG lookup: Not found in global scope, returning nullptr" << std::endl;
-            return nullptr;  // Not found in global scope
+            return nullptr;
         }
         
-        // 2. If localOnly, only check the current active scope
+        // For local only lookup
         if (localOnly) {
-            // std::cerr << "DEBUG lookup: Checking local scope only" << std::endl;
             if (activeScope >= static_cast<int>(scopeStack.size())) {
-                // std::cerr << "DEBUG lookup: Active scope out of range, returning nullptr" << std::endl;
                 return nullptr;
             }
             auto& currentScope = scopeStack[activeScope];
             auto it = currentScope.find(name);
-            if (it != currentScope.end() ) {
-                // std:: cerr << "DEBUG lookup: Found in current scope, checking accessibility" << std::endl;
-                Symbol* sym = &(it->second);
-                // Use isAccessible to check if the symbol is active and accessible
-                if (isAccessible(sym)) {
-                    return sym;
-                }
-                // Found but not accessible
-                return nullptr;
+            if (it != currentScope.end() && isAccessible(&(it->second))) {
+                return &(it->second);
             }
-            // std::cerr << "DEBUG lookup: Not found in current scope, returning nullptr" << std::endl;
-            return nullptr;  // Not found in current scope
+            return nullptr;
         }
         
-        // 3. Normal lookup: check current scope first
-        // std::cerr << "DEBUG lookup: Starting normal lookup, checking current scope first" << std::endl;
+        // Normal lookup
         if (activeScope < static_cast<int>(scopeStack.size())) {
             auto& currentScope = scopeStack[activeScope];
             auto it = currentScope.find(name);
             if (it != currentScope.end()) {
-                // std::cerr << "DEBUG lookup: Found in current scope, returning symbol" << std::endl;
-                return &(it->second);  // Found in the current scope
+                return &(it->second);
             }
         }
         
-        // 4. Check in enclosing scopes up to global
-        // std::cerr << "DEBUG lookup: Checking enclosing scopes" << std::endl;
+        // Check enclosing scopes
         for (int i = activeScope - 1; i >= 0; i--) {
             if (i >= static_cast<int>(scopeStack.size())) {
-                // std::cerr << "DEBUG lookup: Scope " << i << " out of range, skipping" << std::endl;
                 continue;
             }
             
-            // std::cerr << "DEBUG lookup: Checking scope " << i << std::endl;
             auto& scope = scopeStack[i];
             auto it = scope.find(name);
             if (it != scope.end()) {
                 Symbol* sym = &(it->second);
-                // std::cerr << "DEBUG lookup: Found symbol in scope " << i << ", checking accessibility" << std::endl;
-                
-                // Check if it's accessible based on function boundaries and symbol type
-                bool accessible = isAccessible(sym);
-                if (accessible) {
-                    // std::cerr << "DEBUG lookup: Symbol is accessible, returning it" << std::endl;
-                    return sym;  // Found in an accessible enclosing scope
+                if (isAccessible(sym)) {
+                    return sym;
                 } else {
-                    // std::cerr << "DEBUG lookup: Symbol is not accessible, returning nullptr" << std::endl;
-                    // Found but not accessible due to function boundary
                     return nullptr;
                 }
             }
         }
         
-        // 5. Not found in any scope
-        // std::cerr << "DEBUG lookup: Symbol not found in any scope, returning nullptr" << std::endl;
-        return nullptr;
-    } catch (const std::exception& e) {
-        std::cerr << "EXCEPTION in lookup: " << e.what() << std::endl;
         return nullptr;
     } catch (...) {
         std::cerr << "UNKNOWN EXCEPTION in lookup" << std::endl;
@@ -340,18 +302,18 @@ Symbol* SymbolTable::lookup(const std::string& name, bool forceGlobal, bool loca
     }
 }
 
+
 Symbol* SymbolTable::lookupAll(const std::string& name) {
-    // Check in all scopes from current down to global
     for (int i = activeScope; i >= 0; i--) {
         if (i < static_cast<int>(scopeStack.size())) {
             auto& scope = scopeStack[i];
             auto it = scope.find(name);
             if (it != scope.end()) {
-                return &(it->second);  // Found in some scope
+                return &(it->second);
             }
         }
     }
-    return nullptr;  // Not found in any scope
+    return nullptr;
 }
 // Check if a symbol can be used as an lvalue (assignable)
 bool SymbolTable::canBeAssigned(const Symbol* symbol) {

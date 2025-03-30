@@ -5,7 +5,7 @@
 #include <unordered_map>
 #include <vector>
 #include <set>
-
+#include <map>
 // Types of symbols as specified in the assignment
 enum class SymbolType { 
     GLOBAL_VAR,    // Variables in global scope
@@ -30,7 +30,7 @@ struct Symbol {
 
 class SymbolTable {
     private:
-        std::vector<std::unordered_map<std::string, Symbol>> scopeStack;  // Stack of scopes
+        std::vector<std::multimap<std::string, Symbol>> scopeStack;
         std::vector<bool> isFunctionScope;  // Tracks which scopes are function scopes
         std::set<std::string> libFunctions; // Set of library function names
         unsigned int currentLine;           // Current line being processed
