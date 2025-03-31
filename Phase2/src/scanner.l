@@ -1,7 +1,7 @@
 %option noyywrap
 %option yylineno
 %{
-// Declare any other necessary structures or functions here
+
 /***
 Authors:    Dimitris Zigouris csd4631
             Kiriaki Palasidi  csd3815
@@ -11,10 +11,11 @@ Authors:    Dimitris Zigouris csd4631
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <string>  // Include std::string
+#include <string>
 #include <iostream>
 #include "../include/al.h"
 #include "parser.tab.hpp"
+
 /* The struct of the tokens and their necessary functions */
 struct alpha_token_t{
     unsigned int num; //the number of token

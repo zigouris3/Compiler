@@ -91,8 +91,9 @@ SymbolTable symbolTable;
 ContextTracker contextTracker;
 
 
+
 /* Line 189 of yacc.c  */
-#line 96 "parser.tab.cpp"
+#line 97 "parser.tab.cpp"
 
 /* Enabling traces.  */
 #ifndef YYDEBUG
@@ -184,7 +185,7 @@ typedef union YYSTYPE
 {
 
 /* Line 214 of yacc.c  */
-#line 23 "parser.y"
+#line 24 "parser.y"
 
     std::string* str;
     int intval;
@@ -194,7 +195,7 @@ typedef union YYSTYPE
 
 
 /* Line 214 of yacc.c  */
-#line 198 "parser.tab.cpp"
+#line 199 "parser.tab.cpp"
 } YYSTYPE;
 # define YYSTYPE_IS_TRIVIAL 1
 # define yystype YYSTYPE /* obsolescent; will be withdrawn */
@@ -206,7 +207,7 @@ typedef union YYSTYPE
 
 
 /* Line 264 of yacc.c  */
-#line 210 "parser.tab.cpp"
+#line 211 "parser.tab.cpp"
 
 #ifdef short
 # undef short
@@ -533,12 +534,12 @@ static const yytype_int8 yyrhs[] =
 /* YYRLINE[YYN] -- source line where rule number YYN was defined.  */
 static const yytype_uint16 yyrline[] =
 {
-       0,    65,    65,    73,    77,    81,    84,    85,    86,    87,
-      88,    97,   106,   107,   111,   115,   119,   123,   127,   131,
-     135,   139,   143,   147,   151,   155,   159,   163,   167,   171,
-     177,   181,   185,   189,   197,   205,   213,   221,   227,   237,
-     241,   245,   249,   253,   259,   268,   277,   286,   292,   297,
-     302,   307,   316,   321,   315,   337,   349,   355,   359,   354,
+       0,    67,    67,    74,    78,    82,    85,    86,    87,    88,
+      89,    98,   107,   108,   112,   116,   120,   124,   128,   132,
+     136,   140,   144,   148,   152,   156,   160,   164,   168,   172,
+     178,   182,   186,   190,   198,   206,   214,   222,   228,   238,
+     242,   246,   250,   254,   260,   269,   278,   287,   293,   298,
+     303,   308,   316,   321,   315,   337,   349,   355,   359,   354,
      371,   376,   370,   386,   391,   385,   400,   402,   405,   410,
      413,   418,   421,   426,   432,   431,   444,   443,   464,   463,
      491,   499,   502,   505,   508,   511,   514,   520,   522,   531,
@@ -1651,9 +1652,8 @@ yyreduce:
         case 2:
 
 /* Line 1455 of yacc.c  */
-#line 66 "parser.y"
+#line 68 "parser.y"
     {
-                  // At the end of parsing, print the symbol table
                   symbolTable.print();
               ;}
     break;
@@ -1661,7 +1661,7 @@ yyreduce:
   case 3:
 
 /* Line 1455 of yacc.c  */
-#line 74 "parser.y"
+#line 75 "parser.y"
     {
               ;}
     break;
@@ -1669,7 +1669,7 @@ yyreduce:
   case 4:
 
 /* Line 1455 of yacc.c  */
-#line 77 "parser.y"
+#line 78 "parser.y"
     {
               ;}
     break;
@@ -1677,7 +1677,7 @@ yyreduce:
   case 5:
 
 /* Line 1455 of yacc.c  */
-#line 82 "parser.y"
+#line 83 "parser.y"
     {
               ;}
     break;
@@ -1685,7 +1685,7 @@ yyreduce:
   case 10:
 
 /* Line 1455 of yacc.c  */
-#line 89 "parser.y"
+#line 90 "parser.y"
     {
                   // Check if break is used inside a loop
                   if (!contextTracker.isInLoop()) {
@@ -1699,7 +1699,7 @@ yyreduce:
   case 11:
 
 /* Line 1455 of yacc.c  */
-#line 98 "parser.y"
+#line 99 "parser.y"
     {
                   // Check if continue is used inside a loop
                   if (!contextTracker.isInLoop()) {
@@ -1713,7 +1713,7 @@ yyreduce:
   case 13:
 
 /* Line 1455 of yacc.c  */
-#line 108 "parser.y"
+#line 109 "parser.y"
     {
                   // Function definition itself is a valid statement (no semicolon needed)
               ;}
@@ -1722,7 +1722,7 @@ yyreduce:
   case 14:
 
 /* Line 1455 of yacc.c  */
-#line 112 "parser.y"
+#line 113 "parser.y"
     {
               ;}
     break;
@@ -1730,7 +1730,7 @@ yyreduce:
   case 15:
 
 /* Line 1455 of yacc.c  */
-#line 116 "parser.y"
+#line 117 "parser.y"
     {
                   (yyval.sym) = (yyvsp[(1) - (1)].sym);
               ;}
@@ -1739,7 +1739,7 @@ yyreduce:
   case 16:
 
 /* Line 1455 of yacc.c  */
-#line 120 "parser.y"
+#line 121 "parser.y"
     {
                   (yyval.sym) = nullptr;
               ;}
@@ -1748,7 +1748,7 @@ yyreduce:
   case 17:
 
 /* Line 1455 of yacc.c  */
-#line 124 "parser.y"
+#line 125 "parser.y"
     {
                   (yyval.sym) = nullptr;
               ;}
@@ -1757,7 +1757,7 @@ yyreduce:
   case 18:
 
 /* Line 1455 of yacc.c  */
-#line 128 "parser.y"
+#line 129 "parser.y"
     {
                   (yyval.sym) = nullptr;
               ;}
@@ -1766,7 +1766,7 @@ yyreduce:
   case 19:
 
 /* Line 1455 of yacc.c  */
-#line 132 "parser.y"
+#line 133 "parser.y"
     {
                   (yyval.sym) = nullptr;
               ;}
@@ -1775,7 +1775,7 @@ yyreduce:
   case 20:
 
 /* Line 1455 of yacc.c  */
-#line 136 "parser.y"
+#line 137 "parser.y"
     {
                   (yyval.sym) = nullptr;
               ;}
@@ -1784,7 +1784,7 @@ yyreduce:
   case 21:
 
 /* Line 1455 of yacc.c  */
-#line 140 "parser.y"
+#line 141 "parser.y"
     {
                   (yyval.sym) = nullptr;
               ;}
@@ -1793,7 +1793,7 @@ yyreduce:
   case 22:
 
 /* Line 1455 of yacc.c  */
-#line 144 "parser.y"
+#line 145 "parser.y"
     {
                   (yyval.sym) = nullptr;
               ;}
@@ -1802,7 +1802,7 @@ yyreduce:
   case 23:
 
 /* Line 1455 of yacc.c  */
-#line 148 "parser.y"
+#line 149 "parser.y"
     {
                   (yyval.sym) = nullptr;
               ;}
@@ -1811,7 +1811,7 @@ yyreduce:
   case 24:
 
 /* Line 1455 of yacc.c  */
-#line 152 "parser.y"
+#line 153 "parser.y"
     {
                   (yyval.sym) = nullptr;
               ;}
@@ -1820,7 +1820,7 @@ yyreduce:
   case 25:
 
 /* Line 1455 of yacc.c  */
-#line 156 "parser.y"
+#line 157 "parser.y"
     {
                   (yyval.sym) = nullptr;
               ;}
@@ -1829,7 +1829,7 @@ yyreduce:
   case 26:
 
 /* Line 1455 of yacc.c  */
-#line 160 "parser.y"
+#line 161 "parser.y"
     {
                   (yyval.sym) = nullptr;
               ;}
@@ -1838,7 +1838,7 @@ yyreduce:
   case 27:
 
 /* Line 1455 of yacc.c  */
-#line 164 "parser.y"
+#line 165 "parser.y"
     {
                   (yyval.sym) = nullptr;
               ;}
@@ -1847,7 +1847,7 @@ yyreduce:
   case 28:
 
 /* Line 1455 of yacc.c  */
-#line 168 "parser.y"
+#line 169 "parser.y"
     {
                   (yyval.sym) = nullptr;
               ;}
@@ -1856,7 +1856,7 @@ yyreduce:
   case 29:
 
 /* Line 1455 of yacc.c  */
-#line 172 "parser.y"
+#line 173 "parser.y"
     {
                   (yyval.sym) = (yyvsp[(1) - (1)].sym);
               ;}
@@ -1865,7 +1865,7 @@ yyreduce:
   case 30:
 
 /* Line 1455 of yacc.c  */
-#line 178 "parser.y"
+#line 179 "parser.y"
     {
                   (yyval.sym) = (yyvsp[(2) - (3)].sym);
               ;}
@@ -1874,7 +1874,7 @@ yyreduce:
   case 31:
 
 /* Line 1455 of yacc.c  */
-#line 182 "parser.y"
+#line 183 "parser.y"
     {
                   (yyval.sym) = nullptr;
               ;}
@@ -1883,7 +1883,7 @@ yyreduce:
   case 32:
 
 /* Line 1455 of yacc.c  */
-#line 186 "parser.y"
+#line 187 "parser.y"
     {
                   (yyval.sym) = nullptr;
               ;}
@@ -1892,7 +1892,7 @@ yyreduce:
   case 33:
 
 /* Line 1455 of yacc.c  */
-#line 190 "parser.y"
+#line 191 "parser.y"
     {
                   // Check if lvalue is assignable
                   if (!checkAssignable(symbolTable, (yyvsp[(2) - (2)].sym), yylineno)) {
@@ -1905,7 +1905,7 @@ yyreduce:
   case 34:
 
 /* Line 1455 of yacc.c  */
-#line 198 "parser.y"
+#line 199 "parser.y"
     {
                   // Check if lvalue is assignable
                   if (!checkAssignable(symbolTable, (yyvsp[(1) - (2)].sym), yylineno)) {
@@ -1918,7 +1918,7 @@ yyreduce:
   case 35:
 
 /* Line 1455 of yacc.c  */
-#line 206 "parser.y"
+#line 207 "parser.y"
     {
                   // Check if lvalue is assignable
                   if (!checkAssignable(symbolTable, (yyvsp[(2) - (2)].sym), yylineno)) {
@@ -1931,7 +1931,7 @@ yyreduce:
   case 36:
 
 /* Line 1455 of yacc.c  */
-#line 214 "parser.y"
+#line 215 "parser.y"
     {
                   // Check if lvalue is assignable
                   if (!checkAssignable(symbolTable, (yyvsp[(1) - (2)].sym), yylineno)) {
@@ -1944,7 +1944,7 @@ yyreduce:
   case 37:
 
 /* Line 1455 of yacc.c  */
-#line 222 "parser.y"
+#line 223 "parser.y"
     {
                   (yyval.sym) = (yyvsp[(1) - (1)].sym);
               ;}
@@ -1953,7 +1953,7 @@ yyreduce:
   case 38:
 
 /* Line 1455 of yacc.c  */
-#line 228 "parser.y"
+#line 229 "parser.y"
     {
                   // Check if lvalue is assignable
                   if (!checkAssignable(symbolTable, (yyvsp[(1) - (3)].sym), yylineno)) {
@@ -1966,7 +1966,7 @@ yyreduce:
   case 39:
 
 /* Line 1455 of yacc.c  */
-#line 238 "parser.y"
+#line 239 "parser.y"
     {
                   (yyval.sym) = (yyvsp[(1) - (1)].sym);
               ;}
@@ -1975,7 +1975,7 @@ yyreduce:
   case 40:
 
 /* Line 1455 of yacc.c  */
-#line 242 "parser.y"
+#line 243 "parser.y"
     {
                   (yyval.sym) = (yyvsp[(1) - (1)].sym);
               ;}
@@ -1984,7 +1984,7 @@ yyreduce:
   case 41:
 
 /* Line 1455 of yacc.c  */
-#line 246 "parser.y"
+#line 247 "parser.y"
     {
                   (yyval.sym) = nullptr;
               ;}
@@ -1993,7 +1993,7 @@ yyreduce:
   case 42:
 
 /* Line 1455 of yacc.c  */
-#line 250 "parser.y"
+#line 251 "parser.y"
     {
                   (yyval.sym) = (yyvsp[(2) - (3)].sym);
               ;}
@@ -2002,7 +2002,7 @@ yyreduce:
   case 43:
 
 /* Line 1455 of yacc.c  */
-#line 254 "parser.y"
+#line 255 "parser.y"
     {
                   (yyval.sym) = nullptr;
               ;}
@@ -2011,7 +2011,7 @@ yyreduce:
   case 44:
 
 /* Line 1455 of yacc.c  */
-#line 260 "parser.y"
+#line 261 "parser.y"
     {
                   // Plain identifier reference
                   Symbol* sym = handlePlainIdentifier(symbolTable, *(yyvsp[(1) - (1)].str), yylineno);
@@ -2025,7 +2025,7 @@ yyreduce:
   case 45:
 
 /* Line 1455 of yacc.c  */
-#line 269 "parser.y"
+#line 270 "parser.y"
     {
                   // Local identifier reference
                   Symbol* sym = handleLocalIdentifier(symbolTable, *(yyvsp[(2) - (2)].str), yylineno);
@@ -2039,7 +2039,7 @@ yyreduce:
   case 46:
 
 /* Line 1455 of yacc.c  */
-#line 278 "parser.y"
+#line 279 "parser.y"
     {
                   // Global identifier reference
                   Symbol* sym = handleGlobalIdentifier(symbolTable, *(yyvsp[(2) - (2)].str), yylineno);
@@ -2053,7 +2053,7 @@ yyreduce:
   case 47:
 
 /* Line 1455 of yacc.c  */
-#line 287 "parser.y"
+#line 288 "parser.y"
     {
                   (yyval.sym) = (yyvsp[(1) - (1)].sym);
               ;}
@@ -2062,7 +2062,7 @@ yyreduce:
   case 48:
 
 /* Line 1455 of yacc.c  */
-#line 293 "parser.y"
+#line 294 "parser.y"
     {
                   /* For member access, return nullptr to indicate it's not the base symbol */
                   (yyval.sym) = nullptr;
@@ -2072,7 +2072,7 @@ yyreduce:
   case 49:
 
 /* Line 1455 of yacc.c  */
-#line 298 "parser.y"
+#line 299 "parser.y"
     {
                   /* For array access, return nullptr to indicate it's not the base symbol */
                   (yyval.sym) = nullptr;
@@ -2082,7 +2082,7 @@ yyreduce:
   case 50:
 
 /* Line 1455 of yacc.c  */
-#line 303 "parser.y"
+#line 304 "parser.y"
     {
                   /* For member access on call results, return nullptr */
                   (yyval.sym) = nullptr;
@@ -2092,7 +2092,7 @@ yyreduce:
   case 51:
 
 /* Line 1455 of yacc.c  */
-#line 308 "parser.y"
+#line 309 "parser.y"
     {
                   /* For array access on call results, return nullptr */
                   (yyval.sym) = nullptr;
@@ -2342,7 +2342,7 @@ yyreduce:
                   if (!sym) {
                       YYERROR;
                   }
-                  // Enter function context - keep this if you're using contextTracker
+                  // Enter function context
                   contextTracker.enterFunction();
                   (yyval.sym) = sym;  // Save function symbol for later
               ;}
@@ -2355,7 +2355,7 @@ yyreduce:
     {
                   // Exit function scope after processing the function body
                   symbolTable.exitScope(true);
-                  // Exit function context - keep this if you're using contextTracker
+                  // Exit function context 
                   contextTracker.exitFunction();
                   (yyval.sym) = (yyvsp[(3) - (7)].sym);  // Use the saved function symbol
               ;}
@@ -2376,7 +2376,7 @@ yyreduce:
                   if (!sym) {
                       YYERROR;
                   }
-                  // Enter function context - keep this if you're using contextTracker
+                  // Enter function context 
                   contextTracker.enterFunction();
                   (yyval.sym) = sym;  // Save function symbol for later
               ;}

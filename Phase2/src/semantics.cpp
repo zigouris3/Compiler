@@ -64,7 +64,6 @@ Symbol* handlePlainIdentifier(SymbolTable& symbolTable, const std::string& name,
     Symbol* symbol = symbolTable.lookup(name);
     
     if (symbol) {
-        // Symbol found and is accessible
         return symbol;
     } 
     
@@ -72,11 +71,12 @@ Symbol* handlePlainIdentifier(SymbolTable& symbolTable, const std::string& name,
     // Check if it exists but isn't accessible
     Symbol* existingSymbol = symbolTable.lookupAll(name);
     
-    if (existingSymbol) {
-        // Symbol exists but isn't accessible
-        // Error already reported by isAccessible in the lookup method
+    if (existingSymbol){
+        std:: cerr << "Error at line " << lineNumber 
+                  << ": Cannot access '" << name << "' (not accessible in current scope)" << std::endl;
         return nullptr;
     }
+    
     
     // Symbol truly doesn't exist, create a new one
     // First check if it collides with a library function
@@ -166,18 +166,12 @@ Symbol* handleFunctionDefinition(SymbolTable& symbolTable, const std::string& na
 }
 
 // Helper function for handling function formal parameters
-// Helper function for handling function formal parameters
 Symbol* handleFormalParameter(SymbolTable& symbolTable, const std::string& name, unsigned int lineNumber) {
     symbolTable.setCurrentLine(lineNumber);
     // Check if name already exists in current scope (the function's scope)
-    // std::cout << "DEBUG: handleFormalParameter: name: " << name << std::endl;
     Symbol* existingSymbol = symbolTable.lookup(name, false, true);  // localOnly=true
     
     if (existingSymbol) {
-        // std::cout << "DEBUG: handleFormalParameter: existingSymbol: " << (existingSymbol ? existingSymbol->name : "nullptr") << std::endl;
-        // std::cout << "isActive: " << existingSymbol->isActive << std::endl;
-        // std::cout << "isArg: " << existingSymbol->isArg << std::endl;
-        // std::cout << "scopeLevel: " << existingSymbol->scopeLevel << std::endl;
         // Only report error if the found symbol is also a formal parameter in this scope
         // This allows reusing parameter names in different functions
         if (existingSymbol->type == SymbolType::FORMAL_ARG && 
@@ -202,8 +196,6 @@ Symbol* handleFormalParameter(SymbolTable& symbolTable, const std::string& name,
                   << ": Formal parameter insertion failed for '" << name << "'" << std::endl;
         return nullptr;
     }
-    // std:: cout << "DEBUG: handleFormalParameter: inserted formal parameter '" << name << "'" << std::endl;
-    // std::cout << "debug: info for symbol: " << symbolTable.lookup(name)->name << std::endl;
     return symbolTable.lookup(name, false, false);  // Look in current scope only
 }
 
@@ -223,7 +215,6 @@ bool checkAssignable(SymbolTable& symbolTable, Symbol* symbol, unsigned int line
     return true;
 }
 
-// Helper function for checking function callability
 // Helper function for checking function callability
 bool checkCallable(SymbolTable& symbolTable, Symbol* symbol, unsigned int lineNumber) {
     

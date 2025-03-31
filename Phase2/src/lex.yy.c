@@ -455,7 +455,7 @@ char *yytext;
 #line 1 "scanner.l"
 #define INITIAL 0
 #line 4 "scanner.l"
-// Declare any other necessary structures or functions here
+
 /***
 Authors:    Dimitris Zigouris csd4631
             Kiriaki Palasidi  csd3815
@@ -465,10 +465,11 @@ Authors:    Dimitris Zigouris csd4631
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <string>  // Include std::string
+#include <string>
 #include <iostream>
 #include "../include/al.h"
 #include "parser.tab.hpp"
+
 /* The struct of the tokens and their necessary functions */
 struct alpha_token_t{
     unsigned int num; //the number of token
@@ -536,7 +537,7 @@ TokenMap punc_map[] = {
 
 /*Regular expressions*/
 /*=====================================================================================================================================*/
-#line 540 "lex.yy.c"
+#line 541 "lex.yy.c"
 
 /* Macros after this point can all be overridden by user definitions in
  * section 1.
@@ -687,10 +688,10 @@ YY_DECL
 	register char *yy_cp, *yy_bp;
 	register int yy_act;
 
-#line 100 "scanner.l"
+#line 101 "scanner.l"
 
 
-#line 694 "lex.yy.c"
+#line 695 "lex.yy.c"
 
 	if ( yy_init )
 		{
@@ -783,22 +784,22 @@ do_action:	/* This label is used only to access EOF actions. */
 	{ /* beginning of action switch */
 case 1:
 YY_RULE_SETUP
-#line 102 "scanner.l"
+#line 103 "scanner.l"
 { handleComment("BLOCK_COMMENT");}
 	YY_BREAK
 case 2:
 YY_RULE_SETUP
-#line 103 "scanner.l"
+#line 104 "scanner.l"
 { /* Skip single-line comments */ }
 	YY_BREAK
 case 3:
 YY_RULE_SETUP
-#line 104 "scanner.l"
+#line 105 "scanner.l"
 {}
 	YY_BREAK
 case 4:
 YY_RULE_SETUP
-#line 105 "scanner.l"
+#line 106 "scanner.l"
 {
     sscanf(yytext, "%d", &yylval.intval);
    newToken(++tokenCount, yylineno, yytext, yytext, "INT");
@@ -808,7 +809,7 @@ YY_RULE_SETUP
 	YY_BREAK
 case 5:
 YY_RULE_SETUP
-#line 112 "scanner.l"
+#line 113 "scanner.l"
 {
   int enum_val = find_enum(yytext, keyword_map);
   if (enum_val == -1) {
@@ -837,7 +838,7 @@ YY_RULE_SETUP
 	YY_BREAK
 case 6:
 YY_RULE_SETUP
-#line 138 "scanner.l"
+#line 139 "scanner.l"
 {
   int enum_val = find_enum(yytext, operator_map);
   if (enum_val == -1) {
@@ -866,7 +867,7 @@ YY_RULE_SETUP
 	YY_BREAK
 case 7:
 YY_RULE_SETUP
-#line 165 "scanner.l"
+#line 166 "scanner.l"
 {
   int enum_val = find_enum(yytext, punc_map);
   if (enum_val == -1) {
@@ -895,7 +896,7 @@ YY_RULE_SETUP
 	YY_BREAK
 case 8:
 YY_RULE_SETUP
-#line 192 "scanner.l"
+#line 193 "scanner.l"
 {
     sscanf(yytext, "%f", &yylval.floatval);
     newToken(++tokenCount, yylineno, yytext, yytext, "FLOAT");
@@ -904,7 +905,7 @@ YY_RULE_SETUP
 	YY_BREAK
 case 9:
 YY_RULE_SETUP
-#line 198 "scanner.l"
+#line 199 "scanner.l"
 {
     yylval.str = new std::string(yytext);
     char* processed_string = processEscapeSequences(yytext);
@@ -915,7 +916,7 @@ YY_RULE_SETUP
 	YY_BREAK
 case 10:
 YY_RULE_SETUP
-#line 206 "scanner.l"
+#line 207 "scanner.l"
 {
     newToken(++tokenCount, yylineno, yytext, yytext, "SINGLE_LINE_COMMENT");
     return SINGLE_LINE_COMMENT;
@@ -923,7 +924,7 @@ YY_RULE_SETUP
 	YY_BREAK
 case 11:
 YY_RULE_SETUP
-#line 210 "scanner.l"
+#line 211 "scanner.l"
 {
     yylval.str = new std::string(yytext);
     newToken(++tokenCount, yylineno, yytext, yytext, "ID");
@@ -932,17 +933,17 @@ YY_RULE_SETUP
 	YY_BREAK
 case 12:
 YY_RULE_SETUP
-#line 215 "scanner.l"
+#line 216 "scanner.l"
 {
     fprintf(stderr, "Error: Undefined input %s in line %d\n", yytext, yylineno);
 }
 	YY_BREAK
 case 13:
 YY_RULE_SETUP
-#line 219 "scanner.l"
+#line 220 "scanner.l"
 ECHO;
 	YY_BREAK
-#line 946 "lex.yy.c"
+#line 947 "lex.yy.c"
 			case YY_STATE_EOF(INITIAL):
 				yyterminate();
 
@@ -1826,7 +1827,7 @@ int main()
 	return 0;
 	}
 #endif
-#line 219 "scanner.l"
+#line 220 "scanner.l"
 
 
 /* Create a new token and append it to the list*/

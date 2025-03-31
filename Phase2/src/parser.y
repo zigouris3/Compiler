@@ -18,6 +18,7 @@ extern FILE* yyin;
 // Global symbol table instance
 SymbolTable symbolTable;
 ContextTracker contextTracker;
+
 %}
 
 %union {
@@ -27,6 +28,7 @@ ContextTracker contextTracker;
     struct Symbol* sym;
 }
 
+// Terminal tokens
 %token <str> IDENTIFIER STRING COMMENT BLOCK_COMMENT SINGLE_LINE_COMMENT KEYWORD OPERATOR PUNCT_MARK NESTED_COMMENT UNKNOWN
 %token <intval> INTEGER
 %token <floatval> FLOAT
@@ -43,7 +45,7 @@ ContextTracker contextTracker;
 %type <sym> term
 %type <sym> assignexpr
 
-/* Define operator precedence (highest to lowest) as specified in PDF */
+/* Operator precedence (highest to lowest) */
 %right ASSIGN 
 %left OR
 %left AND
@@ -64,7 +66,6 @@ ContextTracker contextTracker;
 
 program       : stmt_list
               {
-                  // At the end of parsing, print the symbol table
                   symbolTable.print();
               }
               ;
@@ -311,7 +312,6 @@ member        : lvalue DOT IDENTIFIER
               }
               ;
 
-/* Completely revised call-related rules to fix segfault */
 call          : call LP 
               {
                 symbolTable.setInArgumentEvaluation(true);
@@ -447,7 +447,7 @@ funcdef       : FUNCTION IDENTIFIER
                   if (!sym) {
                       YYERROR;
                   }
-                  // Enter function context - keep this if you're using contextTracker
+                  // Enter function context
                   contextTracker.enterFunction();
                   $<sym>$ = sym;  // Save function symbol for later
               }
@@ -456,7 +456,7 @@ funcdef       : FUNCTION IDENTIFIER
               {
                   // Exit function scope after processing the function body
                   symbolTable.exitScope(true);
-                  // Exit function context - keep this if you're using contextTracker
+                  // Exit function context 
                   contextTracker.exitFunction();
                   $$ = $<sym>3;  // Use the saved function symbol
               }
@@ -472,7 +472,7 @@ funcdef       : FUNCTION IDENTIFIER
                   if (!sym) {
                       YYERROR;
                   }
-                  // Enter function context - keep this if you're using contextTracker
+                  // Enter function context 
                   contextTracker.enterFunction();
                   $<sym>$ = sym;  // Save function symbol for later
               }
@@ -516,7 +516,7 @@ const         : INTEGER
               }
               ;
 
-idlist        : /* empty */
+idlist        : /* empty id list*/
               {
               }
               | IDENTIFIER

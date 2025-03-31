@@ -15,7 +15,6 @@ Symbol::Symbol()
 // SymbolTable constructor
 SymbolTable::SymbolTable() : currentLine(1), activeScope(0), inArgumentEvaluation(false) {
     scopeStack.push_back({});  // Start with a global scope
-    isFunctionScope.push_back(false);  // Global scope is not a function scope
     initializeLibFunctions();
 }
 
@@ -44,27 +43,15 @@ void SymbolTable::setCurrentLine(unsigned int lineNum) {
 void SymbolTable::enterScope(bool isFunction) {
     scopeStack.push_back({});
     
-    if (isFunction) {
-        isFunctionScope.push_back(true);
-        // std::cout << "DEBUG: Entering function scope "<< activeScope << std::endl;
-        // make all the symbols in the previous scopes inactive but not global
+    if (isFunction) { // if we're entering a function scope, we want to mark all symbols in the previous scope as inactive
         for (int i = 1; i < activeScope + 1; i++) {
             for (auto& pair : scopeStack[i]) {
-                // std:: cout << "DEBUG: Checking symbol '" << pair.second.name << "' in scope " << i << std::endl;
                 if ((pair.second.isActive || pair.second.isArg) && (pair.second.type == SymbolType::FORMAL_ARG || pair.second.type == SymbolType::LOCAL_VAR)) {
-                    // std::cout << "DEBUG: Hiding symbol '" << pair.second.name << "' in scope " << i << std::endl;
-                    // std::cout << "DEBUG: scopelevel: " << pair.second.scopeLevel << std::endl;
-                    // std::cout << "DEBUG: activeScope: " << activeScope << std::endl;
                     pair.second.isActive = false;
-                    pair.second.isArg = false; // Reset isArg flag for non-active symbols
-                    // std::cout << "DEBUG: Symbol '" << pair.second.name << "' is now inactive" << std::endl;
-                    // std::cout << "isArg: " << pair.second.isArg << std::endl;
-                    // std::cout << "isActive: " << pair.second.isActive << std::endl;
+                    pair.second.isArg = false; 
                 }
             }
         }
-    } else {
-        isFunctionScope.push_back(false);
     }
     activeScope++;
 }
@@ -116,21 +103,18 @@ bool SymbolTable::insertLocalVar(const std::string& name) {
 
 // Insert a function formal argument
 bool SymbolTable::insertFormalArg(const std::string& name) {
-    if (activeScope <= 0 || activeScope >= static_cast<int>(isFunctionScope.size()) || !isFunctionScope[activeScope]) {
+    if (activeScope <= 0) {
         return false;
     }
     
-    // Get the current scope map
     auto& currentScope = scopeStack[activeScope];
     
-    // If the name already exists in this scope, we need to update it with the new line number
     currentScope.insert({name, Symbol(name, SymbolType::FORMAL_ARG, currentLine, activeScope, true)});
     
     return true;
 }
 // Insert a user-defined function
 bool SymbolTable::insertFunction(const std::string& name) {
-    // Create the new function in the current scope
     if (activeScope < static_cast<int>(scopeStack.size())) {
         scopeStack[activeScope].insert({name, Symbol(name, SymbolType::USER_FUNC, currentLine, activeScope)});
         return true;
@@ -138,39 +122,8 @@ bool SymbolTable::insertFunction(const std::string& name) {
     return false;
 }
 
-// Check if a symbol exists in the current scope
-bool SymbolTable::existsInCurrentScope(const std::string& name) {
-    if (activeScope >= static_cast<int>(scopeStack.size())) {
-        return false;
-    }
-    auto& currentScope = scopeStack[activeScope];
-    return currentScope.find(name) != currentScope.end();
-}
-
-bool SymbolTable::existsInScope(const std::string& name, int scope) const {
-    if (scope < 0 || scope >= static_cast<int>(scopeStack.size())) {
-        return false;
-    }
-    
-    auto it = scopeStack[scope].find(name);
-    return it != scopeStack[scope].end();
-}
-// Get symbol type in current scope (if it exists)
-SymbolType SymbolTable::getSymbolTypeInCurrentScope(const std::string& name) {
-    if (activeScope >= static_cast<int>(scopeStack.size())) {
-        return SymbolType::GLOBAL_VAR; // Default
-    }
-    auto& currentScope = scopeStack[activeScope];
-    auto it = currentScope.find(name);
-    if (it != currentScope.end()) {
-        return it->second.type;
-    }
-    // Default if not found (should check existsInCurrentScope first)
-    return SymbolType::GLOBAL_VAR;
-}
 
 void SymbolTable::setArgumentFlag(bool value) {
-    // Apply the isArg flag to all symbols in current scope
     if (activeScope < static_cast<int>(scopeStack.size())) {
         for (auto& pair : scopeStack[activeScope]) {
             pair.second.isArg = value;
@@ -181,12 +134,6 @@ void SymbolTable::setArgumentFlag(bool value) {
 // Check if a variable can be accessed from the current scope
 bool SymbolTable::isAccessible(const Symbol* symbol) {
 
-        // std::cout << "DEBUG isAccessible: symbol->scopeLevel: " << symbol->scopeLevel
-        //             << ", activeScope: " << activeScope << std::endl;
-        // std::cout << "DEBUG isAccessible: symbol->isActive: " << symbol->isActive << std::endl;
-        // std::cout << "DEBUG isAccessible: inArgumentEvaluation: " << inArgumentEvaluation << std::endl;
-        // std::cout << "DEBUG isAccessible: symbol->isArg: " << symbol->isArg << std::endl;
-        
     if (!symbol || !symbol->isActive) return false;
     
     // Global variables and all functions are always accessible
@@ -211,26 +158,14 @@ bool SymbolTable::isAccessible(const Symbol* symbol) {
         symbol->type == SymbolType::FORMAL_ARG) {
         
         // If the symbol is in global scope, it's always accessible
-        if (symbol->scopeLevel == 0 && symbol->type == SymbolType::LOCAL_VAR) {
+        if (symbol->scopeLevel == 0 && symbol->type == SymbolType::LOCAL_VAR) 
             return true;
-        }
         
-        // Variables from outer scopes are accessible
-        // This is the key change - we're removing the function boundary check
-        // and simply checking if the symbol is from an outer scope
-        if (symbol->scopeLevel < activeScope && ((inArgumentEvaluation && symbol->isArg)|| symbol->isActive)) {
-            // std::cout << "DEBUG isAccessible: Symbol '" << symbol->name 
-            //           << "' is accessible from outer scope" << std::endl;
-            // std::cout << "DEBUG isAccessible: symbol->scopeLevel: " << symbol->scopeLevel 
-            //           << ", activeScope: " << activeScope << std::endl;
-            // std::cout << "DEBUG isAccessible: symbol->isActive: " << symbol->isActive << std::endl;
-            // std::cout << "DEBUG isAccessible: inArgumentEvaluation: " << inArgumentEvaluation << std::endl;
-            // std::cout << "DEBUG isAccessible: symbol->isArg: " << symbol->isArg << std::endl;
+        // if the symobl is an argument and / or the symbol is active, we can access it
+        if (symbol->scopeLevel < activeScope && ((inArgumentEvaluation && symbol->isArg)|| symbol->isActive)) 
             return true;
-        }
-        //printt info about the symbol
         
-        // Variables from inner scopes are not accessible
+        
         std::cerr << "Error at line " << currentLine 
                   << ": Cannot access '" << symbol->name << "' inside function" << std::endl;
         return false;
@@ -238,6 +173,7 @@ bool SymbolTable::isAccessible(const Symbol* symbol) {
     
     return true;
 }
+
 // Lookup a symbol by name in the symbol table
 Symbol* SymbolTable::lookup(const std::string& name, bool forceGlobal, bool localOnly) {
     try {
@@ -315,6 +251,7 @@ Symbol* SymbolTable::lookupAll(const std::string& name) {
     }
     return nullptr;
 }
+
 // Check if a symbol can be used as an lvalue (assignable)
 bool SymbolTable::canBeAssigned(const Symbol* symbol) {
     if (!symbol) return false;
@@ -330,14 +267,8 @@ int SymbolTable::getCurrentScopeLevel() const {
     return activeScope;
 }
 
-// Check if current scope is a function scope
-bool SymbolTable::isCurrentScopeFunctionScope() const {
-    return activeScope < static_cast<int>(isFunctionScope.size()) && 
-           activeScope >= 0 && isFunctionScope[activeScope];
-}
 
-// Print symbol table for debugging
-// Print symbol table for debugging
+
 void SymbolTable::print() const {
     // Print each scope separately
     for (size_t scope = 0; scope < scopeStack.size(); scope++) {
