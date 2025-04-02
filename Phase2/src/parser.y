@@ -16,8 +16,9 @@ extern int yyparse();
 extern FILE* yyin;
 
 // Global symbol table instance
-SymbolTable symbolTable;
 ContextTracker contextTracker;
+SymbolTable symbolTable(contextTracker);
+
 
 %}
 
@@ -455,9 +456,10 @@ funcdef       : FUNCTION IDENTIFIER
               function_body
               {
                   // Exit function scope after processing the function body
+                  contextTracker.exitFunction();
                   symbolTable.exitScope(true);
                   // Exit function context 
-                  contextTracker.exitFunction();
+                  
                   $$ = $<sym>3;  // Use the saved function symbol
               }
               | FUNCTION
@@ -480,7 +482,7 @@ funcdef       : FUNCTION IDENTIFIER
               function_body
               {
                   // Exit function scope after processing the function body
-                  symbolTable.exitScope();
+                  symbolTable.exitScope(true);
                   // Exit function context - keep this if you're using contextTracker
                   contextTracker.exitFunction();
                   $$ = $<sym>2;  // Use the saved function symbol

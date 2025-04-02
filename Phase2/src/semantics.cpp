@@ -85,7 +85,6 @@ Symbol* handlePlainIdentifier(SymbolTable& symbolTable, const std::string& name,
                   << ": Cannot shadow library function '" << name << "'" << std::endl;
         return nullptr;
     }
-    
     // Insert as appropriate based on current scope
     bool success;
     if (symbolTable.getCurrentScopeLevel() == 0) {
@@ -93,7 +92,6 @@ Symbol* handlePlainIdentifier(SymbolTable& symbolTable, const std::string& name,
     } else {
         success = symbolTable.insertLocalVar(name);
     }
-    
     if (!success) {
         std::cerr << "Error at line " << lineNumber 
                   << ": Variable insertion failed for '" << name << "'" << std::endl;

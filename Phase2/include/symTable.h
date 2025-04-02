@@ -6,6 +6,7 @@
 #include <vector>
 #include <set>
 #include <map>
+#include "context_tracker.h"
 
 enum class SymbolType { 
     GLOBAL_VAR,    // Variables in global scope
@@ -34,11 +35,11 @@ class SymbolTable {
         std::set<std::string> libFunctions; // Set of library function names
         unsigned int currentLine;           // Current line being processed
         int activeScope;                   // Tracks the current active scope level
-        bool inArgumentEvaluation; // Add this flag
-        
+        bool inArgumentEvaluation; // Flag for argument evaluation context
+        ContextTracker& contextTracker;
         
     public:
-        SymbolTable();
+         SymbolTable(ContextTracker& ct);
         
         // Initialize standard library functions
         void initializeLibFunctions();

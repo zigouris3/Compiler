@@ -13,7 +13,8 @@ Symbol::Symbol()
     : name(n), type(t), line(ln), scopeLevel(sl), isActive(true), isArg(arg){}
     
 // SymbolTable constructor
-SymbolTable::SymbolTable() : currentLine(1), activeScope(0), inArgumentEvaluation(false) {
+SymbolTable::SymbolTable(ContextTracker& ct) 
+    : currentLine(1), activeScope(0), inArgumentEvaluation(false), contextTracker(ct) {
     scopeStack.push_back({});  // Start with a global scope
     initializeLibFunctions();
 }
@@ -66,8 +67,30 @@ void SymbolTable::exitScope(bool isFunction) {
             }
         }
         
-        // Just decrement the active scope counter
+        // Decrement the active scope counter
         activeScope--;
+        
+        // If exiting a function, reactivate LOCAL_VAR variables in appropriate outer scopes
+        if (isFunction) {
+            // Check if we're still inside another function
+            bool stillInFunction = contextTracker.isInFunction();
+            
+            // Loop through relevant outer scopes
+            for (int i = 1; i <= activeScope; i++) {
+                if (i < static_cast<int>(scopeStack.size())) {
+                    for (auto& pair : scopeStack[i]) {
+                        // Only reactivate local variables, not formal arguments
+                        if (pair.second.type == SymbolType::LOCAL_VAR) {
+                            // If we're no longer in any function, reactivate all outer scope variables
+                            // If we're still in a function, be more selective (could implement additional logic)
+                            if (!stillInFunction) {
+                                pair.second.isActive = true;
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -207,9 +230,12 @@ Symbol* SymbolTable::lookup(const std::string& name, bool forceGlobal, bool loca
         // Normal lookup
         if (activeScope < static_cast<int>(scopeStack.size())) {
             auto& currentScope = scopeStack[activeScope];
-            auto it = currentScope.find(name);
-            if (it != currentScope.end()) {
-                return &(it->second);
+            
+            // Use reverse iterators to start from the end of the multimap
+            for (auto rit = currentScope.rbegin(); rit != currentScope.rend(); ++rit) {
+                if (rit->first == name && isAccessible(&(rit->second))) {
+                    return &(rit->second);
+                }
             }
         }
         
@@ -244,7 +270,7 @@ Symbol* SymbolTable::lookupAll(const std::string& name) {
         if (i < static_cast<int>(scopeStack.size())) {
             auto& scope = scopeStack[i];
             auto it = scope.find(name);
-            if (it != scope.end()) {
+            if (it != scope.end() && activeScope != it->second.scopeLevel) {
                 return &(it->second);
             }
         }
