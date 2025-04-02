@@ -1,56 +1,43 @@
+# Compiler settings
 CC = g++
 CFLAGS = -Wall -std=gnu++11
 INCLUDE = -I../include
 
-# Target executable name
-TARGET = my_parser
+# Directory structure
+SRC_DIR = src
 
 # Object files
 OBJS = lex.yy.o parser.tab.o semantics.o symTable.o
 
-# Default target
+# Target executable
+TARGET = my_parser
+
+# Default target - just build the parser
 all: $(TARGET)
 
-# Link object files to create the executable
-$(TARGET): $(OBJS)
-	$(CC) -o $@ $^ $(INCLUDE)
+# Build the parser
+$(TARGET): $(SRC_DIR)/scanner.l $(SRC_DIR)/parser.y $(SRC_DIR)/semantics.cpp $(SRC_DIR)/symTable.cpp
+	cd $(SRC_DIR) && \
+	flex scanner.l && \
+	bison -d -o parser.tab.cpp parser.y && \
+	$(CC) $(CFLAGS) -c lex.yy.c -o lex.yy.o $(INCLUDE) && \
+	$(CC) $(CFLAGS) -c parser.tab.cpp -o parser.tab.o $(INCLUDE) && \
+	$(CC) $(CFLAGS) -c semantics.cpp -o semantics.o $(INCLUDE) && \
+	$(CC) $(CFLAGS) -c symTable.cpp -o symTable.o $(INCLUDE) && \
+	$(CC) -o $(TARGET) lex.yy.o parser.tab.o semantics.o symTable.o $(INCLUDE) && \
+	mv $(TARGET) ..
 
-# Generate parser.tab.cpp and parser.tab.hpp from parser.y
-parser.tab.cpp parser.tab.hpp: parser.y
-	bison -d -o parser.tab.cpp $<
-
-# Generate lex.yy.c from scanner.l
-lex.yy.c: scanner.l
-	flex $<
-
-# Compile lex.yy.c
-lex.yy.o: lex.yy.c parser.tab.hpp
-	$(CC) $(CFLAGS) -c $< -o $@ $(INCLUDE)
-
-# Compile parser.tab.cpp
-parser.tab.o: parser.tab.cpp
-	$(CC) $(CFLAGS) -c $< -o $@ $(INCLUDE)
-
-# Compile semantics.cpp
-semantics.o: semantics.cpp
-	$(CC) $(CFLAGS) -c $< -o $@ $(INCLUDE)
-
-# Compile symTable.cpp
-symTable.o: symTable.cpp
-	$(CC) $(CFLAGS) -c $< -o $@ $(INCLUDE)
-
-# Run the compiler with a test file
+# Test a specific file - usage: make test FILE=path/to/your/test.asc
 test: $(TARGET)
-	./$(TARGET) test.alpha
-
-# Run the compiler with a specific test file
-# Usage: make run FILE=your_test_file.alpha
-run: $(TARGET)
 	./$(TARGET) $(FILE)
 
-# Clean up generated files
-clean:
-	rm -f *.o lex.yy.c parser.tab.cpp parser.tab.hpp $(TARGET)
+# Run the parser with no arguments
+run: $(TARGET)
+	./$(TARGET)
 
-# Phony targets
-.PHONY: all clean test
+# Clean up
+clean:
+	cd $(SRC_DIR) && rm -f lex.yy.c parser.tab.cpp parser.tab.hpp *.o
+	rm -f $(TARGET)
+
+.PHONY: all clean test run
