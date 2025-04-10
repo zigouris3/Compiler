@@ -270,7 +270,7 @@ Symbol* SymbolTable::lookupAll(const std::string& name) {
         if (i < static_cast<int>(scopeStack.size())) {
             auto& scope = scopeStack[i];
             auto it = scope.find(name);
-            if (it != scope.end() && activeScope != it->second.scopeLevel) {
+            if (it != scope.end() && activeScope != it->second.scopeLevel  && contextTracker.isInFunction()) {
                 return &(it->second);
             }
         }
