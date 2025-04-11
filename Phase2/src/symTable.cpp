@@ -120,7 +120,10 @@ bool SymbolTable::insertLocalVar(const std::string& name) {
     if (activeScope == 0) {
         scopeStack[0].insert({name, Symbol(name, SymbolType::GLOBAL_VAR, currentLine, 0)});
     } else if (activeScope < static_cast<int>(scopeStack.size())) {
-        scopeStack[activeScope].insert({name, Symbol(name, SymbolType::LOCAL_VAR, currentLine, activeScope)});
+         if (contextTracker.isInFunction())
+            scopeStack[activeScope].insert({name, Symbol(name, SymbolType::LOCAL_VAR, currentLine, activeScope, false, true)});
+        else
+            scopeStack[activeScope].insert({name, Symbol(name, SymbolType::LOCAL_VAR, currentLine, activeScope)});
     } else {
         return false; // Invalid scope
     }
