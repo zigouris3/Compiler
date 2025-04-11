@@ -9,8 +9,12 @@ Symbol::Symbol(std::string n, SymbolType t, unsigned int ln, int sl)
 Symbol::Symbol()
     : name(""), type(SymbolType::GLOBAL_VAR), line(0), scopeLevel(0), isActive(true), isArg(false) {}
 
-    Symbol::Symbol(std::string n, SymbolType t, unsigned int ln, int sl, bool arg)
+Symbol::Symbol(std::string n, SymbolType t, unsigned int ln, int sl, bool arg)
     : name(n), type(t), line(ln), scopeLevel(sl), isActive(true), isArg(arg){}
+
+Symbol::Symbol(std::string n, SymbolType t, unsigned int ln, int sl, bool arg, bool inFunc)
+    : name(n), type(t), line(ln), scopeLevel(sl), isActive(true), isArg(arg), inFunc(inFunc) {}
+    
     
 // SymbolTable constructor
 SymbolTable::SymbolTable(ContextTracker& ct) 
@@ -270,7 +274,7 @@ Symbol* SymbolTable::lookupAll(const std::string& name) {
         if (i < static_cast<int>(scopeStack.size())) {
             auto& scope = scopeStack[i];
             auto it = scope.find(name);
-            if (it != scope.end() && activeScope != it->second.scopeLevel  && contextTracker.isInFunction()) {
+            if (it != scope.end() && activeScope != it->second.scopeLevel && contextTracker.isInFunction() && (!it->second.inFunc && it->second.isArg)) {
                 return &(it->second);
             }
         }
