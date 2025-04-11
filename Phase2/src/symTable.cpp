@@ -4,13 +4,13 @@
 
 // Symbol constructor implementation
 Symbol::Symbol(std::string n, SymbolType t, unsigned int ln, int sl)
-    : name(n), type(t), line(ln), scopeLevel(sl), isActive(true), isArg(false) {}
+    : name(n), type(t), line(ln), scopeLevel(sl), isActive(true), isArg(false), inFunc(false) {}
     
 Symbol::Symbol()
-    : name(""), type(SymbolType::GLOBAL_VAR), line(0), scopeLevel(0), isActive(true), isArg(false) {}
+    : name(""), type(SymbolType::GLOBAL_VAR), line(0), scopeLevel(0), isActive(true), isArg(false), inFunc(false) {}
 
 Symbol::Symbol(std::string n, SymbolType t, unsigned int ln, int sl, bool arg)
-    : name(n), type(t), line(ln), scopeLevel(sl), isActive(true), isArg(arg){}
+    : name(n), type(t), line(ln), scopeLevel(sl), isActive(true), isArg(arg), inFunc(false) {}
 
 Symbol::Symbol(std::string n, SymbolType t, unsigned int ln, int sl, bool arg, bool inFunc)
     : name(n), type(t), line(ln), scopeLevel(sl), isActive(true), isArg(arg), inFunc(inFunc) {}
