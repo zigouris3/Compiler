@@ -23,10 +23,12 @@ struct Symbol {
     int scopeLevel;
     bool isActive;
     bool isArg;
+    bool inFunc;
     
     Symbol();
     Symbol(std::string n, SymbolType t, unsigned int ln, int sl);
     Symbol(std::string n, SymbolType t, unsigned int ln, int sl, bool arg);
+    Symbol(std::string n, SymbolType t, unsigned int ln, int sl, bool arg, bool inFunc);
 };
 
 class SymbolTable {
