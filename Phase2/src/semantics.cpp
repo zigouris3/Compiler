@@ -66,7 +66,6 @@ Symbol* handlePlainIdentifier(SymbolTable& symbolTable, const std::string& name,
     if (symbol) {
         return symbol;
     } 
-    
     // Symbol not found in accessible scopes
     // Check if it exists but isn't accessible
     Symbol* existingSymbol = symbolTable.lookupAll(name);
@@ -76,7 +75,12 @@ Symbol* handlePlainIdentifier(SymbolTable& symbolTable, const std::string& name,
                   << ": Cannot access '" << name << "' (not accessible in current scope)" << std::endl;
         return nullptr;
     }
-    
+
+    symbol = symbolTable.lookup(name, true);  // forceGlobal=true
+    if (symbol) {
+        // Symbol found in global scope
+        return symbol;
+    }
     
     // Symbol truly doesn't exist, create a new one
     // First check if it collides with a library function
