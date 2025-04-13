@@ -1,20 +1,23 @@
 #include "symTable.h"
 #include <iostream>
 #include <algorithm>
-
+int blockId = 0;
+bool close = false;
 // Symbol constructor implementation
 Symbol::Symbol(std::string n, SymbolType t, unsigned int ln, int sl)
-    : name(n), type(t), line(ln), scopeLevel(sl), isActive(true), isArg(false), inFunc(false) {}
+    : name(n), type(t), line(ln), scopeLevel(sl), isActive(true), isArg(false), inFunc(false), blockNum(blockId) {}
     
 Symbol::Symbol()
-    : name(""), type(SymbolType::GLOBAL_VAR), line(0), scopeLevel(0), isActive(true), isArg(false), inFunc(false) {}
+    : name(""), type(SymbolType::GLOBAL_VAR), line(0), scopeLevel(0), isActive(true), isArg(false), inFunc(false), blockNum(blockId) {}
 
 Symbol::Symbol(std::string n, SymbolType t, unsigned int ln, int sl, bool arg)
-    : name(n), type(t), line(ln), scopeLevel(sl), isActive(true), isArg(arg), inFunc(false) {}
+    : name(n), type(t), line(ln), scopeLevel(sl), isActive(true), isArg(arg), inFunc(false), blockNum(blockId) {}
 
 Symbol::Symbol(std::string n, SymbolType t, unsigned int ln, int sl, bool arg, bool inFunc)
-    : name(n), type(t), line(ln), scopeLevel(sl), isActive(true), isArg(arg), inFunc(inFunc) {}
-    
+    : name(n), type(t), line(ln), scopeLevel(sl), isActive(true), isArg(arg), inFunc(inFunc), blockNum(blockId){}
+
+Symbol::Symbol(std::string n, SymbolType t, unsigned int ln, int sl, bool arg, bool inFunc, int blockNum)
+    : name(n), type(t), line(ln), scopeLevel(sl), isActive(true), isArg(arg), inFunc(inFunc), blockNum(blockNum) {}
     
 // SymbolTable constructor
 SymbolTable::SymbolTable(ContextTracker& ct) 
@@ -47,7 +50,11 @@ void SymbolTable::setCurrentLine(unsigned int lineNum) {
 // Enter a new scope (push a new symbol map)
 void SymbolTable::enterScope(bool isFunction) {
     scopeStack.push_back({});
-    
+    if (close){
+        blockId++;
+    }
+    contextTracker.blockStack.push(blockId);
+    close = false;
     if (isFunction) { // if we're entering a function scope, we want to mark all symbols in the previous scope as inactive
         for (int i = 1; i < activeScope + 1; i++) {
             for (auto& pair : scopeStack[i]) {
@@ -68,12 +75,17 @@ void SymbolTable::exitScope(bool isFunction) {
         if (activeScope < static_cast<int>(scopeStack.size())) {
             for (auto& pair : scopeStack[activeScope]) {
                 pair.second.isActive = false;
+
             }
         }
         
         // Decrement the active scope counter
         activeScope--;
-        
+        if (contextTracker.blockStack.size() > 0) {
+            contextTracker.blockStack.pop();
+            if (contextTracker.blockStack.size() == 0) close = true;
+            
+        }
         // If exiting a function, reactivate LOCAL_VAR variables in appropriate outer scopes
         if (isFunction) {
             // Check if we're still inside another function
@@ -95,6 +107,7 @@ void SymbolTable::exitScope(bool isFunction) {
                 }
             }
         }
+        
     }
 }
 
@@ -120,7 +133,7 @@ bool SymbolTable::insertLocalVar(const std::string& name) {
     if (activeScope == 0) {
         scopeStack[0].insert({name, Symbol(name, SymbolType::GLOBAL_VAR, currentLine, 0)});
     } else if (activeScope < static_cast<int>(scopeStack.size())) {
-         if (contextTracker.isInFunction())
+        if (contextTracker.isInFunction())
             scopeStack[activeScope].insert({name, Symbol(name, SymbolType::LOCAL_VAR, currentLine, activeScope, false, true)});
         else
             scopeStack[activeScope].insert({name, Symbol(name, SymbolType::LOCAL_VAR, currentLine, activeScope)});
@@ -164,13 +177,17 @@ void SymbolTable::setArgumentFlag(bool value) {
 // Check if a variable can be accessed from the current scope
 bool SymbolTable::isAccessible(const Symbol* symbol) {
 
-    if (!symbol || !symbol->isActive) return false;
-    
+    if (!symbol )
+        return false;
+    if (!symbol->isActive) {
+            return false;
+    }
+
     // Global variables and all functions are always accessible
     if (symbol->type == SymbolType::GLOBAL_VAR || 
         symbol->type == SymbolType::LIB_FUNC || 
         symbol->type == SymbolType::USER_FUNC) {
-        return true;
+            return true;
     }
     
     // Current scope variables are accessible
@@ -188,19 +205,16 @@ bool SymbolTable::isAccessible(const Symbol* symbol) {
         symbol->type == SymbolType::FORMAL_ARG) {
         
         // If the symbol is in global scope, it's always accessible
-        if (symbol->scopeLevel == 0 && symbol->type == SymbolType::LOCAL_VAR) 
+        if (symbol->scopeLevel == 0 && symbol->type == SymbolType::LOCAL_VAR) {
             return true;
-        
+        }        
         // if the symobl is an argument and / or the symbol is active, we can access it
-        if (symbol->scopeLevel < activeScope && ((inArgumentEvaluation && symbol->isArg)|| symbol->isActive)) 
+        if (symbol->scopeLevel < activeScope && ((inArgumentEvaluation && symbol->isArg)|| symbol->isActive)) {
             return true;
-        
-        
-        std::cerr << "Error at line " << currentLine 
-                  << ": Cannot access '" << symbol->name << "' inside function" << std::endl;
+        }
+    
         return false;
     }
-    
     return true;
 }
 
@@ -251,16 +265,14 @@ Symbol* SymbolTable::lookup(const std::string& name, bool forceGlobal, bool loca
             if (i >= static_cast<int>(scopeStack.size())) {
                 continue;
             }
-            
             auto& scope = scopeStack[i];
             auto it = scope.find(name);
             if (it != scope.end()) {
                 Symbol* sym = &(it->second);
-                if (isAccessible(sym)) {
+                if (isAccessible(sym)){
                     return sym;
-                } else {
-                    return nullptr;
-                }
+                }else 
+                    return nullptr; // Not accessible    
             }
         }
         
@@ -277,7 +289,9 @@ Symbol* SymbolTable::lookupAll(const std::string& name) {
         if (i < static_cast<int>(scopeStack.size())) {
             auto& scope = scopeStack[i];
             auto it = scope.find(name);
-            if (it != scope.end() && activeScope != it->second.scopeLevel && contextTracker.isInFunction() && (!it->second.inFunc && !it->second.isArg)) {
+        
+            if (it != scope.end() && activeScope != it->second.scopeLevel && contextTracker.isInFunction()  && !it->second.inFunc &&
+                !it->second.isArg && it->second.blockNum == contextTracker.blockStack.top()) {
                 return &(it->second);
             }
         }
