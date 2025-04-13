@@ -1,6 +1,8 @@
 #ifndef CONTEXT_TRACKER_H
 #define CONTEXT_TRACKER_H
-
+#include <stack>
+extern int blockId;
+extern bool close;
 // A utility class to track loop and function contexts
 class ContextTracker {
 private:
@@ -9,7 +11,7 @@ private:
     
 public:
     ContextTracker() : loopDepth(0), functionDepth(0) {}
-    
+    std::stack<int> blockStack;
     // Loop context management
     void enterLoop() { loopDepth++; }
     void exitLoop() { if (loopDepth > 0) loopDepth--; }
