@@ -1,0 +1,5 @@
+0: add x y _t0
+1: mul z w _t1
+2: sub t s _t2
+3: div u v _t3
+4: mod r l _t4

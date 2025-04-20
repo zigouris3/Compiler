@@ -2,75 +2,138 @@
 #include <iostream>
 #include <fstream>
 #include <sstream>
+#include <iomanip>    // for boolalpha
+#include <cmath>      // for floor()
 
 std::vector<quad> quads;
 unsigned currQuad = 0;
 unsigned tempCounter = 0;
 
+extern SymbolTable symbolTable;
+
+// Definitions for opcode→string mapping (must match enum order)
+const char* iopcodeToString[] = {
+    "assign", "add",    "sub",   "mul",      "div",       "mod",
+    "uminus", "and",    "or",    "not",      "if_eq",     "if_noteq",
+    "if_less","if_lesseq","if_greater","if_greatereq",
+    "jump",   "call",   "param", "return",   "getretval",
+    "funcstart","funcend","tablecreate","tablegetelem","tablesetelem"
+};
+
+// Create a fresh expression node
 expr* newexpr(expr_t type) {
     expr* e = new expr();
-    e->type = type;
-    e->sym = nullptr;
-    e->index = nullptr;
-    e->numConst = 0;
-    e->boolConst = false;
+    e->type     = type;
+    e->sym      = nullptr;
+    e->index    = nullptr;
+    e->numConst = 0.0;
+    e->boolConst= false;
+    e->strConst.clear();
     return e;
 }
 
+// Numeric constant
 expr* newexpr_constnum(double n) {
     expr* e = newexpr(constnum_e);
     e->numConst = n;
     return e;
 }
 
+// Boolean constant
 expr* newexpr_constbool(bool b) {
     expr* e = newexpr(constbool_e);
     e->boolConst = b;
     return e;
 }
 
+// String constant
 expr* newexpr_conststring(const std::string& s) {
     expr* e = newexpr(conststring_e);
     e->strConst = s;
     return e;
 }
 
+// Temporary variable
 expr* newtemp() {
     std::ostringstream oss;
     oss << "_t" << tempCounter++;
     std::string name = oss.str();
-    // Assume we insert temp symbol at current scope
-    Symbol* sym = new Symbol(name, SymbolType::LOCAL_VAR, 0, 0); // dummy values, update later
+
+    if (!symbolTable.insertLocalVar(name)) {
+        std::cerr << "Failed to insert temporary variable: " << name << std::endl;
+        std::exit(1);
+    }
+    Symbol* sym = symbolTable.lookup(name, false, true);
     expr* e = newexpr(var_e);
     e->sym = sym;
     return e;
 }
 
+// Emit a quad
 void emit(iopcode op, expr* arg1, expr* arg2, expr* result) {
     quad q;
-    q.op = op;
-    q.arg1 = arg1;
-    q.arg2 = arg2;
+    q.op     = op;
+    q.arg1   = arg1;
+    q.arg2   = arg2;
     q.result = result;
-    q.label = currQuad;
-    q.line = 0; // update from parser
+    q.label  = currQuad;
+    q.line   = 0;
     quads.push_back(q);
     currQuad++;
 }
 
+// If e is a tableitem, generate a TABLEGETELEM quad
+expr* emit_iftableitem(expr* e) {
+    if (!e || e->type != tableitem_e) return e;
+    expr* temp = newtemp();
+    emit(tablegetelem, e, e->index, temp);
+    return temp;
+}
+
+// Print one operand (handles constants & variables)
+static void printOperand(expr* e, std::ostream& out) {
+    if (!e) {
+        out << "_";
+        return;
+    }
+    switch (e->type) {
+      case constnum_e:
+        // integer vs float formatting
+        if (floor(e->numConst) == e->numConst)
+            out << static_cast<long>(e->numConst);
+        else
+            out << e->numConst;
+        break;
+
+      case constbool_e:
+        out << std::boolalpha << e->boolConst << std::noboolalpha;
+        break;
+
+      case conststring_e:
+        out << '"' << e->strConst << '"';
+        break;
+
+      case nil_e:
+        out << "nil";
+        break;
+
+      default:
+        if (e->sym)
+            out << e->sym->name;
+        else
+            out << "_";
+    }
+}
+
+// Print all quads to quads.txt
 void printQuads() {
     std::ofstream out("quads.txt");
-    for (const quad& q : quads) {
-        out << q.label << ": " << q.op << " ";
-        if (q.arg1 && q.arg1->sym) out << q.arg1->sym->name << " ";
-        else out << "_ ";
-
-        if (q.arg2 && q.arg2->sym) out << q.arg2->sym->name << " ";
-        else out << "_ ";
-
-        if (q.result && q.result->sym) out << q.result->sym->name;
-        else out << "_";
-
+    for (unsigned i = 0; i < currQuad; ++i) {
+        auto &q = quads[i];
+        out << i << ": " << iopcodeToString[q.op] << " ";
+        printOperand(q.arg1, out);  out << " ";
+        printOperand(q.arg2, out);  out << " ";
+        printOperand(q.result, out);
         out << "\n";
     }
 }

@@ -5,6 +5,8 @@
 #include <vector>
 #include "symTable.h"
 
+extern const char* iopcodeToString[];
+
 enum iopcode {
     assign, add, sub, mul, divi, mod, uminus,
     and_, or_, not_,
@@ -47,6 +49,8 @@ expr* newexpr_conststring(const std::string& s);
 expr* newtemp();
 
 void emit(iopcode op, expr* arg1, expr* arg2, expr* result);
+expr* emit_iftableitem(expr* e);
+
 void printQuads();
 
 #endif // QUADS_H
