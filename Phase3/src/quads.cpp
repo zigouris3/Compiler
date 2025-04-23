@@ -125,15 +125,24 @@ static void printOperand(expr* e, std::ostream& out) {
     }
 }
 
-// Print all quads to quads.txt
 void printQuads() {
     std::ofstream out("quads.txt");
+    out << std::left << std::setw(5) << "NO." << std::setw(16) << "OPCODE" << std::setw(12)
+        << "RESULT" << std::setw(12) << "ARG1" << std::setw(12) << "ARG2" << "LABEL" << std::endl;
+
     for (unsigned i = 0; i < currQuad; ++i) {
         auto &q = quads[i];
-        out << i << ": " << iopcodeToString[q.op] << " ";
-        printOperand(q.arg1, out);  out << " ";
-        printOperand(q.arg2, out);  out << " ";
-        printOperand(q.result, out);
-        out << "\n";
+        out << "#" << std::left << std::setw(4) << i + 1
+            << std::setw(16) << iopcodeToString[q.op];
+
+        std::ostringstream result, arg1, arg2;
+        printOperand(q.result, result);
+        printOperand(q.arg1, arg1);
+        printOperand(q.arg2, arg2);
+
+        out << std::setw(12) << result.str()
+            << std::setw(12) << arg1.str()
+            << std::setw(12) << arg2.str()
+            << "[line " << q.line << "]" << std::endl;
     }
 }

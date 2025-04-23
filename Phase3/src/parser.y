@@ -104,36 +104,71 @@ stmt          : expr SEMI
 expr
   : assignexpr           { $$ = $1; }
 
-  | expr PLUS expr       {
-      $$ = newexpr(arithexpr_e);
-      expr* tmp = newtemp();
-      $$->sym = tmp->sym;
-      emit(add, $1, $3, $$);
+  | expr PLUS expr {
+    expr* tempLeft = newtemp();
+    emit(assign, $1, nullptr, tempLeft);
+
+    expr* tempRight = newtemp();
+    emit(assign, $3, nullptr, tempRight);
+
+    expr* resultTemp = newtemp();
+    emit(add, tempLeft, tempRight, resultTemp);
+
+    $$ = newexpr(arithexpr_e);
+    $$->sym = resultTemp->sym;
     }
-  | expr MINUS expr      {
-      $$ = newexpr(arithexpr_e);
-      expr* tmp = newtemp();
-      $$->sym = tmp->sym;
-      emit(sub, $1, $3, $$);
-    }
-  | expr MULTI expr      {
-      $$ = newexpr(arithexpr_e);
-      expr* tmp = newtemp();
-      $$->sym = tmp->sym;
-      emit(mul, $1, $3, $$);
-    }
-  | expr DIV expr        {
-      $$ = newexpr(arithexpr_e);
-      expr* tmp = newtemp();
-      $$->sym = tmp->sym;
-      emit(divi, $1, $3, $$);
-    }
-  | expr MOD expr        {
-      $$ = newexpr(arithexpr_e);
-      expr* tmp = newtemp();
-      $$->sym = tmp->sym;
-      emit(mod, $1, $3, $$);
-    }
+  | expr MINUS expr {
+    expr* tempLeft = newtemp();
+    emit(assign, $1, nullptr, tempLeft);
+
+    expr* tempRight = newtemp();
+    emit(assign, $3, nullptr, tempRight);
+
+    expr* resultTemp = newtemp();
+    emit(sub, tempLeft, tempRight, resultTemp);
+
+    $$ = newexpr(arithexpr_e);
+    $$->sym = resultTemp->sym;
+  }
+  | expr MULTI expr {
+    expr* tempLeft = newtemp();
+    emit(assign, $1, nullptr, tempLeft);
+
+    expr* tempRight = newtemp();
+    emit(assign, $3, nullptr, tempRight);
+
+    expr* resultTemp = newtemp();
+    emit(mul, tempLeft, tempRight, resultTemp);
+
+    $$ = newexpr(arithexpr_e);
+    $$->sym = resultTemp->sym;
+  }
+  | expr DIV expr {
+    expr* tempLeft = newtemp();
+    emit(assign, $1, nullptr, tempLeft);
+
+    expr* tempRight = newtemp();
+    emit(assign, $3, nullptr, tempRight);
+
+    expr* resultTemp = newtemp();
+    emit(divi, tempLeft, tempRight, resultTemp);
+
+    $$ = newexpr(arithexpr_e);
+    $$->sym = resultTemp->sym;
+  }
+  | expr MOD expr {
+    expr* tempLeft = newtemp();
+    emit(assign, $1, nullptr, tempLeft);
+
+    expr* tempRight = newtemp();
+    emit(assign, $3, nullptr, tempRight);
+
+    expr* resultTemp = newtemp();
+    emit(mod, tempLeft, tempRight, resultTemp);
+
+    $$ = newexpr(arithexpr_e);
+    $$->sym = resultTemp->sym;
+  }
   | expr GT expr         {
       $$ = newexpr(boolexpr_e);
       expr* tmp = newtemp();

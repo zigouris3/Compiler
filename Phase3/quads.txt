@@ -1,5 +1,11 @@
-0: add x y _t0
-1: mul z w _t1
-2: sub t s _t2
-3: div u v _t3
-4: mod r l _t4
+NO.  OPCODE          RESULT      ARG1        ARG2        LABEL
+#1   assign          a           4           _           [line 0]
+#2   assign          _t0         a           _           [line 0]
+#3   assign          _t1         5           _           [line 0]
+#4   add             _t2         _t0         _t1         [line 0]
+#5   assign          a           _t2         _           [line 0]
+#6   assign          b           a           _           [line 0]
+#7   assign          _t3         a           _           [line 0]
+#8   assign          _t4         b           _           [line 0]
+#9   add             _t5         _t3         _t4         [line 0]
+#10  assign          a           _t5         _           [line 0]

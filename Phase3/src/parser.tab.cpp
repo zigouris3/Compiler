@@ -597,14 +597,14 @@ static const yytype_int8 yytranslate[] =
 static const yytype_int16 yyrline[] =
 {
        0,    66,    66,    73,    77,    81,    82,    83,    84,    85,
-      86,    93,   100,   101,   102,   105,   107,   113,   119,   125,
-     131,   137,   143,   149,   155,   161,   167,   173,   179,   186,
-     192,   199,   207,   215,   223,   232,   235,   242,   254,   267,
-     268,   269,   270,   271,   272,   275,   278,   281,   284,   287,
-     294,   300,   306,   312,   318,   323,   328,   333,   344,   359,
-     382,   385,   390,   395,   423,   422,   435,   434,   457,   456,
-     479,   504,   506,   515,   525,   526,   530,   529,   542,   541,
-     553,   562
+      86,    93,   100,   101,   102,   105,   107,   120,   133,   146,
+     159,   172,   178,   184,   190,   196,   202,   208,   214,   221,
+     227,   234,   242,   250,   258,   267,   270,   277,   289,   302,
+     303,   304,   305,   306,   307,   310,   313,   316,   319,   322,
+     329,   335,   341,   347,   353,   358,   363,   368,   379,   394,
+     417,   420,   425,   430,   458,   457,   470,   469,   492,   491,
+     514,   539,   541,   550,   560,   561,   565,   564,   577,   576,
+     588,   597
 };
 #endif
 
@@ -1403,171 +1403,206 @@ yyreduce:
 
   case 16: /* expr: expr PLUS expr  */
 #line 107 "parser.y"
-                         {
-      (yyval.exprVal) = newexpr(arithexpr_e);
-      expr* tmp = newtemp();
-      (yyval.exprVal)->sym = tmp->sym;
-      emit(add, (yyvsp[-2].exprVal), (yyvsp[0].exprVal), (yyval.exprVal));
+                   {
+    expr* tempLeft = newtemp();
+    emit(assign, (yyvsp[-2].exprVal), nullptr, tempLeft);
+
+    expr* tempRight = newtemp();
+    emit(assign, (yyvsp[0].exprVal), nullptr, tempRight);
+
+    expr* resultTemp = newtemp();
+    emit(add, tempLeft, tempRight, resultTemp);
+
+    (yyval.exprVal) = newexpr(arithexpr_e);
+    (yyval.exprVal)->sym = resultTemp->sym;
     }
-#line 1413 "parser.tab.cpp"
+#line 1420 "parser.tab.cpp"
     break;
 
   case 17: /* expr: expr MINUS expr  */
-#line 113 "parser.y"
-                         {
-      (yyval.exprVal) = newexpr(arithexpr_e);
-      expr* tmp = newtemp();
-      (yyval.exprVal)->sym = tmp->sym;
-      emit(sub, (yyvsp[-2].exprVal), (yyvsp[0].exprVal), (yyval.exprVal));
-    }
-#line 1424 "parser.tab.cpp"
+#line 120 "parser.y"
+                    {
+    expr* tempLeft = newtemp();
+    emit(assign, (yyvsp[-2].exprVal), nullptr, tempLeft);
+
+    expr* tempRight = newtemp();
+    emit(assign, (yyvsp[0].exprVal), nullptr, tempRight);
+
+    expr* resultTemp = newtemp();
+    emit(sub, tempLeft, tempRight, resultTemp);
+
+    (yyval.exprVal) = newexpr(arithexpr_e);
+    (yyval.exprVal)->sym = resultTemp->sym;
+  }
+#line 1438 "parser.tab.cpp"
     break;
 
   case 18: /* expr: expr MULTI expr  */
-#line 119 "parser.y"
-                         {
-      (yyval.exprVal) = newexpr(arithexpr_e);
-      expr* tmp = newtemp();
-      (yyval.exprVal)->sym = tmp->sym;
-      emit(mul, (yyvsp[-2].exprVal), (yyvsp[0].exprVal), (yyval.exprVal));
-    }
-#line 1435 "parser.tab.cpp"
+#line 133 "parser.y"
+                    {
+    expr* tempLeft = newtemp();
+    emit(assign, (yyvsp[-2].exprVal), nullptr, tempLeft);
+
+    expr* tempRight = newtemp();
+    emit(assign, (yyvsp[0].exprVal), nullptr, tempRight);
+
+    expr* resultTemp = newtemp();
+    emit(mul, tempLeft, tempRight, resultTemp);
+
+    (yyval.exprVal) = newexpr(arithexpr_e);
+    (yyval.exprVal)->sym = resultTemp->sym;
+  }
+#line 1456 "parser.tab.cpp"
     break;
 
   case 19: /* expr: expr DIV expr  */
-#line 125 "parser.y"
-                         {
-      (yyval.exprVal) = newexpr(arithexpr_e);
-      expr* tmp = newtemp();
-      (yyval.exprVal)->sym = tmp->sym;
-      emit(divi, (yyvsp[-2].exprVal), (yyvsp[0].exprVal), (yyval.exprVal));
-    }
-#line 1446 "parser.tab.cpp"
+#line 146 "parser.y"
+                  {
+    expr* tempLeft = newtemp();
+    emit(assign, (yyvsp[-2].exprVal), nullptr, tempLeft);
+
+    expr* tempRight = newtemp();
+    emit(assign, (yyvsp[0].exprVal), nullptr, tempRight);
+
+    expr* resultTemp = newtemp();
+    emit(divi, tempLeft, tempRight, resultTemp);
+
+    (yyval.exprVal) = newexpr(arithexpr_e);
+    (yyval.exprVal)->sym = resultTemp->sym;
+  }
+#line 1474 "parser.tab.cpp"
     break;
 
   case 20: /* expr: expr MOD expr  */
-#line 131 "parser.y"
-                         {
-      (yyval.exprVal) = newexpr(arithexpr_e);
-      expr* tmp = newtemp();
-      (yyval.exprVal)->sym = tmp->sym;
-      emit(mod, (yyvsp[-2].exprVal), (yyvsp[0].exprVal), (yyval.exprVal));
-    }
-#line 1457 "parser.tab.cpp"
+#line 159 "parser.y"
+                  {
+    expr* tempLeft = newtemp();
+    emit(assign, (yyvsp[-2].exprVal), nullptr, tempLeft);
+
+    expr* tempRight = newtemp();
+    emit(assign, (yyvsp[0].exprVal), nullptr, tempRight);
+
+    expr* resultTemp = newtemp();
+    emit(mod, tempLeft, tempRight, resultTemp);
+
+    (yyval.exprVal) = newexpr(arithexpr_e);
+    (yyval.exprVal)->sym = resultTemp->sym;
+  }
+#line 1492 "parser.tab.cpp"
     break;
 
   case 21: /* expr: expr GT expr  */
-#line 137 "parser.y"
+#line 172 "parser.y"
                          {
       (yyval.exprVal) = newexpr(boolexpr_e);
       expr* tmp = newtemp();
       (yyval.exprVal)->sym = tmp->sym;
       emit(if_greater, (yyvsp[-2].exprVal), (yyvsp[0].exprVal), (yyval.exprVal));
     }
-#line 1468 "parser.tab.cpp"
+#line 1503 "parser.tab.cpp"
     break;
 
   case 22: /* expr: expr GTE expr  */
-#line 143 "parser.y"
+#line 178 "parser.y"
                          {
       (yyval.exprVal) = newexpr(boolexpr_e);
       expr* tmp = newtemp();
       (yyval.exprVal)->sym = tmp->sym;
       emit(if_greatereq, (yyvsp[-2].exprVal), (yyvsp[0].exprVal), (yyval.exprVal));
     }
-#line 1479 "parser.tab.cpp"
+#line 1514 "parser.tab.cpp"
     break;
 
   case 23: /* expr: expr LT expr  */
-#line 149 "parser.y"
+#line 184 "parser.y"
                          {
       (yyval.exprVal) = newexpr(boolexpr_e);
       expr* tmp = newtemp();
       (yyval.exprVal)->sym = tmp->sym;
       emit(if_less, (yyvsp[-2].exprVal), (yyvsp[0].exprVal), (yyval.exprVal));
     }
-#line 1490 "parser.tab.cpp"
+#line 1525 "parser.tab.cpp"
     break;
 
   case 24: /* expr: expr LTE expr  */
-#line 155 "parser.y"
+#line 190 "parser.y"
                          {
       (yyval.exprVal) = newexpr(boolexpr_e);
       expr* tmp = newtemp();
       (yyval.exprVal)->sym = tmp->sym;
       emit(if_lesseq, (yyvsp[-2].exprVal), (yyvsp[0].exprVal), (yyval.exprVal));
     }
-#line 1501 "parser.tab.cpp"
+#line 1536 "parser.tab.cpp"
     break;
 
   case 25: /* expr: expr EQUAL expr  */
-#line 161 "parser.y"
+#line 196 "parser.y"
                          {
       (yyval.exprVal) = newexpr(boolexpr_e);
       expr* tmp = newtemp();
       (yyval.exprVal)->sym = tmp->sym;
       emit(if_eq, (yyvsp[-2].exprVal), (yyvsp[0].exprVal), (yyval.exprVal));
     }
-#line 1512 "parser.tab.cpp"
+#line 1547 "parser.tab.cpp"
     break;
 
   case 26: /* expr: expr NEQUAL expr  */
-#line 167 "parser.y"
+#line 202 "parser.y"
                          {
       (yyval.exprVal) = newexpr(boolexpr_e);
       expr* tmp = newtemp();
       (yyval.exprVal)->sym = tmp->sym;
       emit(if_noteq, (yyvsp[-2].exprVal), (yyvsp[0].exprVal), (yyval.exprVal));
     }
-#line 1523 "parser.tab.cpp"
+#line 1558 "parser.tab.cpp"
     break;
 
   case 27: /* expr: expr AND expr  */
-#line 173 "parser.y"
+#line 208 "parser.y"
                          {
       (yyval.exprVal) = newexpr(boolexpr_e);
       expr* tmp = newtemp();
       (yyval.exprVal)->sym = tmp->sym;
       emit(and_, (yyvsp[-2].exprVal), (yyvsp[0].exprVal), (yyval.exprVal));
     }
-#line 1534 "parser.tab.cpp"
+#line 1569 "parser.tab.cpp"
     break;
 
   case 28: /* expr: expr OR expr  */
-#line 179 "parser.y"
+#line 214 "parser.y"
                          {
       (yyval.exprVal) = newexpr(boolexpr_e);
       expr* tmp = newtemp();
       (yyval.exprVal)->sym = tmp->sym;
       emit(or_, (yyvsp[-2].exprVal), (yyvsp[0].exprVal), (yyval.exprVal));
     }
-#line 1545 "parser.tab.cpp"
+#line 1580 "parser.tab.cpp"
     break;
 
   case 29: /* expr: MINUS expr  */
-#line 186 "parser.y"
+#line 221 "parser.y"
                             {
       (yyval.exprVal) = newexpr(arithexpr_e);
       expr* tmp = newtemp();
       (yyval.exprVal)->sym = tmp->sym;
       emit(uminus, (yyvsp[0].exprVal), nullptr, (yyval.exprVal));
     }
-#line 1556 "parser.tab.cpp"
+#line 1591 "parser.tab.cpp"
     break;
 
   case 30: /* expr: NOT expr  */
-#line 192 "parser.y"
+#line 227 "parser.y"
                          {
       (yyval.exprVal) = newexpr(boolexpr_e);
       expr* tmp = newtemp();
       (yyval.exprVal)->sym = tmp->sym;
       emit(not_, (yyvsp[0].exprVal), nullptr, (yyval.exprVal));
     }
-#line 1567 "parser.tab.cpp"
+#line 1602 "parser.tab.cpp"
     break;
 
   case 31: /* expr: INC lvalue  */
-#line 199 "parser.y"
+#line 234 "parser.y"
                          {
       if (!checkAssignable(symbolTable, (yyvsp[0].exprVal)->sym, yylineno)) YYERROR;
       expr* one = newexpr_constnum(1);
@@ -1576,11 +1611,11 @@ yyreduce:
       emit(assign, tmp, nullptr, (yyvsp[0].exprVal));
       (yyval.exprVal) = (yyvsp[0].exprVal);
     }
-#line 1580 "parser.tab.cpp"
+#line 1615 "parser.tab.cpp"
     break;
 
   case 32: /* expr: lvalue INC  */
-#line 207 "parser.y"
+#line 242 "parser.y"
                          {
       if (!checkAssignable(symbolTable, (yyvsp[-1].exprVal)->sym, yylineno)) YYERROR;
       expr* one = newexpr_constnum(1);
@@ -1589,11 +1624,11 @@ yyreduce:
       emit(assign, tmp, nullptr, (yyvsp[-1].exprVal));
       (yyval.exprVal) = (yyvsp[-1].exprVal);
     }
-#line 1593 "parser.tab.cpp"
+#line 1628 "parser.tab.cpp"
     break;
 
   case 33: /* expr: DEC lvalue  */
-#line 215 "parser.y"
+#line 250 "parser.y"
                          {
       if (!checkAssignable(symbolTable, (yyvsp[0].exprVal)->sym, yylineno)) YYERROR;
       expr* one = newexpr_constnum(1);
@@ -1602,11 +1637,11 @@ yyreduce:
       emit(assign, tmp, nullptr, (yyvsp[0].exprVal));
       (yyval.exprVal) = (yyvsp[0].exprVal);
     }
-#line 1606 "parser.tab.cpp"
+#line 1641 "parser.tab.cpp"
     break;
 
   case 34: /* expr: lvalue DEC  */
-#line 223 "parser.y"
+#line 258 "parser.y"
                          {
       if (!checkAssignable(symbolTable, (yyvsp[-1].exprVal)->sym, yylineno)) YYERROR;
       expr* one = newexpr_constnum(1);
@@ -1615,26 +1650,26 @@ yyreduce:
       emit(assign, tmp, nullptr, (yyvsp[-1].exprVal));
       (yyval.exprVal) = (yyvsp[-1].exprVal);
     }
-#line 1619 "parser.tab.cpp"
+#line 1654 "parser.tab.cpp"
     break;
 
   case 35: /* expr: factor  */
-#line 232 "parser.y"
+#line 267 "parser.y"
                          { (yyval.exprVal) = (yyvsp[0].exprVal); }
-#line 1625 "parser.tab.cpp"
+#line 1660 "parser.tab.cpp"
     break;
 
   case 36: /* factor: LP expr RP  */
-#line 236 "parser.y"
+#line 271 "parser.y"
             {
                 /* just unwrap the expr inside the () */
                 (yyval.exprVal) = (yyvsp[-1].exprVal);
                 }
-#line 1634 "parser.tab.cpp"
+#line 1669 "parser.tab.cpp"
     break;
 
   case 37: /* factor: primary  */
-#line 243 "parser.y"
+#line 278 "parser.y"
                 {
                 if ((yyvsp[0].exprVal)->type == tableitem_e) {
                     (yyval.exprVal) = emit_iftableitem((yyvsp[0].exprVal));
@@ -1642,11 +1677,11 @@ yyreduce:
                     (yyval.exprVal) = (yyvsp[0].exprVal);
                 }
                 }
-#line 1646 "parser.tab.cpp"
+#line 1681 "parser.tab.cpp"
     break;
 
   case 38: /* assignexpr: lvalue ASSIGN expr  */
-#line 254 "parser.y"
+#line 289 "parser.y"
                        {
       if (!checkAssignable(symbolTable, (yyvsp[-2].exprVal)->sym, yylineno)) YYERROR;
 
@@ -1657,168 +1692,168 @@ yyreduce:
       }
       (yyval.exprVal) = (yyvsp[-2].exprVal);
     }
-#line 1661 "parser.tab.cpp"
+#line 1696 "parser.tab.cpp"
     break;
 
   case 39: /* primary: lvalue  */
-#line 267 "parser.y"
+#line 302 "parser.y"
                           { (yyval.exprVal) = (yyvsp[0].exprVal); }
-#line 1667 "parser.tab.cpp"
+#line 1702 "parser.tab.cpp"
     break;
 
   case 40: /* primary: normal_call  */
-#line 268 "parser.y"
+#line 303 "parser.y"
                           { (yyval.exprVal) = (yyvsp[0].exprVal); }
-#line 1673 "parser.tab.cpp"
+#line 1708 "parser.tab.cpp"
     break;
 
   case 41: /* primary: method_call  */
-#line 269 "parser.y"
+#line 304 "parser.y"
                           { (yyval.exprVal) = (yyvsp[0].exprVal); }
-#line 1679 "parser.tab.cpp"
+#line 1714 "parser.tab.cpp"
     break;
 
   case 42: /* primary: %empty  */
-#line 270 "parser.y"
+#line 305 "parser.y"
                           { /* table literals TBD */ }
-#line 1685 "parser.tab.cpp"
+#line 1720 "parser.tab.cpp"
     break;
 
   case 43: /* primary: LP funcdef RP  */
-#line 271 "parser.y"
+#line 306 "parser.y"
                           { (yyval.exprVal) = (yyvsp[-1].exprVal); }
-#line 1691 "parser.tab.cpp"
+#line 1726 "parser.tab.cpp"
     break;
 
   case 44: /* primary: INTEGER  */
-#line 272 "parser.y"
+#line 307 "parser.y"
                           {
       (yyval.exprVal) = newexpr(constnum_e);  (yyval.exprVal)->numConst  = (yyvsp[0].intval);
     }
-#line 1699 "parser.tab.cpp"
+#line 1734 "parser.tab.cpp"
     break;
 
   case 45: /* primary: FLOAT  */
-#line 275 "parser.y"
+#line 310 "parser.y"
                           {
       (yyval.exprVal) = newexpr(constnum_e);  (yyval.exprVal)->numConst  = (yyvsp[0].floatval);
     }
-#line 1707 "parser.tab.cpp"
+#line 1742 "parser.tab.cpp"
     break;
 
   case 46: /* primary: STRING  */
-#line 278 "parser.y"
+#line 313 "parser.y"
                           {
       (yyval.exprVal) = newexpr(conststring_e); (yyval.exprVal)->strConst = *(yyvsp[0].str);
     }
-#line 1715 "parser.tab.cpp"
+#line 1750 "parser.tab.cpp"
     break;
 
   case 47: /* primary: TRUE  */
-#line 281 "parser.y"
+#line 316 "parser.y"
                           {
       (yyval.exprVal) = newexpr(constbool_e);  (yyval.exprVal)->boolConst = true;
     }
-#line 1723 "parser.tab.cpp"
+#line 1758 "parser.tab.cpp"
     break;
 
   case 48: /* primary: FALSE  */
-#line 284 "parser.y"
+#line 319 "parser.y"
                           {
       (yyval.exprVal) = newexpr(constbool_e);  (yyval.exprVal)->boolConst = false;
     }
-#line 1731 "parser.tab.cpp"
+#line 1766 "parser.tab.cpp"
     break;
 
   case 49: /* primary: NIL  */
-#line 287 "parser.y"
+#line 322 "parser.y"
                           {
       (yyval.exprVal) = newexpr(nil_e);
     }
-#line 1739 "parser.tab.cpp"
+#line 1774 "parser.tab.cpp"
     break;
 
   case 50: /* lvalue: IDENTIFIER  */
-#line 294 "parser.y"
+#line 329 "parser.y"
                {
       Symbol* sym = handlePlainIdentifier(symbolTable, *(yyvsp[0].str), yylineno);
       if (!sym) YYERROR;
       (yyval.exprVal) = newexpr(var_e);
       (yyval.exprVal)->sym = sym;
     }
-#line 1750 "parser.tab.cpp"
+#line 1785 "parser.tab.cpp"
     break;
 
   case 51: /* lvalue: LOCAL IDENTIFIER  */
-#line 300 "parser.y"
+#line 335 "parser.y"
                      {
       Symbol* sym = handleLocalIdentifier(symbolTable, *(yyvsp[0].str), yylineno);
       if (!sym) YYERROR;
       (yyval.exprVal) = newexpr(var_e);
       (yyval.exprVal)->sym = sym;
     }
-#line 1761 "parser.tab.cpp"
+#line 1796 "parser.tab.cpp"
     break;
 
   case 52: /* lvalue: NS IDENTIFIER  */
-#line 306 "parser.y"
+#line 341 "parser.y"
                   {
       Symbol* sym = handleGlobalIdentifier(symbolTable, *(yyvsp[0].str), yylineno);
       if (!sym) YYERROR;
       (yyval.exprVal) = newexpr(var_e);
       (yyval.exprVal)->sym = sym;
     }
-#line 1772 "parser.tab.cpp"
+#line 1807 "parser.tab.cpp"
     break;
 
   case 53: /* lvalue: member  */
-#line 312 "parser.y"
+#line 347 "parser.y"
                        { (yyval.exprVal) = (yyvsp[0].exprVal); }
-#line 1778 "parser.tab.cpp"
+#line 1813 "parser.tab.cpp"
     break;
 
   case 54: /* member: lvalue DOT IDENTIFIER  */
-#line 318 "parser.y"
+#line 353 "parser.y"
                           {
       (yyval.exprVal) = newexpr(tableitem_e);
       (yyval.exprVal)->sym   = (yyvsp[-2].exprVal)->sym;
       (yyval.exprVal)->index = newexpr_conststring(*(yyvsp[0].str));
     }
-#line 1788 "parser.tab.cpp"
+#line 1823 "parser.tab.cpp"
     break;
 
   case 55: /* member: member DOT IDENTIFIER  */
-#line 323 "parser.y"
+#line 358 "parser.y"
                           {
       (yyval.exprVal) = newexpr(tableitem_e);
       (yyval.exprVal)->sym   = (yyvsp[-2].exprVal)->sym;
       (yyval.exprVal)->index = newexpr_conststring(*(yyvsp[0].str));
     }
-#line 1798 "parser.tab.cpp"
+#line 1833 "parser.tab.cpp"
     break;
 
   case 56: /* member: lvalue LB expr RB  */
-#line 328 "parser.y"
+#line 363 "parser.y"
                       {
       (yyval.exprVal) = newexpr(tableitem_e);
       (yyval.exprVal)->sym   = (yyvsp[-3].exprVal)->sym;
       (yyval.exprVal)->index = (yyvsp[-1].exprVal);
     }
-#line 1808 "parser.tab.cpp"
+#line 1843 "parser.tab.cpp"
     break;
 
   case 57: /* member: member LB expr RB  */
-#line 333 "parser.y"
+#line 368 "parser.y"
                       {
       (yyval.exprVal) = newexpr(tableitem_e);
       (yyval.exprVal)->sym   = (yyvsp[-3].exprVal)->sym;
       (yyval.exprVal)->index = (yyvsp[-1].exprVal);
     }
-#line 1818 "parser.tab.cpp"
+#line 1853 "parser.tab.cpp"
     break;
 
   case 58: /* normal_call: primary LP elist RP  */
-#line 345 "parser.y"
+#line 380 "parser.y"
     {
       /* primary→function address */
       if (!checkCallable(symbolTable, (yyvsp[-3].exprVal)->sym, yylineno)) YYERROR;
@@ -1827,11 +1862,11 @@ yyreduce:
       emit(getretval, nullptr, nullptr, result);
       (yyval.exprVal) = result;
     }
-#line 1831 "parser.tab.cpp"
+#line 1866 "parser.tab.cpp"
     break;
 
   case 59: /* method_call: primary DD IDENTIFIER LP elist RP  */
-#line 360 "parser.y"
+#line 395 "parser.y"
     {
       /* build tableitem_e for obj.method */
       expr* meth = newexpr(tableitem_e);
@@ -1851,61 +1886,61 @@ yyreduce:
       emit(getretval, nullptr, nullptr, result);
       (yyval.exprVal) = result;
     }
-#line 1855 "parser.tab.cpp"
+#line 1890 "parser.tab.cpp"
     break;
 
   case 60: /* elist: %empty  */
-#line 382 "parser.y"
+#line 417 "parser.y"
     {
       /* no args → nothing to emit */
     }
-#line 1863 "parser.tab.cpp"
+#line 1898 "parser.tab.cpp"
     break;
 
   case 61: /* elist: expr_list  */
-#line 386 "parser.y"
+#line 421 "parser.y"
     { /* expr_list has already emitted all `param` quads */ }
-#line 1869 "parser.tab.cpp"
+#line 1904 "parser.tab.cpp"
     break;
 
   case 62: /* expr_list: expr  */
-#line 391 "parser.y"
+#line 426 "parser.y"
     {
       /* push one arg */
       emit(param, (yyvsp[0].exprVal), nullptr, nullptr);
     }
-#line 1878 "parser.tab.cpp"
+#line 1913 "parser.tab.cpp"
     break;
 
   case 63: /* expr_list: expr_list COMMA expr  */
-#line 396 "parser.y"
+#line 431 "parser.y"
     {
       /* push next arg */
       emit(param, (yyvsp[0].exprVal), nullptr, nullptr);
     }
-#line 1887 "parser.tab.cpp"
+#line 1922 "parser.tab.cpp"
     break;
 
   case 64: /* $@1: %empty  */
-#line 423 "parser.y"
+#line 458 "parser.y"
               {
                   // Enter a new non-function scope
                   symbolTable.enterScope(false);
               }
-#line 1896 "parser.tab.cpp"
+#line 1931 "parser.tab.cpp"
     break;
 
   case 65: /* block: LAB $@1 stmt_list RAB  */
-#line 428 "parser.y"
+#line 463 "parser.y"
               {
                   // Exit the scope when leaving the block
                   symbolTable.exitScope();
               }
-#line 1905 "parser.tab.cpp"
+#line 1940 "parser.tab.cpp"
     break;
 
   case 66: /* $@2: %empty  */
-#line 435 "parser.y"
+#line 470 "parser.y"
                 {
                 /* create and enter the new function symbol */
                 Symbol* sym = handleFunctionDefinition(symbolTable, *(yyvsp[0].str), yylineno);
@@ -1914,11 +1949,11 @@ yyreduce:
                 /* stash the Symbol* in the <sym> field of this production */
                 (yyvsp[-1].sym) = sym;
                 }
-#line 1918 "parser.tab.cpp"
+#line 1953 "parser.tab.cpp"
     break;
 
   case 67: /* funcdef: FUNCTION IDENTIFIER $@2 LP idlist RP function_body  */
-#line 444 "parser.y"
+#line 479 "parser.y"
                 {
                 /* exit function scope */
                 contextTracker.exitFunction();
@@ -1929,11 +1964,11 @@ yyreduce:
                 fe->sym = (yyvsp[-6].sym);
                 (yyval.exprVal) = fe;
                 }
-#line 1933 "parser.tab.cpp"
+#line 1968 "parser.tab.cpp"
     break;
 
   case 68: /* $@3: %empty  */
-#line 457 "parser.y"
+#line 492 "parser.y"
                 {
                 /* generate a unique name */
                 static int anonCount = 0;
@@ -1944,11 +1979,11 @@ yyreduce:
                 contextTracker.enterFunction();
                 (yyvsp[0].sym) = sym;
                 }
-#line 1948 "parser.tab.cpp"
+#line 1983 "parser.tab.cpp"
     break;
 
   case 69: /* funcdef: FUNCTION $@3 LP idlist RP function_body  */
-#line 468 "parser.y"
+#line 503 "parser.y"
                 {
                 symbolTable.exitScope(true);
                 contextTracker.exitFunction();
@@ -1957,18 +1992,18 @@ yyreduce:
                 fe->sym = (yyvsp[-5].sym);
                 (yyval.exprVal) = fe;
                 }
-#line 1961 "parser.tab.cpp"
+#line 1996 "parser.tab.cpp"
     break;
 
   case 71: /* idlist: %empty  */
-#line 504 "parser.y"
+#line 539 "parser.y"
               {
               }
-#line 1968 "parser.tab.cpp"
+#line 2003 "parser.tab.cpp"
     break;
 
   case 72: /* idlist: IDENTIFIER  */
-#line 507 "parser.y"
+#line 542 "parser.y"
               {
                   // First formal parameter - use the handler function
                   Symbol* sym = handleFormalParameter(symbolTable, *(yyvsp[0].str), yylineno);
@@ -1977,11 +2012,11 @@ yyreduce:
                       YYERROR;
                   }
               }
-#line 1981 "parser.tab.cpp"
+#line 2016 "parser.tab.cpp"
     break;
 
   case 73: /* idlist: IDENTIFIER COMMA idlist  */
-#line 516 "parser.y"
+#line 551 "parser.y"
               {
                   // Formal parameter followed by more parameters - use the handler function
                   Symbol* sym = handleFormalParameter(symbolTable, *(yyvsp[-2].str), yylineno);
@@ -1990,73 +2025,73 @@ yyreduce:
                       YYERROR;
                   }
               }
-#line 1994 "parser.tab.cpp"
+#line 2029 "parser.tab.cpp"
     break;
 
   case 76: /* $@4: %empty  */
-#line 530 "parser.y"
+#line 565 "parser.y"
               {
                   // Enter loop context before processing loop body
                   contextTracker.enterLoop();
               }
-#line 2003 "parser.tab.cpp"
+#line 2038 "parser.tab.cpp"
     break;
 
   case 77: /* whilestmt: WHILE LP expr RP $@4 stmt  */
-#line 535 "parser.y"
+#line 570 "parser.y"
               {
                   // Exit loop context after processing loop body
                   contextTracker.exitLoop();
               }
-#line 2012 "parser.tab.cpp"
+#line 2047 "parser.tab.cpp"
     break;
 
   case 78: /* $@5: %empty  */
-#line 542 "parser.y"
+#line 577 "parser.y"
               {
                   // Enter loop context before processing loop body
                   contextTracker.enterLoop();
-              }
-#line 2021 "parser.tab.cpp"
-    break;
-
-  case 79: /* forstmt: FOR LP elist SEMI expr SEMI elist RP $@5 stmt  */
-#line 547 "parser.y"
-              {
-                  // Exit loop context after processing loop body
-                  contextTracker.exitLoop();
-              }
-#line 2030 "parser.tab.cpp"
-    break;
-
-  case 80: /* returnstmt: RETURN expr SEMI  */
-#line 554 "parser.y"
-              {
-                  // Check if return is used inside a function
-                  if (!contextTracker.isInFunction()) {
-                      std::cerr << "Error at line " << yylineno 
-                                << ": 'return' statement must be inside a function" << std::endl;
-                      YYERROR;
-                  }
-              }
-#line 2043 "parser.tab.cpp"
-    break;
-
-  case 81: /* returnstmt: RETURN SEMI  */
-#line 563 "parser.y"
-              {
-                  // Check if return is used inside a function
-                  if (!contextTracker.isInFunction()) {
-                      std::cerr << "Error at line " << yylineno 
-                                << ": 'return' statement must be inside a function" << std::endl;
-                      YYERROR;
-                  }
               }
 #line 2056 "parser.tab.cpp"
     break;
 
+  case 79: /* forstmt: FOR LP elist SEMI expr SEMI elist RP $@5 stmt  */
+#line 582 "parser.y"
+              {
+                  // Exit loop context after processing loop body
+                  contextTracker.exitLoop();
+              }
+#line 2065 "parser.tab.cpp"
+    break;
 
-#line 2060 "parser.tab.cpp"
+  case 80: /* returnstmt: RETURN expr SEMI  */
+#line 589 "parser.y"
+              {
+                  // Check if return is used inside a function
+                  if (!contextTracker.isInFunction()) {
+                      std::cerr << "Error at line " << yylineno 
+                                << ": 'return' statement must be inside a function" << std::endl;
+                      YYERROR;
+                  }
+              }
+#line 2078 "parser.tab.cpp"
+    break;
+
+  case 81: /* returnstmt: RETURN SEMI  */
+#line 598 "parser.y"
+              {
+                  // Check if return is used inside a function
+                  if (!contextTracker.isInFunction()) {
+                      std::cerr << "Error at line " << yylineno 
+                                << ": 'return' statement must be inside a function" << std::endl;
+                      YYERROR;
+                  }
+              }
+#line 2091 "parser.tab.cpp"
+    break;
+
+
+#line 2095 "parser.tab.cpp"
 
       default: break;
     }
@@ -2249,7 +2284,7 @@ yyreturnlab:
   return yyresult;
 }
 
-#line 574 "parser.y"
+#line 609 "parser.y"
 
 
 void yyerror(const char* msg) {
