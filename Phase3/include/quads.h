@@ -5,6 +5,8 @@
 #include <vector>
 #include "symTable.h"
 
+
+typedef std::vector<unsigned> quad_list;
 extern const char* iopcodeToString[];
 
 enum iopcode {
@@ -47,6 +49,17 @@ expr* newexpr_constnum(double n);
 expr* newexpr_constbool(bool b);
 expr* newexpr_conststring(const std::string& s);
 expr* newtemp();
+// Create a new list containing only the given quad index
+quad_list newlist(unsigned quad);
+
+// Merge two lists into a new list
+quad_list merge(const quad_list& list1, const quad_list& list2);
+
+// Set the result field (label) of all quads in the list to the given label
+void backpatch(const quad_list& list, unsigned label);
+
+// Print a list (for debugging)
+void printList(const quad_list& list);
 
 void emit(iopcode op, expr* arg1, expr* arg2, expr* result);
 expr* emit_iftableitem(expr* e);

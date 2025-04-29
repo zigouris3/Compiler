@@ -29,6 +29,7 @@ SymbolTable symbolTable(contextTracker);
     float floatval;
     struct Symbol* sym;
     struct expr* exprVal;
+    unsigned int quad;  
 }
 
 
@@ -40,7 +41,10 @@ SymbolTable symbolTable(contextTracker);
 %token ASSIGN PLUS MINUS MULTI DIV MOD EQUAL NEQUAL INC DEC GT LT GTE LTE
 %token LAB RAB LB RB LP RP SEMI COMMA COLON NS DOT DD
 
+
 %type <exprVal> expr factor primary normal_call method_call lvalue assignexpr funcdef member
+%type <exprVal> stmt stmt_list block ifstmt whilestmt forstmt returnstmt objectdef
+%type <quad> M
 
 
 
@@ -72,23 +76,40 @@ program       : stmt_list
 
 stmt_list     : stmt stmt_list
               {
+                $$ = newexpr(nil_e);
+                $$->nextlist = merge($1->nextlist, $2->nextlist);
               }
               | /* empty */
               {
+                 $$ = newexpr(nil_e);  // Empty statement list has empty nextlist
               }
               ;
 
-stmt          : expr SEMI
-              | ifstmt
-              | whilestmt
-              | forstmt
-              | returnstmt
+stmt          : expr SEMI {
+                  $$ = newexpr(nil_e);
+                  // No nextlist needs to be added here
+                }
+                | ifstmt {
+                  $$ = $1;  // Pass through the nextlist from ifstmt
+                }
+                | whilestmt {
+                  $$ = $1;  // Pass through the nextlist from whilestmt
+                }
+                | forstmt {
+                  $$ = $1;  // Pass through the nextlist from forstmt
+                }
+                | returnstmt {
+                  $$ = newexpr(nil_e);  // No nextlist needed for return
+                }
               | BREAK SEMI
               {
                   if (!contextTracker.isInLoop()) {
                       std::cerr << "Error at line " << yylineno << ": 'break' statement must be inside a loop" << std::endl;
                       YYERROR;
                   }
+                   $$ = newexpr(nil_e);
+                  $$->breaklist = newlist(nextquad());
+                  emit(jump, nullptr, nullptr, nullptr);
               }
               | CONTINUE SEMI
               {
@@ -96,10 +117,19 @@ stmt          : expr SEMI
                       std::cerr << "Error at line " << yylineno << ": 'continue' statement must be inside a loop" << std::endl;
                       YYERROR;
                   }
+                  $$ = newexpr(nil_e);
+                  $$->continuelist = newlist(nextquad());
+                  emit(jump, nullptr, nullptr, nullptr);
               }
-              | block
-              | funcdef
-              | SEMI
+               | block {
+                $$ = $1;  // Pass through the nextlist from block
+              }
+              | funcdef {
+                $$ = newexpr(nil_e);  // Function definitions don't need a nextlist
+              }
+              | SEMI {
+                $$ = newexpr(nil_e);  // Empty statements don't need a nextlist
+              }
               ;
 expr
   : assignexpr           { $$ = $1; }
@@ -170,66 +200,120 @@ expr
     $$->sym = resultTemp->sym;
   }
   | expr GT expr         {
-      $$ = newexpr(boolexpr_e);
-      expr* tmp = newtemp();
-      $$->sym = tmp->sym;
-      emit(if_greater, $1, $3, $$);
+       $$ = newexpr(boolexpr_e);
+    
+        // Set up for backpatching
+        $$->truelist = newlist(nextquad());
+        $$->falselist = newlist(nextquad() + 1);
+        
+        // Emit the conditional jump (will be backpatched later)
+        emit(if_greater, $1, $3, nullptr);
+        
+        // Emit the unconditional jump for the false case (will be backpatched later)
+        emit(jump, nullptr, nullptr, nullptr);
     }
   | expr GTE expr        {
-      $$ = newexpr(boolexpr_e);
-      expr* tmp = newtemp();
-      $$->sym = tmp->sym;
-      emit(if_greatereq, $1, $3, $$);
+        $$ = newexpr(boolexpr_e);
+    
+        // Set up for backpatching
+        $$->truelist = newlist(nextquad());
+        $$->falselist = newlist(nextquad() + 1);
+        
+        // Emit the conditional jump (will be backpatched later)
+        emit(if_greatereq, $1, $3, nullptr);
+        
+        // Emit the unconditional jump for the false case (will be backpatched later)
+        emit(jump, nullptr, nullptr, nullptr);
     }
   | expr LT expr         {
-      $$ = newexpr(boolexpr_e);
-      expr* tmp = newtemp();
-      $$->sym = tmp->sym;
-      emit(if_less, $1, $3, $$);
+        $$ = newexpr(boolexpr_e);
+    
+        // Set up for backpatching
+        $$->truelist = newlist(nextquad());
+        $$->falselist = newlist(nextquad() + 1);
+        
+        // Emit the conditional jump (will be backpatched later)
+        emit(if_less, $1, $3, nullptr);
+        
+        // Emit the unconditional jump for the false case (will be backpatched later)
+        emit(jump, nullptr, nullptr, nullptr);
     }
   | expr LTE expr        {
-      $$ = newexpr(boolexpr_e);
-      expr* tmp = newtemp();
-      $$->sym = tmp->sym;
-      emit(if_lesseq, $1, $3, $$);
+        $$ = newexpr(boolexpr_e);
+    
+        // Set up for backpatching
+        $$->truelist = newlist(nextquad());
+        $$->falselist = newlist(nextquad() + 1);
+        
+        // Emit the conditional jump (will be backpatched later)
+        emit(if_lesseq, $1, $3, nullptr);
+        
+        // Emit the unconditional jump for the false case (will be backpatched later)
+        emit(jump, nullptr, nullptr, nullptr);
     }
   | expr EQUAL expr      {
       $$ = newexpr(boolexpr_e);
-      expr* tmp = newtemp();
-      $$->sym = tmp->sym;
-      emit(if_eq, $1, $3, $$);
+    
+        // Set up for backpatching
+        $$->truelist = newlist(nextquad());
+        $$->falselist = newlist(nextquad() + 1);
+        
+        // Emit the conditional jump (will be backpatched later)
+        emit(if_eq, $1, $3, nullptr);
+        
+        // Emit the unconditional jump for the false case (will be backpatched later)
+        emit(jump, nullptr, nullptr, nullptr);
     }
   | expr NEQUAL expr     {
-      $$ = newexpr(boolexpr_e);
-      expr* tmp = newtemp();
-      $$->sym = tmp->sym;
-      emit(if_noteq, $1, $3, $$);
+       $$ = newexpr(boolexpr_e);
+    
+        // Set up for backpatching
+        $$->truelist = newlist(nextquad());
+        $$->falselist = newlist(nextquad() + 1);
+        
+        // Emit the conditional jump (will be backpatched later)
+        emit(if_noteq, $1, $3, nullptr);
+        
+        // Emit the unconditional jump for the false case (will be backpatched later)
+        emit(jump, nullptr, nullptr, nullptr);
     }
-  | expr AND expr        {
-      $$ = newexpr(boolexpr_e);
-      expr* tmp = newtemp();
-      $$->sym = tmp->sym;
-      emit(and_, $1, $3, $$);
-    }
-  | expr OR expr         {
-      $$ = newexpr(boolexpr_e);
-      expr* tmp = newtemp();
-      $$->sym = tmp->sym;
-      emit(or_, $1, $3, $$);
-    }
-
+  | expr AND M expr {
+    $$ = newexpr(boolexpr_e);
+    
+    // Backpatch the true cases from first expr to evaluate second expr
+    backpatch($1->truelist, $3);
+    
+    // Result is true only if both expressions are true
+    $$->truelist = $4->truelist;
+    
+    // Result is false if either expression is false
+    $$->falselist = merge($1->falselist, $4->falselist);
+}
+  | expr OR M expr {
+    $$ = newexpr(boolexpr_e);
+    
+    // Backpatch the false cases from first expr to evaluate second expr
+    backpatch($1->falselist, $3);
+    
+    // Result is true if either expression is true
+    $$->truelist = merge($1->truelist, $4->truelist);
+    
+    // Result is false only if both expressions are false
+    $$->falselist = $4->falselist;
+}
   | MINUS expr %prec UMINUS {
       $$ = newexpr(arithexpr_e);
       expr* tmp = newtemp();
       $$->sym = tmp->sym;
       emit(uminus, $2, nullptr, $$);
     }
-  | NOT expr             {
-      $$ = newexpr(boolexpr_e);
-      expr* tmp = newtemp();
-      $$->sym = tmp->sym;
-      emit(not_, $2, nullptr, $$);
-    }
+  | NOT expr {
+    $$ = newexpr(boolexpr_e);
+    
+    // Swap truelist and falselist
+    $$->truelist = $2->falselist;
+    $$->falselist = $2->truelist;
+}
 
   | INC lvalue           {
       if (!checkAssignable(symbolTable, $2->sym, yylineno)) YYERROR;
@@ -433,13 +517,29 @@ expr_list
       emit(param, $3, nullptr, nullptr);
     }
   ;
-objectdef     : LB elist RB
-              {
-              }
-              | LB indexed RB
-              {
-              }
-              ;
+objectdef: LB RB {
+    // Empty table
+    expr* t = newexpr(newtable_e);
+    t->sym = newtemp()->sym;
+    emit(tablecreate, nullptr, nullptr, t);
+    $$ = t;
+}
+| LB elist RB {
+    // Table with elements in numeric indices
+    expr* t = newexpr(newtable_e);
+    t->sym = newtemp()->sym;
+    emit(tablecreate, nullptr, nullptr, t);
+    // Elements already processed by elist
+    $$ = t;
+}
+| LB indexed RB {
+    // Table with indexed elements
+    expr* t = newexpr(newtable_e);
+    t->sym = newtemp()->sym;
+    emit(tablecreate, nullptr, nullptr, t);
+    // Elements already processed by indexed
+    $$ = t;
+}
 
 indexed       : indexedelem
               {
@@ -463,6 +563,7 @@ block         : LAB
               {
                   // Exit the scope when leaving the block
                   symbolTable.exitScope();
+                   $$ = $3; 
               }
               ;
 
@@ -474,13 +575,14 @@ funcdef       : FUNCTION IDENTIFIER
                 contextTracker.enterFunction();
                 /* stash the Symbol* in the <sym> field of this production */
                 $<sym>1 = sym;
+                 emit(funcstart, nullptr, nullptr, newexpr_conststring(sym->name));
                 }
                 LP idlist RP function_body
                 {
                 /* exit function scope */
                 contextTracker.exitFunction();
                 symbolTable.exitScope(true);
-
+                emit(funcend, nullptr, nullptr, newexpr_conststring($<sym>1->name));
                 /* now wrap that Symbol* into an expr* */
                 expr* fe = newexpr(programfunc_e);
                 fe->sym = $<sym>1;
@@ -557,33 +659,80 @@ idlist        : /* empty id list*/
                   }
               }
               ;
-ifstmt : IF LP expr RP stmt ELSE stmt  /* Handle comment after condition */
-       | IF LP expr RP stmt %prec LOWER_THAN_ELSE
-       ;
+ifstmt : IF LP expr RP M stmt ELSE M stmt{
+           // If expr is true, execute first stmt
+          backpatch($3->truelist, $5);
+          
+          // If expr is false, execute second stmt
+          backpatch($3->falselist, $8);
+          
+          // After either stmt, continue
+          $$ = newexpr(nil_e);
+          $$->nextlist = merge($6->nextlist, $9->nextlist);
+          
+          // Need to add a jump after first stmt to skip second stmt
+          $6->nextlist = newlist(nextquad());
+          emit(jump, nullptr, nullptr, nullptr);
+        }
+       | IF LP expr RP M stmt %prec LOWER_THAN_ELSE {
+          backpatch($3->truelist, $5);
+          // If expr is false, skip stmt
+          // After stmt, continue with next statement
+          $$ = newexpr(nil_e);
+          $$->nextlist = merge($3->falselist, $6->nextlist);
+        }
+       
+whilestmt: WHILE LP M expr RP M stmt {
+    // If expr is true, execute stmt
+    backpatch($4->truelist, $6);
+    
+    // After stmt, go back to evaluate expr
+    backpatch($7->nextlist, $3);
+    
+    // Loop exit - if expr is false, exit loop
+    $$ = newexpr(nil_e);
+    $$->nextlist = $4->falselist;
+    
+    // Jump back to condition
+    emit(jump, nullptr, nullptr, newexpr_constnum($3));
+    
+    // Handle breaks and continues
+    if ($7->breaklist && !$7->breaklist->empty()) {
+        $$->nextlist = merge($$->nextlist, $7->breaklist);
+    }
+    
+    if ($7->continuelist && !$7->continuelist->empty()) {
+        backpatch($7->continuelist, $3);
+    }
+}
 
-whilestmt     : WHILE LP expr RP
-              {
-                  // Enter loop context before processing loop body
-                  contextTracker.enterLoop();
-              }
-              stmt
-              {
-                  // Exit loop context after processing loop body
-                  contextTracker.exitLoop();
-              }
-              ;
-
-forstmt       : FOR LP elist SEMI expr SEMI elist RP
-              {
-                  // Enter loop context before processing loop body
-                  contextTracker.enterLoop();
-              }
-              stmt
-              {
-                  // Exit loop context after processing loop body
-                  contextTracker.exitLoop();
-              }
-              ;
+forstmt: FOR LP elist SEMI M expr SEMI M elist RP M stmt {
+    // First elist is the initialization - already executed
+    
+    // M after initialization is the start of the condition
+    
+    // If expr is true, jump to stmt
+    backpatch($6->truelist, $10);
+    
+    // After stmt, jump to the update (elist3)
+    backpatch($11->nextlist, $8);
+    
+    // After update, jump back to condition
+    emit(jump, nullptr, nullptr, newexpr_constnum($5));
+    
+    // If expr is false, exit loop
+    $$ = newexpr(nil_e);
+    $$->nextlist = $6->falselist;
+    
+    // Handle break and continue
+    if ($11->breaklist && !$11->breaklist->empty()) {
+        $$->nextlist = merge($$->nextlist, $11->breaklist);
+    }
+    
+    if ($11->continuelist && !$11->continuelist->empty()) {
+        backpatch($11->continuelist, $8);
+    }
+}
 
 returnstmt    : RETURN expr SEMI
               {
@@ -593,6 +742,9 @@ returnstmt    : RETURN expr SEMI
                                 << ": 'return' statement must be inside a function" << std::endl;
                       YYERROR;
                   }
+                   emit(ret, $2, nullptr, nullptr);
+
+                  $$ = newexpr(nil_e);
               }
               | RETURN SEMI
               {
@@ -602,8 +754,12 @@ returnstmt    : RETURN expr SEMI
                                 << ": 'return' statement must be inside a function" << std::endl;
                       YYERROR;
                   }
+                    emit(ret, nullptr, nullptr, nullptr);
+    
+                    $$ = newexpr(nil_e);
               }
-              ;
+              
+M: /* empty */ { $$ = currQuad; }
 
 
 %%

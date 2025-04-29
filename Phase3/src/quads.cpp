@@ -90,6 +90,42 @@ expr* emit_iftableitem(expr* e) {
     return temp;
 }
 
+
+// Create a new list containing only the given quad index
+quad_list newlist(unsigned quad) {
+    quad_list list;
+    list.push_back(quad);
+    return list;
+}
+
+// Merge two lists into a new list
+quad_list merge(const quad_list& list1, const quad_list& list2) {
+    quad_list result = list1;
+    result.insert(result.end(), list2.begin(), list2.end());
+    return result;
+}
+
+// Set the result field (label) of all quads in the list to the given label
+void backpatch(const quad_list& list, unsigned label) {
+    for (unsigned quad_idx : list) {
+        if (quad_idx < quads.size()) {
+            quads[quad_idx].result = newexpr_constnum(label);
+        } else {
+            std::cerr << "Warning: trying to backpatch invalid quad index: " << quad_idx << std::endl;
+        }
+    }
+}
+
+// Print a list (for debugging)
+void printList(const quad_list& list) {
+    std::cout << "List: ";
+    for (unsigned quad_idx : list) {
+        std::cout << quad_idx << " ";
+    }
+    std::cout << std::endl;
+}
+
+
 // Print one operand (handles constants & variables)
 static void printOperand(expr* e, std::ostream& out) {
     if (!e) {
