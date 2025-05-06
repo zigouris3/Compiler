@@ -84,6 +84,24 @@ expr* newexpr_constbool(bool b) {
     return e;
 }
 
+expr* make_bool(expr* e) {
+    // If it’s already back-patchable, keep it.
+    if (e->type == boolexpr_e) return e;
+
+    // Otherwise, build a boolexpr_e with real jumps.
+    expr* b = newexpr(boolexpr_e);
+
+    // “if e == true goto ___”
+    b->truelist = newlist(nextquad());
+    emit(if_eq, e, newexpr_constbool(true), nullptr);
+
+    // “else jump ___”
+    b->falselist = newlist(nextquad());
+    emit(jump, nullptr, nullptr, nullptr);
+
+    return b;
+}
+
 // String constant
 expr* newexpr_conststring(const std::string& s) {
     expr* e = newexpr(conststring_e);
@@ -128,7 +146,32 @@ expr* emit_iftableitem(expr* e) {
     return temp;
 }
 
+expr* emit_bool(expr* e) {
+    // 1) make a temp to hold the boolean
+    expr* temp = newtemp();
 
+    // 2) patch every “true” branch to right _before_ the true‐assign
+    backpatch(e->truelist, nextquad());
+
+    // 3) emit the “true” assignment
+    emit(assign, newexpr_constbool(true), nullptr, temp);
+
+    // 4) emit a jump that will skip over the false‐assign, remember its index
+    unsigned skipFalse = nextquad();
+    emit(jump, nullptr, nullptr, nullptr);
+
+    // 5) patch every “false” branch to land _right here_
+    backpatch(e->falselist, nextquad());
+
+    // 6) emit the “false” assignment
+    emit(assign, newexpr_constbool(false), nullptr, temp);
+
+    // 7) now fix that skip‐jump so it jumps to _after_ the false‐assign
+    quad_list* l = newlist(skipFalse);
+    backpatch(l, nextquad());
+
+    return temp;
+}
 
 // Print a list (for debugging)
 void printList(const quad_list& list) {

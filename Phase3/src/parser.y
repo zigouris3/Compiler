@@ -373,15 +373,20 @@ assignexpr
   : lvalue ASSIGN expr {
       if (!checkAssignable(symbolTable, $1->sym, yylineno)) YYERROR;
 
-      if ($1->type == tableitem_e) {
-        emit(tablesetelem, $1, $1->index, $3);
-      } else {
-        emit(assign, $3, nullptr, $1);
+      // If the RHS is a backpatched boolean, lower it into a real value:
+      expr* r = $3;
+      if (r->type == boolexpr_e) {
+          r = emit_bool(r);
       }
+
+      if ($1->type == tableitem_e) {
+        emit(tablesetelem, $1, $1->index, r);
+      } else {
+        emit(assign, r, nullptr, $1);
+      }
+
       $$ = $1;
     }
-  ;
-
 primary
   : lvalue                { $$ = $1; }
   | normal_call           { $$ = $1; }
@@ -397,11 +402,28 @@ primary
   | STRING                {
       $$ = newexpr(conststring_e); $$->strConst = *$1;
     }
-  | TRUE                  {
-      $$ = newexpr(constbool_e);  $$->boolConst = true;
+  | TRUE {
+      // make a boolean‐expression, not just a constant
+      $$ = newexpr(boolexpr_e);
+      // true is “if_eq true true goto ___”
+      $$->truelist = newlist(nextquad());
+      emit(if_eq,
+           newexpr_constbool(true),
+           newexpr_constbool(true),
+           nullptr);
+      $$->falselist = newlist(nextquad());
+      emit(jump, nullptr, nullptr, nullptr);
     }
-  | FALSE                 {
-      $$ = newexpr(constbool_e);  $$->boolConst = false;
+  | FALSE {
+      $$ = newexpr(boolexpr_e);
+      // false is “if_eq false true goto ___”  (will never be taken)
+      $$->truelist = newlist(nextquad());
+      emit(if_eq,
+           newexpr_constbool(false),
+           newexpr_constbool(true),
+           nullptr);
+      $$->falselist = newlist(nextquad());
+      emit(jump, nullptr, nullptr, nullptr);
     }
   | NIL                   {
       $$ = newexpr(nil_e);

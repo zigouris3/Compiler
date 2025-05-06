@@ -73,6 +73,8 @@ void printList(quad_list* list);
 
 void emit(iopcode op, expr* arg1, expr* arg2, expr* result);
 expr* emit_iftableitem(expr* e);
+expr* emit_bool(expr* e);
+expr* make_bool(expr* e);
 
 void printQuads();
 
