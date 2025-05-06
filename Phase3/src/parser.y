@@ -706,16 +706,22 @@ whilestmt: WHILE LP M expr RP M stmt {
     }
 }
 
-forstmt: FOR LP elist SEMI M expr SEMI M elist RP M stmt {
+forstmt: FOR LP elist SEMI 
+         M         /* Position 5 marker for condition */
+         expr SEMI 
+         M         /* Position 8 marker for update */
+         elist RP 
+         M         /* Position 11 marker for stmt */
+         stmt {
     // First elist is the initialization - already executed
     
-    // M after initialization is the start of the condition
+    // M after initialization is the start of the condition ($5)
     
-    // If expr is true, jump to stmt
-    backpatch($6->truelist, $10);
+    // If expr is true, jump to stmt ($11)
+    backpatch($6->truelist, $11);
     
-    // After stmt, jump to the update (elist3)
-    backpatch($11->nextlist, $8);
+    // After stmt, jump to the update (elist3) ($8)
+    backpatch($12->nextlist, $8);
     
     // After update, jump back to condition
     emit(jump, nullptr, nullptr, newexpr_constnum($5));
@@ -725,12 +731,12 @@ forstmt: FOR LP elist SEMI M expr SEMI M elist RP M stmt {
     $$->nextlist = $6->falselist;
     
     // Handle break and continue
-    if ($11->breaklist && !$11->breaklist->empty()) {
-        $$->nextlist = merge($$->nextlist, $11->breaklist);
+    if ($12->breaklist && !$12->breaklist->empty()) {
+        $$->nextlist = merge($$->nextlist, $12->breaklist);
     }
     
-    if ($11->continuelist && !$11->continuelist->empty()) {
-        backpatch($11->continuelist, $8);
+    if ($12->continuelist && !$12->continuelist->empty()) {
+        backpatch($12->continuelist, $8);
     }
 }
 

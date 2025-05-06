@@ -8,7 +8,7 @@
 std::vector<quad> quads;
 unsigned currQuad = 0;
 unsigned tempCounter = 0;
-
+extern int yylineno;  
 extern SymbolTable symbolTable;
 
 // Definitions for opcode→string mapping (must match enum order)
@@ -29,7 +29,45 @@ expr* newexpr(expr_t type) {
     e->numConst = 0.0;
     e->boolConst= false;
     e->strConst.clear();
+    // Initialize the backpatching lists
+    e->truelist = new quad_list();
+    e->falselist = new quad_list();
+    e->nextlist = new quad_list();
+    e->breaklist = new quad_list();
+    e->continuelist = new quad_list();
+    
     return e;
+}
+
+unsigned nextquad() {
+    return currQuad;
+}
+
+quad_list* newlist(unsigned quad) {
+    quad_list* list = new quad_list();
+    list->push_back(quad);
+    return list;
+}   
+
+// Merge two lists
+quad_list* merge(quad_list* list1, quad_list* list2) {
+    if (!list1) return list2;
+    if (!list2) return list1;
+    
+    quad_list* result = new quad_list(*list1);
+    result->insert(result->end(), list2->begin(), list2->end());
+    return result;
+}
+
+void backpatch(quad_list* list, unsigned label) {
+    if (!list) return;
+    
+    for (unsigned quad_idx : *list) {
+        if (quad_idx < quads.size()) {
+            // For jump instructions, set the result to a numeric constant with the destination
+            quads[quad_idx].result = newexpr_constnum(label);
+        }
+    }
 }
 
 // Numeric constant
@@ -77,7 +115,7 @@ void emit(iopcode op, expr* arg1, expr* arg2, expr* result) {
     q.arg2   = arg2;
     q.result = result;
     q.label  = currQuad;
-    q.line   = 0;
+    q.line   = yylineno;
     quads.push_back(q);
     currQuad++;
 }
@@ -91,30 +129,6 @@ expr* emit_iftableitem(expr* e) {
 }
 
 
-// Create a new list containing only the given quad index
-quad_list newlist(unsigned quad) {
-    quad_list list;
-    list.push_back(quad);
-    return list;
-}
-
-// Merge two lists into a new list
-quad_list merge(const quad_list& list1, const quad_list& list2) {
-    quad_list result = list1;
-    result.insert(result.end(), list2.begin(), list2.end());
-    return result;
-}
-
-// Set the result field (label) of all quads in the list to the given label
-void backpatch(const quad_list& list, unsigned label) {
-    for (unsigned quad_idx : list) {
-        if (quad_idx < quads.size()) {
-            quads[quad_idx].result = newexpr_constnum(label);
-        } else {
-            std::cerr << "Warning: trying to backpatch invalid quad index: " << quad_idx << std::endl;
-        }
-    }
-}
 
 // Print a list (for debugging)
 void printList(const quad_list& list) {

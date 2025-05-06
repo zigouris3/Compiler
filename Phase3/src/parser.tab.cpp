@@ -1,22 +1,23 @@
-/* A Bison parser, made by GNU Bison 3.8.2.  */
 
-/* Bison implementation for Yacc-like parsers in C
+/* A Bison parser, made by GNU Bison 2.4.1.  */
 
-   Copyright (C) 1984, 1989-1990, 2000-2015, 2018-2021 Free Software Foundation,
-   Inc.
-
+/* Skeleton implementation for Bison's Yacc-like parsers in C
+   
+      Copyright (C) 1984, 1989, 1990, 2000, 2001, 2002, 2003, 2004, 2005, 2006
+   Free Software Foundation, Inc.
+   
    This program is free software: you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
    the Free Software Foundation, either version 3 of the License, or
    (at your option) any later version.
-
+   
    This program is distributed in the hope that it will be useful,
    but WITHOUT ANY WARRANTY; without even the implied warranty of
    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
    GNU General Public License for more details.
-
+   
    You should have received a copy of the GNU General Public License
-   along with this program.  If not, see <https://www.gnu.org/licenses/>.  */
+   along with this program.  If not, see <http://www.gnu.org/licenses/>.  */
 
 /* As a special exception, you may create a larger work that contains
    part or all of the Bison parser skeleton and distribute that work
@@ -27,16 +28,12 @@
    special exception, which will cause the skeleton and the resulting
    Bison output files to be licensed under the GNU General Public
    License without this special exception.
-
+   
    This special exception was added by the Free Software Foundation in
    version 2.2 of Bison.  */
 
 /* C LALR(1) parser skeleton written by Richard Stallman, by
    simplifying the original so-called "semantic" parser.  */
-
-/* DO NOT RELY ON FEATURES THAT ARE NOT DOCUMENTED in the manual,
-   especially those whose name start with YY_ or yy_.  They are
-   private implementation details that can be changed or removed.  */
 
 /* All symbols defined below should begin with yy or YY, to avoid
    infringing on user name space.  This should be done even for local
@@ -45,11 +42,11 @@
    define necessary library symbols; they are noted "INFRINGES ON
    USER NAME SPACE" below.  */
 
-/* Identify Bison output, and Bison version.  */
-#define YYBISON 30802
+/* Identify Bison output.  */
+#define YYBISON 1
 
-/* Bison version string.  */
-#define YYBISON_VERSION "3.8.2"
+/* Bison version.  */
+#define YYBISON_VERSION "2.4.1"
 
 /* Skeleton name.  */
 #define YYSKELETON_NAME "yacc.c"
@@ -63,10 +60,14 @@
 /* Pull parsers.  */
 #define YYPULL 1
 
+/* Using locations.  */
+#define YYLSP_NEEDED 0
 
 
 
-/* First part of user prologue.  */
+/* Copy the first part of user declarations.  */
+
+/* Line 189 of yacc.c  */
 #line 1 "parser.y"
 
 #include <iostream>
@@ -92,210 +93,155 @@ SymbolTable symbolTable(contextTracker);
 
 
 
-#line 96 "parser.tab.cpp"
 
-# ifndef YY_CAST
-#  ifdef __cplusplus
-#   define YY_CAST(Type, Val) static_cast<Type> (Val)
-#   define YY_REINTERPRET_CAST(Type, Val) reinterpret_cast<Type> (Val)
-#  else
-#   define YY_CAST(Type, Val) ((Type) (Val))
-#   define YY_REINTERPRET_CAST(Type, Val) ((Type) (Val))
-#  endif
-# endif
-# ifndef YY_NULLPTR
-#  if defined __cplusplus
-#   if 201103L <= __cplusplus
-#    define YY_NULLPTR nullptr
-#   else
-#    define YY_NULLPTR 0
-#   endif
-#  else
-#   define YY_NULLPTR ((void*)0)
-#  endif
-# endif
+/* Line 189 of yacc.c  */
+#line 99 "parser.tab.cpp"
 
-#include "parser.tab.hpp"
-/* Symbol kind.  */
-enum yysymbol_kind_t
+/* Enabling traces.  */
+#ifndef YYDEBUG
+# define YYDEBUG 0
+#endif
+
+/* Enabling verbose error messages.  */
+#ifdef YYERROR_VERBOSE
+# undef YYERROR_VERBOSE
+# define YYERROR_VERBOSE 1
+#else
+# define YYERROR_VERBOSE 0
+#endif
+
+/* Enabling the token table.  */
+#ifndef YYTOKEN_TABLE
+# define YYTOKEN_TABLE 0
+#endif
+
+
+/* Tokens.  */
+#ifndef YYTOKENTYPE
+# define YYTOKENTYPE
+   /* Put the tokens into the symbol table, so that GDB and other debuggers
+      know about them.  */
+   enum yytokentype {
+     IDENTIFIER = 258,
+     STRING = 259,
+     COMMENT = 260,
+     BLOCK_COMMENT = 261,
+     SINGLE_LINE_COMMENT = 262,
+     KEYWORD = 263,
+     OPERATOR = 264,
+     PUNCT_MARK = 265,
+     NESTED_COMMENT = 266,
+     UNKNOWN = 267,
+     INTEGER = 268,
+     FLOAT = 269,
+     IF = 270,
+     ELSE = 271,
+     WHILE = 272,
+     FOR = 273,
+     FUNCTION = 274,
+     RETURN = 275,
+     BREAK = 276,
+     CONTINUE = 277,
+     AND = 278,
+     NOT = 279,
+     OR = 280,
+     LOCAL = 281,
+     TRUE = 282,
+     FALSE = 283,
+     NIL = 284,
+     ASSIGN = 285,
+     PLUS = 286,
+     MINUS = 287,
+     MULTI = 288,
+     DIV = 289,
+     MOD = 290,
+     EQUAL = 291,
+     NEQUAL = 292,
+     INC = 293,
+     DEC = 294,
+     GT = 295,
+     LT = 296,
+     GTE = 297,
+     LTE = 298,
+     LAB = 299,
+     RAB = 300,
+     LB = 301,
+     RB = 302,
+     LP = 303,
+     RP = 304,
+     SEMI = 305,
+     COMMA = 306,
+     COLON = 307,
+     NS = 308,
+     DOT = 309,
+     DD = 310,
+     LOWER_THAN_ELSE = 311,
+     UMINUS = 312
+   };
+#endif
+
+
+
+#if ! defined YYSTYPE && ! defined YYSTYPE_IS_DECLARED
+typedef union YYSTYPE
 {
-  YYSYMBOL_YYEMPTY = -2,
-  YYSYMBOL_YYEOF = 0,                      /* "end of file"  */
-  YYSYMBOL_YYerror = 1,                    /* error  */
-  YYSYMBOL_YYUNDEF = 2,                    /* "invalid token"  */
-  YYSYMBOL_IDENTIFIER = 3,                 /* IDENTIFIER  */
-  YYSYMBOL_STRING = 4,                     /* STRING  */
-  YYSYMBOL_COMMENT = 5,                    /* COMMENT  */
-  YYSYMBOL_BLOCK_COMMENT = 6,              /* BLOCK_COMMENT  */
-  YYSYMBOL_SINGLE_LINE_COMMENT = 7,        /* SINGLE_LINE_COMMENT  */
-  YYSYMBOL_KEYWORD = 8,                    /* KEYWORD  */
-  YYSYMBOL_OPERATOR = 9,                   /* OPERATOR  */
-  YYSYMBOL_PUNCT_MARK = 10,                /* PUNCT_MARK  */
-  YYSYMBOL_NESTED_COMMENT = 11,            /* NESTED_COMMENT  */
-  YYSYMBOL_UNKNOWN = 12,                   /* UNKNOWN  */
-  YYSYMBOL_INTEGER = 13,                   /* INTEGER  */
-  YYSYMBOL_FLOAT = 14,                     /* FLOAT  */
-  YYSYMBOL_IF = 15,                        /* IF  */
-  YYSYMBOL_ELSE = 16,                      /* ELSE  */
-  YYSYMBOL_WHILE = 17,                     /* WHILE  */
-  YYSYMBOL_FOR = 18,                       /* FOR  */
-  YYSYMBOL_FUNCTION = 19,                  /* FUNCTION  */
-  YYSYMBOL_RETURN = 20,                    /* RETURN  */
-  YYSYMBOL_BREAK = 21,                     /* BREAK  */
-  YYSYMBOL_CONTINUE = 22,                  /* CONTINUE  */
-  YYSYMBOL_AND = 23,                       /* AND  */
-  YYSYMBOL_NOT = 24,                       /* NOT  */
-  YYSYMBOL_OR = 25,                        /* OR  */
-  YYSYMBOL_LOCAL = 26,                     /* LOCAL  */
-  YYSYMBOL_TRUE = 27,                      /* TRUE  */
-  YYSYMBOL_FALSE = 28,                     /* FALSE  */
-  YYSYMBOL_NIL = 29,                       /* NIL  */
-  YYSYMBOL_ASSIGN = 30,                    /* ASSIGN  */
-  YYSYMBOL_PLUS = 31,                      /* PLUS  */
-  YYSYMBOL_MINUS = 32,                     /* MINUS  */
-  YYSYMBOL_MULTI = 33,                     /* MULTI  */
-  YYSYMBOL_DIV = 34,                       /* DIV  */
-  YYSYMBOL_MOD = 35,                       /* MOD  */
-  YYSYMBOL_EQUAL = 36,                     /* EQUAL  */
-  YYSYMBOL_NEQUAL = 37,                    /* NEQUAL  */
-  YYSYMBOL_INC = 38,                       /* INC  */
-  YYSYMBOL_DEC = 39,                       /* DEC  */
-  YYSYMBOL_GT = 40,                        /* GT  */
-  YYSYMBOL_LT = 41,                        /* LT  */
-  YYSYMBOL_GTE = 42,                       /* GTE  */
-  YYSYMBOL_LTE = 43,                       /* LTE  */
-  YYSYMBOL_LAB = 44,                       /* LAB  */
-  YYSYMBOL_RAB = 45,                       /* RAB  */
-  YYSYMBOL_LB = 46,                        /* LB  */
-  YYSYMBOL_RB = 47,                        /* RB  */
-  YYSYMBOL_LP = 48,                        /* LP  */
-  YYSYMBOL_RP = 49,                        /* RP  */
-  YYSYMBOL_SEMI = 50,                      /* SEMI  */
-  YYSYMBOL_COMMA = 51,                     /* COMMA  */
-  YYSYMBOL_COLON = 52,                     /* COLON  */
-  YYSYMBOL_NS = 53,                        /* NS  */
-  YYSYMBOL_DOT = 54,                       /* DOT  */
-  YYSYMBOL_DD = 55,                        /* DD  */
-  YYSYMBOL_LOWER_THAN_ELSE = 56,           /* LOWER_THAN_ELSE  */
-  YYSYMBOL_UMINUS = 57,                    /* UMINUS  */
-  YYSYMBOL_YYACCEPT = 58,                  /* $accept  */
-  YYSYMBOL_program = 59,                   /* program  */
-  YYSYMBOL_stmt_list = 60,                 /* stmt_list  */
-  YYSYMBOL_stmt = 61,                      /* stmt  */
-  YYSYMBOL_expr = 62,                      /* expr  */
-  YYSYMBOL_factor = 63,                    /* factor  */
-  YYSYMBOL_assignexpr = 64,                /* assignexpr  */
-  YYSYMBOL_primary = 65,                   /* primary  */
-  YYSYMBOL_lvalue = 66,                    /* lvalue  */
-  YYSYMBOL_member = 67,                    /* member  */
-  YYSYMBOL_normal_call = 68,               /* normal_call  */
-  YYSYMBOL_method_call = 69,               /* method_call  */
-  YYSYMBOL_elist = 70,                     /* elist  */
-  YYSYMBOL_expr_list = 71,                 /* expr_list  */
-  YYSYMBOL_block = 72,                     /* block  */
-  YYSYMBOL_73_1 = 73,                      /* $@1  */
-  YYSYMBOL_funcdef = 74,                   /* funcdef  */
-  YYSYMBOL_75_2 = 75,                      /* $@2  */
-  YYSYMBOL_76_3 = 76,                      /* $@3  */
-  YYSYMBOL_function_body = 77,             /* function_body  */
-  YYSYMBOL_idlist = 78,                    /* idlist  */
-  YYSYMBOL_ifstmt = 79,                    /* ifstmt  */
-  YYSYMBOL_whilestmt = 80,                 /* whilestmt  */
-  YYSYMBOL_81_4 = 81,                      /* $@4  */
-  YYSYMBOL_forstmt = 82,                   /* forstmt  */
-  YYSYMBOL_83_5 = 83,                      /* $@5  */
-  YYSYMBOL_returnstmt = 84                 /* returnstmt  */
-};
-typedef enum yysymbol_kind_t yysymbol_kind_t;
+
+/* Line 214 of yacc.c  */
+#line 26 "parser.y"
+
+    std::string* str;
+    int intval;
+    float floatval;
+    struct Symbol* sym;
+    struct expr* exprVal;
+    unsigned int quad;  
 
 
 
+/* Line 214 of yacc.c  */
+#line 203 "parser.tab.cpp"
+} YYSTYPE;
+# define YYSTYPE_IS_TRIVIAL 1
+# define yystype YYSTYPE /* obsolescent; will be withdrawn */
+# define YYSTYPE_IS_DECLARED 1
+#endif
+
+
+/* Copy the second part of user declarations.  */
+
+
+/* Line 264 of yacc.c  */
+#line 215 "parser.tab.cpp"
 
 #ifdef short
 # undef short
 #endif
 
-/* On compilers that do not define __PTRDIFF_MAX__ etc., make sure
-   <limits.h> and (if available) <stdint.h> are included
-   so that the code can choose integer types of a good width.  */
-
-#ifndef __PTRDIFF_MAX__
-# include <limits.h> /* INFRINGES ON USER NAME SPACE */
-# if defined __STDC_VERSION__ && 199901 <= __STDC_VERSION__
-#  include <stdint.h> /* INFRINGES ON USER NAME SPACE */
-#  define YY_STDINT_H
-# endif
-#endif
-
-/* Narrow types that promote to a signed type and that can represent a
-   signed or unsigned integer of at least N bits.  In tables they can
-   save space and decrease cache pressure.  Promoting to a signed type
-   helps avoid bugs in integer arithmetic.  */
-
-#ifdef __INT_LEAST8_MAX__
-typedef __INT_LEAST8_TYPE__ yytype_int8;
-#elif defined YY_STDINT_H
-typedef int_least8_t yytype_int8;
+#ifdef YYTYPE_UINT8
+typedef YYTYPE_UINT8 yytype_uint8;
 #else
-typedef signed char yytype_int8;
-#endif
-
-#ifdef __INT_LEAST16_MAX__
-typedef __INT_LEAST16_TYPE__ yytype_int16;
-#elif defined YY_STDINT_H
-typedef int_least16_t yytype_int16;
-#else
-typedef short yytype_int16;
-#endif
-
-/* Work around bug in HP-UX 11.23, which defines these macros
-   incorrectly for preprocessor constants.  This workaround can likely
-   be removed in 2023, as HPE has promised support for HP-UX 11.23
-   (aka HP-UX 11i v2) only through the end of 2022; see Table 2 of
-   <https://h20195.www2.hpe.com/V2/getpdf.aspx/4AA4-7673ENW.pdf>.  */
-#ifdef __hpux
-# undef UINT_LEAST8_MAX
-# undef UINT_LEAST16_MAX
-# define UINT_LEAST8_MAX 255
-# define UINT_LEAST16_MAX 65535
-#endif
-
-#if defined __UINT_LEAST8_MAX__ && __UINT_LEAST8_MAX__ <= __INT_MAX__
-typedef __UINT_LEAST8_TYPE__ yytype_uint8;
-#elif (!defined __UINT_LEAST8_MAX__ && defined YY_STDINT_H \
-       && UINT_LEAST8_MAX <= INT_MAX)
-typedef uint_least8_t yytype_uint8;
-#elif !defined __UINT_LEAST8_MAX__ && UCHAR_MAX <= INT_MAX
 typedef unsigned char yytype_uint8;
-#else
-typedef short yytype_uint8;
 #endif
 
-#if defined __UINT_LEAST16_MAX__ && __UINT_LEAST16_MAX__ <= __INT_MAX__
-typedef __UINT_LEAST16_TYPE__ yytype_uint16;
-#elif (!defined __UINT_LEAST16_MAX__ && defined YY_STDINT_H \
-       && UINT_LEAST16_MAX <= INT_MAX)
-typedef uint_least16_t yytype_uint16;
-#elif !defined __UINT_LEAST16_MAX__ && USHRT_MAX <= INT_MAX
-typedef unsigned short yytype_uint16;
+#ifdef YYTYPE_INT8
+typedef YYTYPE_INT8 yytype_int8;
+#elif (defined __STDC__ || defined __C99__FUNC__ \
+     || defined __cplusplus || defined _MSC_VER)
+typedef signed char yytype_int8;
 #else
-typedef int yytype_uint16;
+typedef short int yytype_int8;
 #endif
 
-#ifndef YYPTRDIFF_T
-# if defined __PTRDIFF_TYPE__ && defined __PTRDIFF_MAX__
-#  define YYPTRDIFF_T __PTRDIFF_TYPE__
-#  define YYPTRDIFF_MAXIMUM __PTRDIFF_MAX__
-# elif defined PTRDIFF_MAX
-#  ifndef ptrdiff_t
-#   include <stddef.h> /* INFRINGES ON USER NAME SPACE */
-#  endif
-#  define YYPTRDIFF_T ptrdiff_t
-#  define YYPTRDIFF_MAXIMUM PTRDIFF_MAX
-# else
-#  define YYPTRDIFF_T long
-#  define YYPTRDIFF_MAXIMUM LONG_MAX
-# endif
+#ifdef YYTYPE_UINT16
+typedef YYTYPE_UINT16 yytype_uint16;
+#else
+typedef unsigned short int yytype_uint16;
+#endif
+
+#ifdef YYTYPE_INT16
+typedef YYTYPE_INT16 yytype_int16;
+#else
+typedef short int yytype_int16;
 #endif
 
 #ifndef YYSIZE_T
@@ -303,106 +249,55 @@ typedef int yytype_uint16;
 #  define YYSIZE_T __SIZE_TYPE__
 # elif defined size_t
 #  define YYSIZE_T size_t
-# elif defined __STDC_VERSION__ && 199901 <= __STDC_VERSION__
+# elif ! defined YYSIZE_T && (defined __STDC__ || defined __C99__FUNC__ \
+     || defined __cplusplus || defined _MSC_VER)
 #  include <stddef.h> /* INFRINGES ON USER NAME SPACE */
 #  define YYSIZE_T size_t
 # else
-#  define YYSIZE_T unsigned
+#  define YYSIZE_T unsigned int
 # endif
 #endif
 
-#define YYSIZE_MAXIMUM                                  \
-  YY_CAST (YYPTRDIFF_T,                                 \
-           (YYPTRDIFF_MAXIMUM < YY_CAST (YYSIZE_T, -1)  \
-            ? YYPTRDIFF_MAXIMUM                         \
-            : YY_CAST (YYSIZE_T, -1)))
-
-#define YYSIZEOF(X) YY_CAST (YYPTRDIFF_T, sizeof (X))
-
-
-/* Stored state numbers (used for stacks). */
-typedef yytype_uint8 yy_state_t;
-
-/* State numbers in computations.  */
-typedef int yy_state_fast_t;
+#define YYSIZE_MAXIMUM ((YYSIZE_T) -1)
 
 #ifndef YY_
-# if defined YYENABLE_NLS && YYENABLE_NLS
+# if YYENABLE_NLS
 #  if ENABLE_NLS
 #   include <libintl.h> /* INFRINGES ON USER NAME SPACE */
-#   define YY_(Msgid) dgettext ("bison-runtime", Msgid)
+#   define YY_(msgid) dgettext ("bison-runtime", msgid)
 #  endif
 # endif
 # ifndef YY_
-#  define YY_(Msgid) Msgid
-# endif
-#endif
-
-
-#ifndef YY_ATTRIBUTE_PURE
-# if defined __GNUC__ && 2 < __GNUC__ + (96 <= __GNUC_MINOR__)
-#  define YY_ATTRIBUTE_PURE __attribute__ ((__pure__))
-# else
-#  define YY_ATTRIBUTE_PURE
-# endif
-#endif
-
-#ifndef YY_ATTRIBUTE_UNUSED
-# if defined __GNUC__ && 2 < __GNUC__ + (7 <= __GNUC_MINOR__)
-#  define YY_ATTRIBUTE_UNUSED __attribute__ ((__unused__))
-# else
-#  define YY_ATTRIBUTE_UNUSED
+#  define YY_(msgid) msgid
 # endif
 #endif
 
 /* Suppress unused-variable warnings by "using" E.  */
 #if ! defined lint || defined __GNUC__
-# define YY_USE(E) ((void) (E))
+# define YYUSE(e) ((void) (e))
 #else
-# define YY_USE(E) /* empty */
+# define YYUSE(e) /* empty */
 #endif
 
-/* Suppress an incorrect diagnostic about yylval being uninitialized.  */
-#if defined __GNUC__ && ! defined __ICC && 406 <= __GNUC__ * 100 + __GNUC_MINOR__
-# if __GNUC__ * 100 + __GNUC_MINOR__ < 407
-#  define YY_IGNORE_MAYBE_UNINITIALIZED_BEGIN                           \
-    _Pragma ("GCC diagnostic push")                                     \
-    _Pragma ("GCC diagnostic ignored \"-Wuninitialized\"")
-# else
-#  define YY_IGNORE_MAYBE_UNINITIALIZED_BEGIN                           \
-    _Pragma ("GCC diagnostic push")                                     \
-    _Pragma ("GCC diagnostic ignored \"-Wuninitialized\"")              \
-    _Pragma ("GCC diagnostic ignored \"-Wmaybe-uninitialized\"")
-# endif
-# define YY_IGNORE_MAYBE_UNINITIALIZED_END      \
-    _Pragma ("GCC diagnostic pop")
+/* Identity function, used to suppress warnings about constant conditions.  */
+#ifndef lint
+# define YYID(n) (n)
 #else
-# define YY_INITIAL_VALUE(Value) Value
+#if (defined __STDC__ || defined __C99__FUNC__ \
+     || defined __cplusplus || defined _MSC_VER)
+static int
+YYID (int yyi)
+#else
+static int
+YYID (yyi)
+    int yyi;
 #endif
-#ifndef YY_IGNORE_MAYBE_UNINITIALIZED_BEGIN
-# define YY_IGNORE_MAYBE_UNINITIALIZED_BEGIN
-# define YY_IGNORE_MAYBE_UNINITIALIZED_END
-#endif
-#ifndef YY_INITIAL_VALUE
-# define YY_INITIAL_VALUE(Value) /* Nothing. */
-#endif
-
-#if defined __cplusplus && defined __GNUC__ && ! defined __ICC && 6 <= __GNUC__
-# define YY_IGNORE_USELESS_CAST_BEGIN                          \
-    _Pragma ("GCC diagnostic push")                            \
-    _Pragma ("GCC diagnostic ignored \"-Wuseless-cast\"")
-# define YY_IGNORE_USELESS_CAST_END            \
-    _Pragma ("GCC diagnostic pop")
-#endif
-#ifndef YY_IGNORE_USELESS_CAST_BEGIN
-# define YY_IGNORE_USELESS_CAST_BEGIN
-# define YY_IGNORE_USELESS_CAST_END
+{
+  return yyi;
+}
 #endif
 
-
-#define YY_ASSERT(E) ((void) (0 && (E)))
-
-#if !defined yyoverflow
+#if ! defined yyoverflow || YYERROR_VERBOSE
 
 /* The parser invokes alloca or malloc; define the necessary symbols.  */
 
@@ -419,11 +314,11 @@ typedef int yy_state_fast_t;
 #    define alloca _alloca
 #   else
 #    define YYSTACK_ALLOC alloca
-#    if ! defined _ALLOCA_H && ! defined EXIT_SUCCESS
+#    if ! defined _ALLOCA_H && ! defined _STDLIB_H && (defined __STDC__ || defined __C99__FUNC__ \
+     || defined __cplusplus || defined _MSC_VER)
 #     include <stdlib.h> /* INFRINGES ON USER NAME SPACE */
-      /* Use EXIT_SUCCESS as a witness for stdlib.h.  */
-#     ifndef EXIT_SUCCESS
-#      define EXIT_SUCCESS 0
+#     ifndef _STDLIB_H
+#      define _STDLIB_H 1
 #     endif
 #    endif
 #   endif
@@ -431,8 +326,8 @@ typedef int yy_state_fast_t;
 # endif
 
 # ifdef YYSTACK_ALLOC
-   /* Pacify GCC's 'empty if-body' warning.  */
-#  define YYSTACK_FREE(Ptr) do { /* empty */; } while (0)
+   /* Pacify GCC's `empty if-body' warning.  */
+#  define YYSTACK_FREE(Ptr) do { /* empty */; } while (YYID (0))
 #  ifndef YYSTACK_ALLOC_MAXIMUM
     /* The OS might guarantee only one guard page at the bottom of the stack,
        and a page size can be as small as 4096 bytes.  So we cannot safely
@@ -446,117 +341,111 @@ typedef int yy_state_fast_t;
 #  ifndef YYSTACK_ALLOC_MAXIMUM
 #   define YYSTACK_ALLOC_MAXIMUM YYSIZE_MAXIMUM
 #  endif
-#  if (defined __cplusplus && ! defined EXIT_SUCCESS \
+#  if (defined __cplusplus && ! defined _STDLIB_H \
        && ! ((defined YYMALLOC || defined malloc) \
-             && (defined YYFREE || defined free)))
+	     && (defined YYFREE || defined free)))
 #   include <stdlib.h> /* INFRINGES ON USER NAME SPACE */
-#   ifndef EXIT_SUCCESS
-#    define EXIT_SUCCESS 0
+#   ifndef _STDLIB_H
+#    define _STDLIB_H 1
 #   endif
 #  endif
 #  ifndef YYMALLOC
 #   define YYMALLOC malloc
-#   if ! defined malloc && ! defined EXIT_SUCCESS
+#   if ! defined malloc && ! defined _STDLIB_H && (defined __STDC__ || defined __C99__FUNC__ \
+     || defined __cplusplus || defined _MSC_VER)
 void *malloc (YYSIZE_T); /* INFRINGES ON USER NAME SPACE */
 #   endif
 #  endif
 #  ifndef YYFREE
 #   define YYFREE free
-#   if ! defined free && ! defined EXIT_SUCCESS
+#   if ! defined free && ! defined _STDLIB_H && (defined __STDC__ || defined __C99__FUNC__ \
+     || defined __cplusplus || defined _MSC_VER)
 void free (void *); /* INFRINGES ON USER NAME SPACE */
 #   endif
 #  endif
 # endif
-#endif /* !defined yyoverflow */
+#endif /* ! defined yyoverflow || YYERROR_VERBOSE */
+
 
 #if (! defined yyoverflow \
      && (! defined __cplusplus \
-         || (defined YYSTYPE_IS_TRIVIAL && YYSTYPE_IS_TRIVIAL)))
+	 || (defined YYSTYPE_IS_TRIVIAL && YYSTYPE_IS_TRIVIAL)))
 
 /* A type that is properly aligned for any stack member.  */
 union yyalloc
 {
-  yy_state_t yyss_alloc;
+  yytype_int16 yyss_alloc;
   YYSTYPE yyvs_alloc;
 };
 
 /* The size of the maximum gap between one aligned stack and the next.  */
-# define YYSTACK_GAP_MAXIMUM (YYSIZEOF (union yyalloc) - 1)
+# define YYSTACK_GAP_MAXIMUM (sizeof (union yyalloc) - 1)
 
 /* The size of an array large to enough to hold all stacks, each with
    N elements.  */
 # define YYSTACK_BYTES(N) \
-     ((N) * (YYSIZEOF (yy_state_t) + YYSIZEOF (YYSTYPE)) \
+     ((N) * (sizeof (yytype_int16) + sizeof (YYSTYPE)) \
       + YYSTACK_GAP_MAXIMUM)
 
-# define YYCOPY_NEEDED 1
+/* Copy COUNT objects from FROM to TO.  The source and destination do
+   not overlap.  */
+# ifndef YYCOPY
+#  if defined __GNUC__ && 1 < __GNUC__
+#   define YYCOPY(To, From, Count) \
+      __builtin_memcpy (To, From, (Count) * sizeof (*(From)))
+#  else
+#   define YYCOPY(To, From, Count)		\
+      do					\
+	{					\
+	  YYSIZE_T yyi;				\
+	  for (yyi = 0; yyi < (Count); yyi++)	\
+	    (To)[yyi] = (From)[yyi];		\
+	}					\
+      while (YYID (0))
+#  endif
+# endif
 
 /* Relocate STACK from its old location to the new one.  The
    local variables YYSIZE and YYSTACKSIZE give the old and new number of
    elements in the stack, and YYPTR gives the new location of the
    stack.  Advance YYPTR to a properly aligned location for the next
    stack.  */
-# define YYSTACK_RELOCATE(Stack_alloc, Stack)                           \
-    do                                                                  \
-      {                                                                 \
-        YYPTRDIFF_T yynewbytes;                                         \
-        YYCOPY (&yyptr->Stack_alloc, Stack, yysize);                    \
-        Stack = &yyptr->Stack_alloc;                                    \
-        yynewbytes = yystacksize * YYSIZEOF (*Stack) + YYSTACK_GAP_MAXIMUM; \
-        yyptr += yynewbytes / YYSIZEOF (*yyptr);                        \
-      }                                                                 \
-    while (0)
+# define YYSTACK_RELOCATE(Stack_alloc, Stack)				\
+    do									\
+      {									\
+	YYSIZE_T yynewbytes;						\
+	YYCOPY (&yyptr->Stack_alloc, Stack, yysize);			\
+	Stack = &yyptr->Stack_alloc;					\
+	yynewbytes = yystacksize * sizeof (*Stack) + YYSTACK_GAP_MAXIMUM; \
+	yyptr += yynewbytes / sizeof (*yyptr);				\
+      }									\
+    while (YYID (0))
 
 #endif
-
-#if defined YYCOPY_NEEDED && YYCOPY_NEEDED
-/* Copy COUNT objects from SRC to DST.  The source and destination do
-   not overlap.  */
-# ifndef YYCOPY
-#  if defined __GNUC__ && 1 < __GNUC__
-#   define YYCOPY(Dst, Src, Count) \
-      __builtin_memcpy (Dst, Src, YY_CAST (YYSIZE_T, (Count)) * sizeof (*(Src)))
-#  else
-#   define YYCOPY(Dst, Src, Count)              \
-      do                                        \
-        {                                       \
-          YYPTRDIFF_T yyi;                      \
-          for (yyi = 0; yyi < (Count); yyi++)   \
-            (Dst)[yyi] = (Src)[yyi];            \
-        }                                       \
-      while (0)
-#  endif
-# endif
-#endif /* !YYCOPY_NEEDED */
 
 /* YYFINAL -- State number of the termination state.  */
 #define YYFINAL  59
 /* YYLAST -- Last index in YYTABLE.  */
-#define YYLAST   583
+#define YYLAST   586
 
 /* YYNTOKENS -- Number of terminals.  */
 #define YYNTOKENS  58
 /* YYNNTS -- Number of nonterminals.  */
-#define YYNNTS  27
+#define YYNNTS  26
 /* YYNRULES -- Number of rules.  */
-#define YYNRULES  81
-/* YYNSTATES -- Number of states.  */
-#define YYNSTATES  151
+#define YYNRULES  80
+/* YYNRULES -- Number of states.  */
+#define YYNSTATES  158
 
-/* YYMAXUTOK -- Last valid token kind.  */
+/* YYTRANSLATE(YYLEX) -- Bison symbol number corresponding to YYLEX.  */
+#define YYUNDEFTOK  2
 #define YYMAXUTOK   312
 
+#define YYTRANSLATE(YYX)						\
+  ((unsigned int) (YYX) <= YYMAXUTOK ? yytranslate[YYX] : YYUNDEFTOK)
 
-/* YYTRANSLATE(TOKEN-NUM) -- Symbol number corresponding to TOKEN-NUM
-   as returned by yylex, with out-of-bounds checking.  */
-#define YYTRANSLATE(YYX)                                \
-  (0 <= (YYX) && (YYX) <= YYMAXUTOK                     \
-   ? YY_CAST (yysymbol_kind_t, yytranslate[YYX])        \
-   : YYSYMBOL_YYUNDEF)
-
-/* YYTRANSLATE[TOKEN-NUM] -- Symbol number corresponding to TOKEN-NUM
-   as returned by yylex.  */
-static const yytype_int8 yytranslate[] =
+/* YYTRANSLATE[YYLEX] -- Bison symbol number corresponding to YYLEX.  */
+static const yytype_uint8 yytranslate[] =
 {
        0,     2,     2,     2,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
@@ -593,35 +482,75 @@ static const yytype_int8 yytranslate[] =
 };
 
 #if YYDEBUG
-/* YYRLINE[YYN] -- Source line where rule number YYN was defined.  */
-static const yytype_int16 yyrline[] =
+/* YYPRHS[YYN] -- Index of the first RHS symbol of rule number YYN in
+   YYRHS.  */
+static const yytype_uint16 yyprhs[] =
 {
-       0,    66,    66,    73,    77,    81,    82,    83,    84,    85,
-      86,    93,   100,   101,   102,   105,   107,   120,   133,   146,
-     159,   172,   178,   184,   190,   196,   202,   208,   214,   221,
-     227,   234,   242,   250,   258,   267,   270,   277,   289,   302,
-     303,   304,   305,   306,   307,   310,   313,   316,   319,   322,
-     329,   335,   341,   347,   353,   358,   363,   368,   379,   394,
-     417,   420,   425,   430,   458,   457,   470,   469,   492,   491,
-     514,   539,   541,   550,   560,   561,   565,   564,   577,   576,
-     588,   597
+       0,     0,     3,     5,     8,     9,    12,    14,    16,    18,
+      20,    23,    26,    28,    30,    32,    34,    38,    42,    46,
+      50,    54,    58,    62,    66,    70,    74,    78,    83,    88,
+      91,    94,    97,   100,   103,   106,   108,   112,   114,   118,
+     120,   122,   124,   125,   129,   131,   133,   135,   137,   139,
+     141,   143,   146,   149,   151,   155,   159,   164,   169,   174,
+     181,   182,   184,   186,   190,   191,   196,   197,   205,   206,
+     213,   217,   218,   220,   224,   234,   241,   249,   262,   266,
+     269
+};
+
+/* YYRHS -- A `-1'-separated list of the rules' RHS.  */
+static const yytype_int8 yyrhs[] =
+{
+      59,     0,    -1,    60,    -1,    61,    60,    -1,    -1,    62,
+      50,    -1,    79,    -1,    80,    -1,    81,    -1,    82,    -1,
+      21,    50,    -1,    22,    50,    -1,    72,    -1,    74,    -1,
+      50,    -1,    64,    -1,    62,    31,    62,    -1,    62,    32,
+      62,    -1,    62,    33,    62,    -1,    62,    34,    62,    -1,
+      62,    35,    62,    -1,    62,    40,    62,    -1,    62,    42,
+      62,    -1,    62,    41,    62,    -1,    62,    43,    62,    -1,
+      62,    36,    62,    -1,    62,    37,    62,    -1,    62,    23,
+      83,    62,    -1,    62,    25,    83,    62,    -1,    32,    62,
+      -1,    24,    62,    -1,    38,    66,    -1,    66,    38,    -1,
+      39,    66,    -1,    66,    39,    -1,    63,    -1,    48,    62,
+      49,    -1,    65,    -1,    66,    30,    62,    -1,    66,    -1,
+      68,    -1,    69,    -1,    -1,    48,    74,    49,    -1,    13,
+      -1,    14,    -1,     4,    -1,    27,    -1,    28,    -1,    29,
+      -1,     3,    -1,    26,     3,    -1,    53,     3,    -1,    67,
+      -1,    66,    54,     3,    -1,    67,    54,     3,    -1,    66,
+      46,    62,    47,    -1,    67,    46,    62,    47,    -1,    65,
+      48,    70,    49,    -1,    65,    55,     3,    48,    70,    49,
+      -1,    -1,    71,    -1,    62,    -1,    71,    51,    62,    -1,
+      -1,    44,    73,    60,    45,    -1,    -1,    19,     3,    75,
+      48,    78,    49,    77,    -1,    -1,    19,    76,    48,    78,
+      49,    77,    -1,    44,    60,    45,    -1,    -1,     3,    -1,
+       3,    51,    78,    -1,    15,    48,    62,    49,    83,    61,
+      16,    83,    61,    -1,    15,    48,    62,    49,    83,    61,
+      -1,    17,    48,    83,    62,    49,    83,    61,    -1,    18,
+      48,    70,    50,    83,    62,    50,    83,    70,    49,    83,
+      61,    -1,    20,    62,    50,    -1,    20,    50,    -1,    -1
+};
+
+/* YYRLINE[YYN] -- source line where rule number YYN was defined.  */
+static const yytype_uint16 yyrline[] =
+{
+       0,    70,    70,    77,    83,    88,    92,    95,    98,   101,
+     104,   114,   124,   127,   130,   135,   137,   150,   163,   176,
+     189,   202,   215,   228,   241,   254,   267,   280,   292,   304,
+     310,   318,   326,   334,   342,   351,   354,   361,   373,   386,
+     387,   388,   389,   390,   391,   394,   397,   400,   403,   406,
+     413,   419,   425,   431,   437,   442,   447,   452,   463,   478,
+     501,   504,   509,   514,   558,   557,   571,   570,   594,   593,
+     616,   641,   643,   652,   662,   677,   685,   709,   743,   755,
+     768
 };
 #endif
 
-/** Accessing symbol of state STATE.  */
-#define YY_ACCESSING_SYMBOL(State) YY_CAST (yysymbol_kind_t, yystos[State])
-
-#if YYDEBUG || 0
-/* The user-facing name of the symbol whose (internal) number is
-   YYSYMBOL.  No bounds checking.  */
-static const char *yysymbol_name (yysymbol_kind_t yysymbol) YY_ATTRIBUTE_UNUSED;
-
+#if YYDEBUG || YYERROR_VERBOSE || YYTOKEN_TABLE
 /* YYTNAME[SYMBOL-NUM] -- String name of the symbol SYMBOL-NUM.
    First, the terminals, then, starting at YYNTOKENS, nonterminals.  */
 static const char *const yytname[] =
 {
-  "\"end of file\"", "error", "\"invalid token\"", "IDENTIFIER", "STRING",
-  "COMMENT", "BLOCK_COMMENT", "SINGLE_LINE_COMMENT", "KEYWORD", "OPERATOR",
+  "$end", "error", "$undefined", "IDENTIFIER", "STRING", "COMMENT",
+  "BLOCK_COMMENT", "SINGLE_LINE_COMMENT", "KEYWORD", "OPERATOR",
   "PUNCT_MARK", "NESTED_COMMENT", "UNKNOWN", "INTEGER", "FLOAT", "IF",
   "ELSE", "WHILE", "FOR", "FUNCTION", "RETURN", "BREAK", "CONTINUE", "AND",
   "NOT", "OR", "LOCAL", "TRUE", "FALSE", "NIL", "ASSIGN", "PLUS", "MINUS",
@@ -631,240 +560,26 @@ static const char *const yytname[] =
   "program", "stmt_list", "stmt", "expr", "factor", "assignexpr",
   "primary", "lvalue", "member", "normal_call", "method_call", "elist",
   "expr_list", "block", "$@1", "funcdef", "$@2", "$@3", "function_body",
-  "idlist", "ifstmt", "whilestmt", "$@4", "forstmt", "$@5", "returnstmt", YY_NULLPTR
+  "idlist", "ifstmt", "whilestmt", "forstmt", "returnstmt", "M", 0
 };
-
-static const char *
-yysymbol_name (yysymbol_kind_t yysymbol)
-{
-  return yytname[yysymbol];
-}
 #endif
 
-#define YYPACT_NINF (-116)
-
-#define yypact_value_is_default(Yyn) \
-  ((Yyn) == YYPACT_NINF)
-
-#define YYTABLE_NINF (-5)
-
-#define yytable_value_is_error(Yyn) \
-  ((Yyn) == YYTABLE_NINF)
-
-/* YYPACT[STATE-NUM] -- Index in YYTABLE of the portion describing
-   STATE-NUM.  */
-static const yytype_int16 yypact[] =
+# ifdef YYPRINT
+/* YYTOKNUM[YYLEX-NUM] -- Internal token number corresponding to
+   token YYLEX-NUM.  */
+static const yytype_uint16 yytoknum[] =
 {
-     160,  -116,  -116,  -116,  -116,   -38,   -35,   -22,     6,   277,
-     -21,   -20,   307,    37,  -116,  -116,  -116,   307,    -2,    -2,
-    -116,    66,  -116,    38,    42,  -116,   117,   331,  -116,  -116,
-     -27,   -19,   -40,  -116,  -116,  -116,  -116,  -116,  -116,  -116,
-    -116,   307,   307,   307,  -116,    -5,  -116,   352,  -116,  -116,
-    -116,  -116,  -116,   -39,   -39,   202,   394,    -4,  -116,  -116,
-    -116,   307,   307,   307,   307,   307,   307,   307,   307,   307,
-     307,   307,   307,   307,  -116,   307,    41,   307,  -116,  -116,
-     307,    43,   307,    44,   415,   436,   499,    -1,    -3,     2,
-      64,  -116,    27,  -116,  -116,   527,   514,     3,     3,  -116,
-    -116,  -116,   540,   540,   309,   309,   309,   309,    25,    28,
-     499,   457,  -116,   478,  -116,   245,  -116,   307,   307,    64,
-      24,    32,  -116,  -116,   307,  -116,  -116,    61,   245,   373,
-     499,    33,    64,    39,    35,   245,  -116,   307,    39,  -116,
-     202,  -116,  -116,  -116,    40,  -116,    46,  -116,  -116,   245,
-    -116
+       0,   256,   257,   258,   259,   260,   261,   262,   263,   264,
+     265,   266,   267,   268,   269,   270,   271,   272,   273,   274,
+     275,   276,   277,   278,   279,   280,   281,   282,   283,   284,
+     285,   286,   287,   288,   289,   290,   291,   292,   293,   294,
+     295,   296,   297,   298,   299,   300,   301,   302,   303,   304,
+     305,   306,   307,   308,   309,   310,   311,   312
 };
+# endif
 
-/* YYDEFACT[STATE-NUM] -- Default reduction number in state STATE-NUM.
-   Performed when YYTABLE does not specify something else to do.  Zero
-   means the default is an error.  */
-static const yytype_int8 yydefact[] =
-{
-      42,    50,    46,    44,    45,     0,     0,     0,    68,    42,
-       0,     0,    42,     0,    47,    48,    49,    42,     0,     0,
-      64,    42,    14,     0,     0,     2,    42,     0,    35,    15,
-      37,    39,    53,    40,    41,    12,    13,     6,     7,     8,
-       9,    42,    42,    42,    66,     0,    81,     0,    10,    11,
-      30,    51,    29,    31,    33,    42,     0,     0,    52,     1,
-       3,    42,    42,    42,    42,    42,    42,    42,    42,    42,
-      42,    42,    42,    42,     5,    42,     0,    42,    32,    34,
-      42,     0,    42,     0,     0,     0,    62,     0,    61,     0,
-      71,    80,     0,    36,    43,    27,    28,    16,    17,    18,
-      19,    20,    25,    26,    21,    23,    22,    24,     0,     0,
-      38,     0,    54,     0,    55,    42,    76,    42,    42,    71,
-      72,     0,    65,    58,    42,    56,    57,    75,    42,     0,
-      63,     0,    71,     0,     0,    42,    77,    42,     0,    73,
-      42,    69,    59,    74,     0,    67,     0,    78,    70,    42,
-      79
-};
-
-/* YYPGOTO[NTERM-NUM].  */
-static const yytype_int8 yypgoto[] =
-{
-    -116,  -116,   -24,  -110,    -9,  -116,  -116,  -116,     4,  -116,
-    -116,  -116,   -59,  -116,  -116,  -116,    65,  -116,  -116,   -51,
-    -115,  -116,  -116,  -116,  -116,  -116,  -116
-};
-
-/* YYDEFGOTO[NTERM-NUM].  */
-static const yytype_uint8 yydefgoto[] =
-{
-       0,    24,    25,    26,    27,    28,    29,    30,    31,    32,
-      33,    34,    87,    88,    35,    55,    36,    89,    45,   141,
-     121,    37,    38,   128,    39,   149,    40
-};
-
-/* YYTABLE[YYPACT[STATE-NUM]] -- What to do in state STATE-NUM.  If
-   positive, shift that token.  If negative, reduce the rule whose
-   number is the opposite.  If YYTABLE_NINF, syntax error.  */
-static const yytype_int16 yytable[] =
-{
-      47,     1,    60,    50,   131,   127,    82,    80,    52,    44,
-      41,    77,    56,    42,    83,    81,   108,   139,   136,    78,
-      79,    75,    53,    54,    13,   143,    43,    80,    76,    48,
-      49,    92,    84,    85,    86,    81,    65,    66,    67,   150,
-      51,    58,    59,    90,   109,    94,   112,   114,   118,   117,
-     119,    23,    95,    96,    97,    98,    99,   100,   101,   102,
-     103,   104,   105,   106,   107,   134,    86,   120,   110,     1,
-       2,   111,   122,   113,   123,   132,   124,   135,   144,     3,
-       4,   133,   138,   140,   142,     8,    57,   145,     0,   147,
-      12,   148,    13,    14,    15,    16,     0,     0,    17,     0,
-       0,     0,     0,     0,    18,    19,     0,     0,   129,   130,
-       0,     0,     0,     0,    21,    86,   146,    -4,     0,    23,
-       1,     2,     0,     0,     0,     0,     0,     0,    86,     0,
-       3,     4,     5,     0,     6,     7,     8,     9,    10,    11,
-       0,    12,     0,    13,    14,    15,    16,     0,     0,    17,
-       0,     0,     0,     0,     0,    18,    19,     0,     0,     0,
-      -4,    20,    -4,     1,     2,    21,     0,    22,     0,     0,
-      23,     0,     0,     3,     4,     5,     0,     6,     7,     8,
-       9,    10,    11,     0,    12,     0,    13,    14,    15,    16,
-       0,     0,    17,     0,     0,     0,     0,     0,    18,    19,
-       0,     0,     0,     0,    20,     1,     2,     0,    21,     0,
-      22,     0,     0,    23,     0,     3,     4,     5,     0,     6,
-       7,     8,     9,    10,    11,     0,    12,     0,    13,    14,
-      15,    16,     0,     0,    17,     0,     0,     0,     0,     0,
-      18,    19,     0,     0,     0,     0,    20,    -4,     1,     2,
-      21,     0,    22,     0,     0,    23,     0,     0,     3,     4,
-       5,     0,     6,     7,     8,     9,    10,    11,     0,    12,
-       0,    13,    14,    15,    16,     0,     0,    17,     0,     0,
-       1,     2,     0,    18,    19,     0,     0,     0,     0,    20,
-       3,     4,     0,    21,     0,    22,     0,     0,    23,     0,
-       0,    12,     0,    13,    14,    15,    16,     0,     0,    17,
-       1,     2,     0,     0,     0,    18,    19,     0,     0,     0,
-       3,     4,     0,     0,     0,    21,     0,    46,     0,     0,
-      23,    12,     0,    13,    14,    15,    16,     0,     0,    17,
-      63,    64,    65,    66,    67,    18,    19,     0,     0,    -5,
-      -5,    -5,    -5,     0,    61,    21,    62,     0,     0,     0,
-      23,     0,    63,    64,    65,    66,    67,    68,    69,     0,
-       0,    70,    71,    72,    73,    61,     0,    62,     0,     0,
-       0,    74,     0,    63,    64,    65,    66,    67,    68,    69,
-       0,     0,    70,    71,    72,    73,    61,     0,    62,     0,
-       0,     0,    91,     0,    63,    64,    65,    66,    67,    68,
-      69,     0,     0,    70,    71,    72,    73,    61,     0,    62,
-       0,     0,     0,   137,     0,    63,    64,    65,    66,    67,
-      68,    69,     0,     0,    70,    71,    72,    73,    61,     0,
-      62,     0,     0,    93,     0,     0,    63,    64,    65,    66,
-      67,    68,    69,     0,     0,    70,    71,    72,    73,    61,
-       0,    62,     0,     0,   115,     0,     0,    63,    64,    65,
-      66,    67,    68,    69,     0,     0,    70,    71,    72,    73,
-      61,     0,    62,     0,     0,   116,     0,     0,    63,    64,
-      65,    66,    67,    68,    69,     0,     0,    70,    71,    72,
-      73,    61,     0,    62,   125,     0,     0,     0,     0,    63,
-      64,    65,    66,    67,    68,    69,     0,     0,    70,    71,
-      72,    73,    61,     0,    62,   126,     0,     0,     0,     0,
-      63,    64,    65,    66,    67,    68,    69,    61,     0,    70,
-      71,    72,    73,     0,     0,    63,    64,    65,    66,    67,
-      68,    69,     0,     0,    70,    71,    72,    73,    63,    64,
-      65,    66,    67,    68,    69,     0,     0,    70,    71,    72,
-      73,    63,    64,    65,    66,    67,    -5,    -5,     0,     0,
-      70,    71,    72,    73
-};
-
-static const yytype_int16 yycheck[] =
-{
-       9,     3,    26,    12,   119,   115,    46,    46,    17,     3,
-      48,    30,    21,    48,    54,    54,    75,   132,   128,    38,
-      39,    48,    18,    19,    26,   135,    48,    46,    55,    50,
-      50,    55,    41,    42,    43,    54,    33,    34,    35,   149,
-       3,     3,     0,    48,     3,    49,     3,     3,    51,    50,
-      48,    53,    61,    62,    63,    64,    65,    66,    67,    68,
-      69,    70,    71,    72,    73,   124,    75,     3,    77,     3,
-       4,    80,    45,    82,    49,    51,    48,    16,   137,    13,
-      14,    49,    49,    44,    49,    19,    21,   138,    -1,    49,
-      24,    45,    26,    27,    28,    29,    -1,    -1,    32,    -1,
-      -1,    -1,    -1,    -1,    38,    39,    -1,    -1,   117,   118,
-      -1,    -1,    -1,    -1,    48,   124,   140,     0,    -1,    53,
-       3,     4,    -1,    -1,    -1,    -1,    -1,    -1,   137,    -1,
-      13,    14,    15,    -1,    17,    18,    19,    20,    21,    22,
-      -1,    24,    -1,    26,    27,    28,    29,    -1,    -1,    32,
-      -1,    -1,    -1,    -1,    -1,    38,    39,    -1,    -1,    -1,
-       0,    44,    45,     3,     4,    48,    -1,    50,    -1,    -1,
-      53,    -1,    -1,    13,    14,    15,    -1,    17,    18,    19,
-      20,    21,    22,    -1,    24,    -1,    26,    27,    28,    29,
-      -1,    -1,    32,    -1,    -1,    -1,    -1,    -1,    38,    39,
-      -1,    -1,    -1,    -1,    44,     3,     4,    -1,    48,    -1,
-      50,    -1,    -1,    53,    -1,    13,    14,    15,    -1,    17,
-      18,    19,    20,    21,    22,    -1,    24,    -1,    26,    27,
-      28,    29,    -1,    -1,    32,    -1,    -1,    -1,    -1,    -1,
-      38,    39,    -1,    -1,    -1,    -1,    44,    45,     3,     4,
-      48,    -1,    50,    -1,    -1,    53,    -1,    -1,    13,    14,
-      15,    -1,    17,    18,    19,    20,    21,    22,    -1,    24,
-      -1,    26,    27,    28,    29,    -1,    -1,    32,    -1,    -1,
-       3,     4,    -1,    38,    39,    -1,    -1,    -1,    -1,    44,
-      13,    14,    -1,    48,    -1,    50,    -1,    -1,    53,    -1,
-      -1,    24,    -1,    26,    27,    28,    29,    -1,    -1,    32,
-       3,     4,    -1,    -1,    -1,    38,    39,    -1,    -1,    -1,
-      13,    14,    -1,    -1,    -1,    48,    -1,    50,    -1,    -1,
-      53,    24,    -1,    26,    27,    28,    29,    -1,    -1,    32,
-      31,    32,    33,    34,    35,    38,    39,    -1,    -1,    40,
-      41,    42,    43,    -1,    23,    48,    25,    -1,    -1,    -1,
-      53,    -1,    31,    32,    33,    34,    35,    36,    37,    -1,
-      -1,    40,    41,    42,    43,    23,    -1,    25,    -1,    -1,
-      -1,    50,    -1,    31,    32,    33,    34,    35,    36,    37,
-      -1,    -1,    40,    41,    42,    43,    23,    -1,    25,    -1,
-      -1,    -1,    50,    -1,    31,    32,    33,    34,    35,    36,
-      37,    -1,    -1,    40,    41,    42,    43,    23,    -1,    25,
-      -1,    -1,    -1,    50,    -1,    31,    32,    33,    34,    35,
-      36,    37,    -1,    -1,    40,    41,    42,    43,    23,    -1,
-      25,    -1,    -1,    49,    -1,    -1,    31,    32,    33,    34,
-      35,    36,    37,    -1,    -1,    40,    41,    42,    43,    23,
-      -1,    25,    -1,    -1,    49,    -1,    -1,    31,    32,    33,
-      34,    35,    36,    37,    -1,    -1,    40,    41,    42,    43,
-      23,    -1,    25,    -1,    -1,    49,    -1,    -1,    31,    32,
-      33,    34,    35,    36,    37,    -1,    -1,    40,    41,    42,
-      43,    23,    -1,    25,    47,    -1,    -1,    -1,    -1,    31,
-      32,    33,    34,    35,    36,    37,    -1,    -1,    40,    41,
-      42,    43,    23,    -1,    25,    47,    -1,    -1,    -1,    -1,
-      31,    32,    33,    34,    35,    36,    37,    23,    -1,    40,
-      41,    42,    43,    -1,    -1,    31,    32,    33,    34,    35,
-      36,    37,    -1,    -1,    40,    41,    42,    43,    31,    32,
-      33,    34,    35,    36,    37,    -1,    -1,    40,    41,    42,
-      43,    31,    32,    33,    34,    35,    36,    37,    -1,    -1,
-      40,    41,    42,    43
-};
-
-/* YYSTOS[STATE-NUM] -- The symbol kind of the accessing symbol of
-   state STATE-NUM.  */
-static const yytype_int8 yystos[] =
-{
-       0,     3,     4,    13,    14,    15,    17,    18,    19,    20,
-      21,    22,    24,    26,    27,    28,    29,    32,    38,    39,
-      44,    48,    50,    53,    59,    60,    61,    62,    63,    64,
-      65,    66,    67,    68,    69,    72,    74,    79,    80,    82,
-      84,    48,    48,    48,     3,    76,    50,    62,    50,    50,
-      62,     3,    62,    66,    66,    73,    62,    74,     3,     0,
-      60,    23,    25,    31,    32,    33,    34,    35,    36,    37,
-      40,    41,    42,    43,    50,    48,    55,    30,    38,    39,
-      46,    54,    46,    54,    62,    62,    62,    70,    71,    75,
-      48,    50,    60,    49,    49,    62,    62,    62,    62,    62,
-      62,    62,    62,    62,    62,    62,    62,    62,    70,     3,
-      62,    62,     3,    62,     3,    49,    49,    50,    51,    48,
-       3,    78,    45,    49,    48,    47,    47,    61,    81,    62,
-      62,    78,    51,    49,    70,    16,    61,    50,    49,    78,
-      44,    77,    49,    61,    70,    77,    60,    49,    45,    83,
-      61
-};
-
-/* YYR1[RULE-NUM] -- Symbol kind of the left-hand side of rule RULE-NUM.  */
-static const yytype_int8 yyr1[] =
+/* YYR1[YYN] -- Symbol number of symbol that rule YYN derives.  */
+static const yytype_uint8 yyr1[] =
 {
        0,    58,    59,    60,    60,    61,    61,    61,    61,    61,
       61,    61,    61,    61,    61,    62,    62,    62,    62,    62,
@@ -873,59 +588,328 @@ static const yytype_int8 yyr1[] =
       65,    65,    65,    65,    65,    65,    65,    65,    65,    65,
       66,    66,    66,    66,    67,    67,    67,    67,    68,    69,
       70,    70,    71,    71,    73,    72,    75,    74,    76,    74,
-      77,    78,    78,    78,    79,    79,    81,    80,    83,    82,
-      84,    84
+      77,    78,    78,    78,    79,    79,    80,    81,    82,    82,
+      83
 };
 
-/* YYR2[RULE-NUM] -- Number of symbols on the right-hand side of rule RULE-NUM.  */
-static const yytype_int8 yyr2[] =
+/* YYR2[YYN] -- Number of symbols composing right hand side of rule YYN.  */
+static const yytype_uint8 yyr2[] =
 {
        0,     2,     1,     2,     0,     2,     1,     1,     1,     1,
        2,     2,     1,     1,     1,     1,     3,     3,     3,     3,
-       3,     3,     3,     3,     3,     3,     3,     3,     3,     2,
+       3,     3,     3,     3,     3,     3,     3,     4,     4,     2,
        2,     2,     2,     2,     2,     1,     3,     1,     3,     1,
        1,     1,     0,     3,     1,     1,     1,     1,     1,     1,
        1,     2,     2,     1,     3,     3,     4,     4,     4,     6,
        0,     1,     1,     3,     0,     4,     0,     7,     0,     6,
-       3,     0,     1,     3,     7,     5,     0,     6,     0,    10,
-       3,     2
+       3,     0,     1,     3,     9,     6,     7,    12,     3,     2,
+       0
 };
 
+/* YYDEFACT[STATE-NAME] -- Default rule to reduce with in state
+   STATE-NUM when YYTABLE doesn't specify something else to do.  Zero
+   means the default is an error.  */
+static const yytype_uint8 yydefact[] =
+{
+      42,    50,    46,    44,    45,     0,     0,     0,    68,    42,
+       0,     0,    42,     0,    47,    48,    49,    42,     0,     0,
+      64,    42,    14,     0,     0,     2,    42,     0,    35,    15,
+      37,    39,    53,    40,    41,    12,    13,     6,     7,     8,
+       9,    42,    80,    42,    66,     0,    79,     0,    10,    11,
+      30,    51,    29,    31,    33,    42,     0,     0,    52,     1,
+       3,    80,    80,    42,    42,    42,    42,    42,    42,    42,
+      42,    42,    42,    42,     5,    42,     0,    42,    32,    34,
+      42,     0,    42,     0,     0,    42,    62,     0,    61,     0,
+      71,    78,     0,    36,    43,    42,    42,    16,    17,    18,
+      19,    20,    25,    26,    21,    23,    22,    24,     0,     0,
+      38,     0,    54,     0,    55,    80,     0,    80,    42,    71,
+      72,     0,    65,    27,    28,    58,    42,    56,    57,    42,
+      80,    42,    63,     0,    71,     0,     0,    75,    42,     0,
+       0,    73,    42,    69,    59,    80,    76,    80,    67,     0,
+      42,    42,    70,    74,     0,    80,    42,    77
+};
 
-enum { YYENOMEM = -2 };
+/* YYDEFGOTO[NTERM-NUM].  */
+static const yytype_int16 yydefgoto[] =
+{
+      -1,    24,    25,    26,    27,    28,    29,    30,    31,    32,
+      33,    34,    87,    88,    35,    55,    36,    89,    45,   143,
+     121,    37,    38,    39,    40,    85
+};
 
-#define yyerrok         (yyerrstatus = 0)
-#define yyclearin       (yychar = YYEMPTY)
+/* YYPACT[STATE-NUM] -- Index in YYTABLE of the portion describing
+   STATE-NUM.  */
+#define YYPACT_NINF -114
+static const yytype_int16 yypact[] =
+{
+     154,  -114,  -114,  -114,  -114,   -41,   -38,   -18,    32,   271,
+      -8,    -3,   331,    46,  -114,  -114,  -114,   331,    12,    12,
+    -114,   301,  -114,    47,    53,  -114,   111,   -14,  -114,  -114,
+      -4,    42,   -13,  -114,  -114,  -114,  -114,  -114,  -114,  -114,
+    -114,   331,  -114,   331,  -114,    22,  -114,   355,  -114,  -114,
+    -114,  -114,  -114,    -6,    -6,   196,   397,    25,  -114,  -114,
+    -114,  -114,  -114,   331,   331,   331,   331,   331,   331,   331,
+     331,   331,   331,   331,  -114,   331,    72,   331,  -114,  -114,
+     331,    75,   331,    76,   418,   331,   502,    33,    34,    36,
+      86,  -114,    45,  -114,  -114,   331,   331,   -29,   -29,  -114,
+    -114,  -114,   530,   530,    60,    60,    60,    60,    49,    56,
+     502,   460,  -114,   481,  -114,  -114,   439,  -114,   331,    86,
+      54,    57,  -114,   543,   517,  -114,   331,  -114,  -114,   239,
+    -114,   331,   502,    59,    86,    66,    63,    97,   239,   376,
+      66,  -114,   196,  -114,  -114,  -114,  -114,  -114,  -114,    71,
+     239,   331,  -114,  -114,    70,  -114,   239,  -114
+};
 
-#define YYACCEPT        goto yyacceptlab
-#define YYABORT         goto yyabortlab
-#define YYERROR         goto yyerrorlab
-#define YYNOMEM         goto yyexhaustedlab
+/* YYPGOTO[NTERM-NUM].  */
+static const yytype_int8 yypgoto[] =
+{
+    -114,  -114,   -24,  -113,    -9,  -114,  -114,  -114,    27,  -114,
+    -114,  -114,   -74,  -114,  -114,  -114,    99,  -114,  -114,   -19,
+     -95,  -114,  -114,  -114,  -114,   -48
+};
 
+/* YYTABLE[YYPACT[STATE-NUM]].  What to do in state STATE-NUM.  If
+   positive, shift that token.  If negative, reduce the rule which
+   number is the opposite.  If zero, do what YYDEFACT says.
+   If YYTABLE_NINF, syntax error.  */
+#define YYTABLE_NINF -5
+static const yytype_int16 yytable[] =
+{
+      47,   108,    60,    50,    65,    66,    67,    41,    52,    61,
+      42,    62,    56,    95,    96,     1,   137,    63,    64,    65,
+      66,    67,    68,    69,   133,   146,    70,    71,    72,    73,
+      43,    92,    84,    82,    86,    44,    74,   153,    13,   141,
+      80,    83,    48,   157,    75,    53,    54,    49,    81,    51,
+      58,    76,   136,    59,    97,    98,    99,   100,   101,   102,
+     103,   104,   105,   106,   107,    23,    86,   129,   110,   131,
+      90,   111,    77,   113,    94,   109,   116,   154,   112,   114,
+      78,    79,   138,   117,   119,   118,   123,   124,    80,   120,
+     122,    63,    64,    65,    66,    67,    81,   150,   125,   151,
+      -5,    -5,    -5,    -5,   126,   134,   135,   156,   140,   132,
+     142,    -4,   144,   145,     1,     2,   152,    86,   149,   155,
+      57,   148,   139,     0,     3,     4,     5,     0,     6,     7,
+       8,     9,    10,    11,     0,    12,     0,    13,    14,    15,
+      16,     0,    86,    17,     0,     0,     0,     0,     0,    18,
+      19,     0,     0,     0,    -4,    20,    -4,     1,     2,    21,
+       0,    22,     0,     0,    23,     0,     0,     3,     4,     5,
+       0,     6,     7,     8,     9,    10,    11,     0,    12,     0,
+      13,    14,    15,    16,     0,     0,    17,     0,     0,     0,
+       0,     0,    18,    19,     0,     0,     0,     0,    20,     1,
+       2,     0,    21,     0,    22,     0,     0,    23,     0,     3,
+       4,     5,     0,     6,     7,     8,     9,    10,    11,     0,
+      12,     0,    13,    14,    15,    16,     0,     0,    17,     0,
+       0,     0,     0,     0,    18,    19,     0,     0,     0,     0,
+      20,    -4,     1,     2,    21,     0,    22,     0,     0,    23,
+       0,     0,     3,     4,     5,     0,     6,     7,     8,     9,
+      10,    11,     0,    12,     0,    13,    14,    15,    16,     0,
+       0,    17,     0,     0,     1,     2,     0,    18,    19,     0,
+       0,     0,     0,    20,     3,     4,     0,    21,     0,    22,
+       0,     0,    23,     0,     0,    12,     0,    13,    14,    15,
+      16,     0,     0,    17,     1,     2,     0,     0,     0,    18,
+      19,     0,     0,     0,     3,     4,     0,     0,     0,    21,
+       8,    46,     0,     0,    23,    12,     0,    13,    14,    15,
+      16,     0,     0,    17,     1,     2,     0,     0,     0,    18,
+      19,     0,     0,     0,     3,     4,     0,     0,     0,    21,
+       0,     0,     0,     0,    23,    12,     0,    13,    14,    15,
+      16,     0,     0,    17,     0,     0,     0,     0,     0,    18,
+      19,     0,     0,     0,     0,     0,     0,     0,    61,    21,
+      62,     0,     0,     0,    23,     0,    63,    64,    65,    66,
+      67,    68,    69,     0,     0,    70,    71,    72,    73,    61,
+       0,    62,     0,     0,     0,    91,     0,    63,    64,    65,
+      66,    67,    68,    69,     0,     0,    70,    71,    72,    73,
+      61,     0,    62,     0,     0,     0,   147,     0,    63,    64,
+      65,    66,    67,    68,    69,     0,     0,    70,    71,    72,
+      73,    61,     0,    62,     0,     0,    93,     0,     0,    63,
+      64,    65,    66,    67,    68,    69,     0,     0,    70,    71,
+      72,    73,    61,     0,    62,     0,     0,   115,     0,     0,
+      63,    64,    65,    66,    67,    68,    69,     0,     0,    70,
+      71,    72,    73,    61,     0,    62,     0,     0,   130,     0,
+       0,    63,    64,    65,    66,    67,    68,    69,     0,     0,
+      70,    71,    72,    73,    61,     0,    62,   127,     0,     0,
+       0,     0,    63,    64,    65,    66,    67,    68,    69,     0,
+       0,    70,    71,    72,    73,    61,     0,    62,   128,     0,
+       0,     0,     0,    63,    64,    65,    66,    67,    68,    69,
+      61,     0,    70,    71,    72,    73,     0,     0,    63,    64,
+      65,    66,    67,    68,    69,     0,     0,    70,    71,    72,
+      73,    63,    64,    65,    66,    67,    -5,    -5,     0,     0,
+      70,    71,    72,    73,    63,    64,    65,    66,    67,    68,
+      69,     0,     0,    70,    71,    72,    73
+};
+
+static const yytype_int16 yycheck[] =
+{
+       9,    75,    26,    12,    33,    34,    35,    48,    17,    23,
+      48,    25,    21,    61,    62,     3,   129,    31,    32,    33,
+      34,    35,    36,    37,   119,   138,    40,    41,    42,    43,
+      48,    55,    41,    46,    43,     3,    50,   150,    26,   134,
+      46,    54,    50,   156,    48,    18,    19,    50,    54,     3,
+       3,    55,   126,     0,    63,    64,    65,    66,    67,    68,
+      69,    70,    71,    72,    73,    53,    75,   115,    77,   117,
+      48,    80,    30,    82,    49,     3,    85,   151,     3,     3,
+      38,    39,   130,    50,    48,    51,    95,    96,    46,     3,
+      45,    31,    32,    33,    34,    35,    54,   145,    49,   147,
+      40,    41,    42,    43,    48,    51,    49,   155,    49,   118,
+      44,     0,    49,    16,     3,     4,    45,   126,   142,    49,
+      21,   140,   131,    -1,    13,    14,    15,    -1,    17,    18,
+      19,    20,    21,    22,    -1,    24,    -1,    26,    27,    28,
+      29,    -1,   151,    32,    -1,    -1,    -1,    -1,    -1,    38,
+      39,    -1,    -1,    -1,     0,    44,    45,     3,     4,    48,
+      -1,    50,    -1,    -1,    53,    -1,    -1,    13,    14,    15,
+      -1,    17,    18,    19,    20,    21,    22,    -1,    24,    -1,
+      26,    27,    28,    29,    -1,    -1,    32,    -1,    -1,    -1,
+      -1,    -1,    38,    39,    -1,    -1,    -1,    -1,    44,     3,
+       4,    -1,    48,    -1,    50,    -1,    -1,    53,    -1,    13,
+      14,    15,    -1,    17,    18,    19,    20,    21,    22,    -1,
+      24,    -1,    26,    27,    28,    29,    -1,    -1,    32,    -1,
+      -1,    -1,    -1,    -1,    38,    39,    -1,    -1,    -1,    -1,
+      44,    45,     3,     4,    48,    -1,    50,    -1,    -1,    53,
+      -1,    -1,    13,    14,    15,    -1,    17,    18,    19,    20,
+      21,    22,    -1,    24,    -1,    26,    27,    28,    29,    -1,
+      -1,    32,    -1,    -1,     3,     4,    -1,    38,    39,    -1,
+      -1,    -1,    -1,    44,    13,    14,    -1,    48,    -1,    50,
+      -1,    -1,    53,    -1,    -1,    24,    -1,    26,    27,    28,
+      29,    -1,    -1,    32,     3,     4,    -1,    -1,    -1,    38,
+      39,    -1,    -1,    -1,    13,    14,    -1,    -1,    -1,    48,
+      19,    50,    -1,    -1,    53,    24,    -1,    26,    27,    28,
+      29,    -1,    -1,    32,     3,     4,    -1,    -1,    -1,    38,
+      39,    -1,    -1,    -1,    13,    14,    -1,    -1,    -1,    48,
+      -1,    -1,    -1,    -1,    53,    24,    -1,    26,    27,    28,
+      29,    -1,    -1,    32,    -1,    -1,    -1,    -1,    -1,    38,
+      39,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    23,    48,
+      25,    -1,    -1,    -1,    53,    -1,    31,    32,    33,    34,
+      35,    36,    37,    -1,    -1,    40,    41,    42,    43,    23,
+      -1,    25,    -1,    -1,    -1,    50,    -1,    31,    32,    33,
+      34,    35,    36,    37,    -1,    -1,    40,    41,    42,    43,
+      23,    -1,    25,    -1,    -1,    -1,    50,    -1,    31,    32,
+      33,    34,    35,    36,    37,    -1,    -1,    40,    41,    42,
+      43,    23,    -1,    25,    -1,    -1,    49,    -1,    -1,    31,
+      32,    33,    34,    35,    36,    37,    -1,    -1,    40,    41,
+      42,    43,    23,    -1,    25,    -1,    -1,    49,    -1,    -1,
+      31,    32,    33,    34,    35,    36,    37,    -1,    -1,    40,
+      41,    42,    43,    23,    -1,    25,    -1,    -1,    49,    -1,
+      -1,    31,    32,    33,    34,    35,    36,    37,    -1,    -1,
+      40,    41,    42,    43,    23,    -1,    25,    47,    -1,    -1,
+      -1,    -1,    31,    32,    33,    34,    35,    36,    37,    -1,
+      -1,    40,    41,    42,    43,    23,    -1,    25,    47,    -1,
+      -1,    -1,    -1,    31,    32,    33,    34,    35,    36,    37,
+      23,    -1,    40,    41,    42,    43,    -1,    -1,    31,    32,
+      33,    34,    35,    36,    37,    -1,    -1,    40,    41,    42,
+      43,    31,    32,    33,    34,    35,    36,    37,    -1,    -1,
+      40,    41,    42,    43,    31,    32,    33,    34,    35,    36,
+      37,    -1,    -1,    40,    41,    42,    43
+};
+
+/* YYSTOS[STATE-NUM] -- The (internal number of the) accessing
+   symbol of state STATE-NUM.  */
+static const yytype_uint8 yystos[] =
+{
+       0,     3,     4,    13,    14,    15,    17,    18,    19,    20,
+      21,    22,    24,    26,    27,    28,    29,    32,    38,    39,
+      44,    48,    50,    53,    59,    60,    61,    62,    63,    64,
+      65,    66,    67,    68,    69,    72,    74,    79,    80,    81,
+      82,    48,    48,    48,     3,    76,    50,    62,    50,    50,
+      62,     3,    62,    66,    66,    73,    62,    74,     3,     0,
+      60,    23,    25,    31,    32,    33,    34,    35,    36,    37,
+      40,    41,    42,    43,    50,    48,    55,    30,    38,    39,
+      46,    54,    46,    54,    62,    83,    62,    70,    71,    75,
+      48,    50,    60,    49,    49,    83,    83,    62,    62,    62,
+      62,    62,    62,    62,    62,    62,    62,    62,    70,     3,
+      62,    62,     3,    62,     3,    49,    62,    50,    51,    48,
+       3,    78,    45,    62,    62,    49,    48,    47,    47,    83,
+      49,    83,    62,    78,    51,    49,    70,    61,    83,    62,
+      49,    78,    44,    77,    49,    16,    61,    50,    77,    60,
+      83,    83,    45,    61,    70,    49,    83,    61
+};
+
+#define yyerrok		(yyerrstatus = 0)
+#define yyclearin	(yychar = YYEMPTY)
+#define YYEMPTY		(-2)
+#define YYEOF		0
+
+#define YYACCEPT	goto yyacceptlab
+#define YYABORT		goto yyabortlab
+#define YYERROR		goto yyerrorlab
+
+
+/* Like YYERROR except do call yyerror.  This remains here temporarily
+   to ease the transition to the new meaning of YYERROR, for GCC.
+   Once GCC version 2 has supplanted version 1, this can go.  */
+
+#define YYFAIL		goto yyerrlab
 
 #define YYRECOVERING()  (!!yyerrstatus)
 
-#define YYBACKUP(Token, Value)                                    \
-  do                                                              \
-    if (yychar == YYEMPTY)                                        \
-      {                                                           \
-        yychar = (Token);                                         \
-        yylval = (Value);                                         \
-        YYPOPSTACK (yylen);                                       \
-        yystate = *yyssp;                                         \
-        goto yybackup;                                            \
-      }                                                           \
-    else                                                          \
-      {                                                           \
-        yyerror (YY_("syntax error: cannot back up")); \
-        YYERROR;                                                  \
-      }                                                           \
-  while (0)
+#define YYBACKUP(Token, Value)					\
+do								\
+  if (yychar == YYEMPTY && yylen == 1)				\
+    {								\
+      yychar = (Token);						\
+      yylval = (Value);						\
+      yytoken = YYTRANSLATE (yychar);				\
+      YYPOPSTACK (1);						\
+      goto yybackup;						\
+    }								\
+  else								\
+    {								\
+      yyerror (YY_("syntax error: cannot back up")); \
+      YYERROR;							\
+    }								\
+while (YYID (0))
 
-/* Backward compatibility with an undocumented macro.
-   Use YYerror or YYUNDEF. */
-#define YYERRCODE YYUNDEF
 
+#define YYTERROR	1
+#define YYERRCODE	256
+
+
+/* YYLLOC_DEFAULT -- Set CURRENT to span from RHS[1] to RHS[N].
+   If N is 0, then set CURRENT to the empty location which ends
+   the previous symbol: RHS[0] (always defined).  */
+
+#define YYRHSLOC(Rhs, K) ((Rhs)[K])
+#ifndef YYLLOC_DEFAULT
+# define YYLLOC_DEFAULT(Current, Rhs, N)				\
+    do									\
+      if (YYID (N))                                                    \
+	{								\
+	  (Current).first_line   = YYRHSLOC (Rhs, 1).first_line;	\
+	  (Current).first_column = YYRHSLOC (Rhs, 1).first_column;	\
+	  (Current).last_line    = YYRHSLOC (Rhs, N).last_line;		\
+	  (Current).last_column  = YYRHSLOC (Rhs, N).last_column;	\
+	}								\
+      else								\
+	{								\
+	  (Current).first_line   = (Current).last_line   =		\
+	    YYRHSLOC (Rhs, 0).last_line;				\
+	  (Current).first_column = (Current).last_column =		\
+	    YYRHSLOC (Rhs, 0).last_column;				\
+	}								\
+    while (YYID (0))
+#endif
+
+
+/* YY_LOCATION_PRINT -- Print the location on the stream.
+   This macro was not mandated originally: define only if we know
+   we won't break user code: when these are the locations we know.  */
+
+#ifndef YY_LOCATION_PRINT
+# if YYLTYPE_IS_TRIVIAL
+#  define YY_LOCATION_PRINT(File, Loc)			\
+     fprintf (File, "%d.%d-%d.%d",			\
+	      (Loc).first_line, (Loc).first_column,	\
+	      (Loc).last_line,  (Loc).last_column)
+# else
+#  define YY_LOCATION_PRINT(File, Loc) ((void) 0)
+# endif
+#endif
+
+
+/* YYLEX -- calling `yylex' with the right arguments.  */
+
+#ifdef YYLEX_PARAM
+# define YYLEX yylex (YYLEX_PARAM)
+#else
+# define YYLEX yylex ()
+#endif
 
 /* Enable debugging if requested.  */
 #if YYDEBUG
@@ -935,58 +919,80 @@ enum { YYENOMEM = -2 };
 #  define YYFPRINTF fprintf
 # endif
 
-# define YYDPRINTF(Args)                        \
-do {                                            \
-  if (yydebug)                                  \
-    YYFPRINTF Args;                             \
-} while (0)
+# define YYDPRINTF(Args)			\
+do {						\
+  if (yydebug)					\
+    YYFPRINTF Args;				\
+} while (YYID (0))
+
+# define YY_SYMBOL_PRINT(Title, Type, Value, Location)			  \
+do {									  \
+  if (yydebug)								  \
+    {									  \
+      YYFPRINTF (stderr, "%s ", Title);					  \
+      yy_symbol_print (stderr,						  \
+		  Type, Value); \
+      YYFPRINTF (stderr, "\n");						  \
+    }									  \
+} while (YYID (0))
 
 
+/*--------------------------------.
+| Print this symbol on YYOUTPUT.  |
+`--------------------------------*/
 
-
-# define YY_SYMBOL_PRINT(Title, Kind, Value, Location)                    \
-do {                                                                      \
-  if (yydebug)                                                            \
-    {                                                                     \
-      YYFPRINTF (stderr, "%s ", Title);                                   \
-      yy_symbol_print (stderr,                                            \
-                  Kind, Value); \
-      YYFPRINTF (stderr, "\n");                                           \
-    }                                                                     \
-} while (0)
-
-
-/*-----------------------------------.
-| Print this symbol's value on YYO.  |
-`-----------------------------------*/
-
+/*ARGSUSED*/
+#if (defined __STDC__ || defined __C99__FUNC__ \
+     || defined __cplusplus || defined _MSC_VER)
 static void
-yy_symbol_value_print (FILE *yyo,
-                       yysymbol_kind_t yykind, YYSTYPE const * const yyvaluep)
+yy_symbol_value_print (FILE *yyoutput, int yytype, YYSTYPE const * const yyvaluep)
+#else
+static void
+yy_symbol_value_print (yyoutput, yytype, yyvaluep)
+    FILE *yyoutput;
+    int yytype;
+    YYSTYPE const * const yyvaluep;
+#endif
 {
-  FILE *yyoutput = yyo;
-  YY_USE (yyoutput);
   if (!yyvaluep)
     return;
-  YY_IGNORE_MAYBE_UNINITIALIZED_BEGIN
-  YY_USE (yykind);
-  YY_IGNORE_MAYBE_UNINITIALIZED_END
+# ifdef YYPRINT
+  if (yytype < YYNTOKENS)
+    YYPRINT (yyoutput, yytoknum[yytype], *yyvaluep);
+# else
+  YYUSE (yyoutput);
+# endif
+  switch (yytype)
+    {
+      default:
+	break;
+    }
 }
 
 
-/*---------------------------.
-| Print this symbol on YYO.  |
-`---------------------------*/
+/*--------------------------------.
+| Print this symbol on YYOUTPUT.  |
+`--------------------------------*/
 
+#if (defined __STDC__ || defined __C99__FUNC__ \
+     || defined __cplusplus || defined _MSC_VER)
 static void
-yy_symbol_print (FILE *yyo,
-                 yysymbol_kind_t yykind, YYSTYPE const * const yyvaluep)
+yy_symbol_print (FILE *yyoutput, int yytype, YYSTYPE const * const yyvaluep)
+#else
+static void
+yy_symbol_print (yyoutput, yytype, yyvaluep)
+    FILE *yyoutput;
+    int yytype;
+    YYSTYPE const * const yyvaluep;
+#endif
 {
-  YYFPRINTF (yyo, "%s %s (",
-             yykind < YYNTOKENS ? "token" : "nterm", yysymbol_name (yykind));
+  if (yytype < YYNTOKENS)
+    YYFPRINTF (yyoutput, "token %s (", yytname[yytype]);
+  else
+    YYFPRINTF (yyoutput, "nterm %s (", yytname[yytype]);
 
-  yy_symbol_value_print (yyo, yykind, yyvaluep);
-  YYFPRINTF (yyo, ")");
+  yy_symbol_value_print (yyoutput, yytype, yyvaluep);
+  YYFPRINTF (yyoutput, ")");
 }
 
 /*------------------------------------------------------------------.
@@ -994,8 +1000,16 @@ yy_symbol_print (FILE *yyo,
 | TOP (included).                                                   |
 `------------------------------------------------------------------*/
 
+#if (defined __STDC__ || defined __C99__FUNC__ \
+     || defined __cplusplus || defined _MSC_VER)
 static void
-yy_stack_print (yy_state_t *yybottom, yy_state_t *yytop)
+yy_stack_print (yytype_int16 *yybottom, yytype_int16 *yytop)
+#else
+static void
+yy_stack_print (yybottom, yytop)
+    yytype_int16 *yybottom;
+    yytype_int16 *yytop;
+#endif
 {
   YYFPRINTF (stderr, "Stack now");
   for (; yybottom <= yytop; yybottom++)
@@ -1006,56 +1020,63 @@ yy_stack_print (yy_state_t *yybottom, yy_state_t *yytop)
   YYFPRINTF (stderr, "\n");
 }
 
-# define YY_STACK_PRINT(Bottom, Top)                            \
-do {                                                            \
-  if (yydebug)                                                  \
-    yy_stack_print ((Bottom), (Top));                           \
-} while (0)
+# define YY_STACK_PRINT(Bottom, Top)				\
+do {								\
+  if (yydebug)							\
+    yy_stack_print ((Bottom), (Top));				\
+} while (YYID (0))
 
 
 /*------------------------------------------------.
 | Report that the YYRULE is going to be reduced.  |
 `------------------------------------------------*/
 
+#if (defined __STDC__ || defined __C99__FUNC__ \
+     || defined __cplusplus || defined _MSC_VER)
 static void
-yy_reduce_print (yy_state_t *yyssp, YYSTYPE *yyvsp,
-                 int yyrule)
+yy_reduce_print (YYSTYPE *yyvsp, int yyrule)
+#else
+static void
+yy_reduce_print (yyvsp, yyrule)
+    YYSTYPE *yyvsp;
+    int yyrule;
+#endif
 {
-  int yylno = yyrline[yyrule];
   int yynrhs = yyr2[yyrule];
   int yyi;
-  YYFPRINTF (stderr, "Reducing stack by rule %d (line %d):\n",
-             yyrule - 1, yylno);
+  unsigned long int yylno = yyrline[yyrule];
+  YYFPRINTF (stderr, "Reducing stack by rule %d (line %lu):\n",
+	     yyrule - 1, yylno);
   /* The symbols being reduced.  */
   for (yyi = 0; yyi < yynrhs; yyi++)
     {
       YYFPRINTF (stderr, "   $%d = ", yyi + 1);
-      yy_symbol_print (stderr,
-                       YY_ACCESSING_SYMBOL (+yyssp[yyi + 1 - yynrhs]),
-                       &yyvsp[(yyi + 1) - (yynrhs)]);
+      yy_symbol_print (stderr, yyrhs[yyprhs[yyrule] + yyi],
+		       &(yyvsp[(yyi + 1) - (yynrhs)])
+		       		       );
       YYFPRINTF (stderr, "\n");
     }
 }
 
-# define YY_REDUCE_PRINT(Rule)          \
-do {                                    \
-  if (yydebug)                          \
-    yy_reduce_print (yyssp, yyvsp, Rule); \
-} while (0)
+# define YY_REDUCE_PRINT(Rule)		\
+do {					\
+  if (yydebug)				\
+    yy_reduce_print (yyvsp, Rule); \
+} while (YYID (0))
 
 /* Nonzero means print parse trace.  It is left uninitialized so that
    multiple parsers can coexist.  */
 int yydebug;
 #else /* !YYDEBUG */
-# define YYDPRINTF(Args) ((void) 0)
-# define YY_SYMBOL_PRINT(Title, Kind, Value, Location)
+# define YYDPRINTF(Args)
+# define YY_SYMBOL_PRINT(Title, Type, Value, Location)
 # define YY_STACK_PRINT(Bottom, Top)
 # define YY_REDUCE_PRINT(Rule)
 #endif /* !YYDEBUG */
 
 
 /* YYINITDEPTH -- initial size of the parser's stacks.  */
-#ifndef YYINITDEPTH
+#ifndef	YYINITDEPTH
 # define YYINITDEPTH 200
 #endif
 
@@ -1070,78 +1091,342 @@ int yydebug;
 # define YYMAXDEPTH 10000
 #endif
 
+
 
+#if YYERROR_VERBOSE
 
+# ifndef yystrlen
+#  if defined __GLIBC__ && defined _STRING_H
+#   define yystrlen strlen
+#  else
+/* Return the length of YYSTR.  */
+#if (defined __STDC__ || defined __C99__FUNC__ \
+     || defined __cplusplus || defined _MSC_VER)
+static YYSIZE_T
+yystrlen (const char *yystr)
+#else
+static YYSIZE_T
+yystrlen (yystr)
+    const char *yystr;
+#endif
+{
+  YYSIZE_T yylen;
+  for (yylen = 0; yystr[yylen]; yylen++)
+    continue;
+  return yylen;
+}
+#  endif
+# endif
 
+# ifndef yystpcpy
+#  if defined __GLIBC__ && defined _STRING_H && defined _GNU_SOURCE
+#   define yystpcpy stpcpy
+#  else
+/* Copy YYSRC to YYDEST, returning the address of the terminating '\0' in
+   YYDEST.  */
+#if (defined __STDC__ || defined __C99__FUNC__ \
+     || defined __cplusplus || defined _MSC_VER)
+static char *
+yystpcpy (char *yydest, const char *yysrc)
+#else
+static char *
+yystpcpy (yydest, yysrc)
+    char *yydest;
+    const char *yysrc;
+#endif
+{
+  char *yyd = yydest;
+  const char *yys = yysrc;
 
+  while ((*yyd++ = *yys++) != '\0')
+    continue;
+
+  return yyd - 1;
+}
+#  endif
+# endif
+
+# ifndef yytnamerr
+/* Copy to YYRES the contents of YYSTR after stripping away unnecessary
+   quotes and backslashes, so that it's suitable for yyerror.  The
+   heuristic is that double-quoting is unnecessary unless the string
+   contains an apostrophe, a comma, or backslash (other than
+   backslash-backslash).  YYSTR is taken from yytname.  If YYRES is
+   null, do not copy; instead, return the length of what the result
+   would have been.  */
+static YYSIZE_T
+yytnamerr (char *yyres, const char *yystr)
+{
+  if (*yystr == '"')
+    {
+      YYSIZE_T yyn = 0;
+      char const *yyp = yystr;
+
+      for (;;)
+	switch (*++yyp)
+	  {
+	  case '\'':
+	  case ',':
+	    goto do_not_strip_quotes;
+
+	  case '\\':
+	    if (*++yyp != '\\')
+	      goto do_not_strip_quotes;
+	    /* Fall through.  */
+	  default:
+	    if (yyres)
+	      yyres[yyn] = *yyp;
+	    yyn++;
+	    break;
+
+	  case '"':
+	    if (yyres)
+	      yyres[yyn] = '\0';
+	    return yyn;
+	  }
+    do_not_strip_quotes: ;
+    }
+
+  if (! yyres)
+    return yystrlen (yystr);
+
+  return yystpcpy (yyres, yystr) - yyres;
+}
+# endif
+
+/* Copy into YYRESULT an error message about the unexpected token
+   YYCHAR while in state YYSTATE.  Return the number of bytes copied,
+   including the terminating null byte.  If YYRESULT is null, do not
+   copy anything; just return the number of bytes that would be
+   copied.  As a special case, return 0 if an ordinary "syntax error"
+   message will do.  Return YYSIZE_MAXIMUM if overflow occurs during
+   size calculation.  */
+static YYSIZE_T
+yysyntax_error (char *yyresult, int yystate, int yychar)
+{
+  int yyn = yypact[yystate];
+
+  if (! (YYPACT_NINF < yyn && yyn <= YYLAST))
+    return 0;
+  else
+    {
+      int yytype = YYTRANSLATE (yychar);
+      YYSIZE_T yysize0 = yytnamerr (0, yytname[yytype]);
+      YYSIZE_T yysize = yysize0;
+      YYSIZE_T yysize1;
+      int yysize_overflow = 0;
+      enum { YYERROR_VERBOSE_ARGS_MAXIMUM = 5 };
+      char const *yyarg[YYERROR_VERBOSE_ARGS_MAXIMUM];
+      int yyx;
+
+# if 0
+      /* This is so xgettext sees the translatable formats that are
+	 constructed on the fly.  */
+      YY_("syntax error, unexpected %s");
+      YY_("syntax error, unexpected %s, expecting %s");
+      YY_("syntax error, unexpected %s, expecting %s or %s");
+      YY_("syntax error, unexpected %s, expecting %s or %s or %s");
+      YY_("syntax error, unexpected %s, expecting %s or %s or %s or %s");
+# endif
+      char *yyfmt;
+      char const *yyf;
+      static char const yyunexpected[] = "syntax error, unexpected %s";
+      static char const yyexpecting[] = ", expecting %s";
+      static char const yyor[] = " or %s";
+      char yyformat[sizeof yyunexpected
+		    + sizeof yyexpecting - 1
+		    + ((YYERROR_VERBOSE_ARGS_MAXIMUM - 2)
+		       * (sizeof yyor - 1))];
+      char const *yyprefix = yyexpecting;
+
+      /* Start YYX at -YYN if negative to avoid negative indexes in
+	 YYCHECK.  */
+      int yyxbegin = yyn < 0 ? -yyn : 0;
+
+      /* Stay within bounds of both yycheck and yytname.  */
+      int yychecklim = YYLAST - yyn + 1;
+      int yyxend = yychecklim < YYNTOKENS ? yychecklim : YYNTOKENS;
+      int yycount = 1;
+
+      yyarg[0] = yytname[yytype];
+      yyfmt = yystpcpy (yyformat, yyunexpected);
+
+      for (yyx = yyxbegin; yyx < yyxend; ++yyx)
+	if (yycheck[yyx + yyn] == yyx && yyx != YYTERROR)
+	  {
+	    if (yycount == YYERROR_VERBOSE_ARGS_MAXIMUM)
+	      {
+		yycount = 1;
+		yysize = yysize0;
+		yyformat[sizeof yyunexpected - 1] = '\0';
+		break;
+	      }
+	    yyarg[yycount++] = yytname[yyx];
+	    yysize1 = yysize + yytnamerr (0, yytname[yyx]);
+	    yysize_overflow |= (yysize1 < yysize);
+	    yysize = yysize1;
+	    yyfmt = yystpcpy (yyfmt, yyprefix);
+	    yyprefix = yyor;
+	  }
+
+      yyf = YY_(yyformat);
+      yysize1 = yysize + yystrlen (yyf);
+      yysize_overflow |= (yysize1 < yysize);
+      yysize = yysize1;
+
+      if (yysize_overflow)
+	return YYSIZE_MAXIMUM;
+
+      if (yyresult)
+	{
+	  /* Avoid sprintf, as that infringes on the user's name space.
+	     Don't have undefined behavior even if the translation
+	     produced a string with the wrong number of "%s"s.  */
+	  char *yyp = yyresult;
+	  int yyi = 0;
+	  while ((*yyp = *yyf) != '\0')
+	    {
+	      if (*yyp == '%' && yyf[1] == 's' && yyi < yycount)
+		{
+		  yyp += yytnamerr (yyp, yyarg[yyi++]);
+		  yyf += 2;
+		}
+	      else
+		{
+		  yyp++;
+		  yyf++;
+		}
+	    }
+	}
+      return yysize;
+    }
+}
+#endif /* YYERROR_VERBOSE */
+
 
 /*-----------------------------------------------.
 | Release the memory associated to this symbol.  |
 `-----------------------------------------------*/
 
+/*ARGSUSED*/
+#if (defined __STDC__ || defined __C99__FUNC__ \
+     || defined __cplusplus || defined _MSC_VER)
 static void
-yydestruct (const char *yymsg,
-            yysymbol_kind_t yykind, YYSTYPE *yyvaluep)
+yydestruct (const char *yymsg, int yytype, YYSTYPE *yyvaluep)
+#else
+static void
+yydestruct (yymsg, yytype, yyvaluep)
+    const char *yymsg;
+    int yytype;
+    YYSTYPE *yyvaluep;
+#endif
 {
-  YY_USE (yyvaluep);
+  YYUSE (yyvaluep);
+
   if (!yymsg)
     yymsg = "Deleting";
-  YY_SYMBOL_PRINT (yymsg, yykind, yyvaluep, yylocationp);
+  YY_SYMBOL_PRINT (yymsg, yytype, yyvaluep, yylocationp);
 
-  YY_IGNORE_MAYBE_UNINITIALIZED_BEGIN
-  YY_USE (yykind);
-  YY_IGNORE_MAYBE_UNINITIALIZED_END
+  switch (yytype)
+    {
+
+      default:
+	break;
+    }
 }
 
+/* Prevent warnings from -Wmissing-prototypes.  */
+#ifdef YYPARSE_PARAM
+#if defined __STDC__ || defined __cplusplus
+int yyparse (void *YYPARSE_PARAM);
+#else
+int yyparse ();
+#endif
+#else /* ! YYPARSE_PARAM */
+#if defined __STDC__ || defined __cplusplus
+int yyparse (void);
+#else
+int yyparse ();
+#endif
+#endif /* ! YYPARSE_PARAM */
 
-/* Lookahead token kind.  */
+
+/* The lookahead symbol.  */
 int yychar;
 
 /* The semantic value of the lookahead symbol.  */
 YYSTYPE yylval;
+
 /* Number of syntax errors so far.  */
 int yynerrs;
 
 
 
+/*-------------------------.
+| yyparse or yypush_parse.  |
+`-------------------------*/
 
-/*----------.
-| yyparse.  |
-`----------*/
-
+#ifdef YYPARSE_PARAM
+#if (defined __STDC__ || defined __C99__FUNC__ \
+     || defined __cplusplus || defined _MSC_VER)
+int
+yyparse (void *YYPARSE_PARAM)
+#else
+int
+yyparse (YYPARSE_PARAM)
+    void *YYPARSE_PARAM;
+#endif
+#else /* ! YYPARSE_PARAM */
+#if (defined __STDC__ || defined __C99__FUNC__ \
+     || defined __cplusplus || defined _MSC_VER)
 int
 yyparse (void)
-{
-    yy_state_fast_t yystate = 0;
-    /* Number of tokens to shift before error messages enabled.  */
-    int yyerrstatus = 0;
+#else
+int
+yyparse ()
 
-    /* Refer to the stacks through separate pointers, to allow yyoverflow
+#endif
+#endif
+{
+
+
+    int yystate;
+    /* Number of tokens to shift before error messages enabled.  */
+    int yyerrstatus;
+
+    /* The stacks and their tools:
+       `yyss': related to states.
+       `yyvs': related to semantic values.
+
+       Refer to the stacks thru separate pointers, to allow yyoverflow
        to reallocate them elsewhere.  */
 
-    /* Their size.  */
-    YYPTRDIFF_T yystacksize = YYINITDEPTH;
+    /* The state stack.  */
+    yytype_int16 yyssa[YYINITDEPTH];
+    yytype_int16 *yyss;
+    yytype_int16 *yyssp;
 
-    /* The state stack: array, bottom, top.  */
-    yy_state_t yyssa[YYINITDEPTH];
-    yy_state_t *yyss = yyssa;
-    yy_state_t *yyssp = yyss;
-
-    /* The semantic value stack: array, bottom, top.  */
+    /* The semantic value stack.  */
     YYSTYPE yyvsa[YYINITDEPTH];
-    YYSTYPE *yyvs = yyvsa;
-    YYSTYPE *yyvsp = yyvs;
+    YYSTYPE *yyvs;
+    YYSTYPE *yyvsp;
+
+    YYSIZE_T yystacksize;
 
   int yyn;
-  /* The return value of yyparse.  */
   int yyresult;
-  /* Lookahead symbol kind.  */
-  yysymbol_kind_t yytoken = YYSYMBOL_YYEMPTY;
+  /* Lookahead token as an internal (translated) token number.  */
+  int yytoken;
   /* The variables used to return semantic value and location from the
      action routines.  */
   YYSTYPE yyval;
 
-
+#if YYERROR_VERBOSE
+  /* Buffer for error messages, and its allocated size.  */
+  char yymsgbuf[128];
+  char *yymsg = yymsgbuf;
+  YYSIZE_T yymsg_alloc = sizeof yymsgbuf;
+#endif
 
 #define YYPOPSTACK(N)   (yyvsp -= (N), yyssp -= (N))
 
@@ -1149,139 +1434,132 @@ yyparse (void)
      Keep to zero when no symbol should be popped.  */
   int yylen = 0;
 
+  yytoken = 0;
+  yyss = yyssa;
+  yyvs = yyvsa;
+  yystacksize = YYINITDEPTH;
+
   YYDPRINTF ((stderr, "Starting parse\n"));
 
+  yystate = 0;
+  yyerrstatus = 0;
+  yynerrs = 0;
   yychar = YYEMPTY; /* Cause a token to be read.  */
+
+  /* Initialize stack pointers.
+     Waste one element of value and location stack
+     so that they stay on the same level as the state stack.
+     The wasted elements are never initialized.  */
+  yyssp = yyss;
+  yyvsp = yyvs;
 
   goto yysetstate;
 
-
 /*------------------------------------------------------------.
-| yynewstate -- push a new state, which is found in yystate.  |
+| yynewstate -- Push a new state, which is found in yystate.  |
 `------------------------------------------------------------*/
-yynewstate:
+ yynewstate:
   /* In all cases, when you get here, the value and location stacks
      have just been pushed.  So pushing a state here evens the stacks.  */
   yyssp++;
 
-
-/*--------------------------------------------------------------------.
-| yysetstate -- set current state (the top of the stack) to yystate.  |
-`--------------------------------------------------------------------*/
-yysetstate:
-  YYDPRINTF ((stderr, "Entering state %d\n", yystate));
-  YY_ASSERT (0 <= yystate && yystate < YYNSTATES);
-  YY_IGNORE_USELESS_CAST_BEGIN
-  *yyssp = YY_CAST (yy_state_t, yystate);
-  YY_IGNORE_USELESS_CAST_END
-  YY_STACK_PRINT (yyss, yyssp);
+ yysetstate:
+  *yyssp = yystate;
 
   if (yyss + yystacksize - 1 <= yyssp)
-#if !defined yyoverflow && !defined YYSTACK_RELOCATE
-    YYNOMEM;
-#else
     {
       /* Get the current used size of the three stacks, in elements.  */
-      YYPTRDIFF_T yysize = yyssp - yyss + 1;
+      YYSIZE_T yysize = yyssp - yyss + 1;
 
-# if defined yyoverflow
+#ifdef yyoverflow
       {
-        /* Give user a chance to reallocate the stack.  Use copies of
-           these so that the &'s don't force the real ones into
-           memory.  */
-        yy_state_t *yyss1 = yyss;
-        YYSTYPE *yyvs1 = yyvs;
+	/* Give user a chance to reallocate the stack.  Use copies of
+	   these so that the &'s don't force the real ones into
+	   memory.  */
+	YYSTYPE *yyvs1 = yyvs;
+	yytype_int16 *yyss1 = yyss;
 
-        /* Each stack pointer address is followed by the size of the
-           data in use in that stack, in bytes.  This used to be a
-           conditional around just the two extra args, but that might
-           be undefined if yyoverflow is a macro.  */
-        yyoverflow (YY_("memory exhausted"),
-                    &yyss1, yysize * YYSIZEOF (*yyssp),
-                    &yyvs1, yysize * YYSIZEOF (*yyvsp),
-                    &yystacksize);
-        yyss = yyss1;
-        yyvs = yyvs1;
+	/* Each stack pointer address is followed by the size of the
+	   data in use in that stack, in bytes.  This used to be a
+	   conditional around just the two extra args, but that might
+	   be undefined if yyoverflow is a macro.  */
+	yyoverflow (YY_("memory exhausted"),
+		    &yyss1, yysize * sizeof (*yyssp),
+		    &yyvs1, yysize * sizeof (*yyvsp),
+		    &yystacksize);
+
+	yyss = yyss1;
+	yyvs = yyvs1;
       }
-# else /* defined YYSTACK_RELOCATE */
+#else /* no yyoverflow */
+# ifndef YYSTACK_RELOCATE
+      goto yyexhaustedlab;
+# else
       /* Extend the stack our own way.  */
       if (YYMAXDEPTH <= yystacksize)
-        YYNOMEM;
+	goto yyexhaustedlab;
       yystacksize *= 2;
       if (YYMAXDEPTH < yystacksize)
-        yystacksize = YYMAXDEPTH;
+	yystacksize = YYMAXDEPTH;
 
       {
-        yy_state_t *yyss1 = yyss;
-        union yyalloc *yyptr =
-          YY_CAST (union yyalloc *,
-                   YYSTACK_ALLOC (YY_CAST (YYSIZE_T, YYSTACK_BYTES (yystacksize))));
-        if (! yyptr)
-          YYNOMEM;
-        YYSTACK_RELOCATE (yyss_alloc, yyss);
-        YYSTACK_RELOCATE (yyvs_alloc, yyvs);
+	yytype_int16 *yyss1 = yyss;
+	union yyalloc *yyptr =
+	  (union yyalloc *) YYSTACK_ALLOC (YYSTACK_BYTES (yystacksize));
+	if (! yyptr)
+	  goto yyexhaustedlab;
+	YYSTACK_RELOCATE (yyss_alloc, yyss);
+	YYSTACK_RELOCATE (yyvs_alloc, yyvs);
 #  undef YYSTACK_RELOCATE
-        if (yyss1 != yyssa)
-          YYSTACK_FREE (yyss1);
+	if (yyss1 != yyssa)
+	  YYSTACK_FREE (yyss1);
       }
 # endif
+#endif /* no yyoverflow */
 
       yyssp = yyss + yysize - 1;
       yyvsp = yyvs + yysize - 1;
 
-      YY_IGNORE_USELESS_CAST_BEGIN
-      YYDPRINTF ((stderr, "Stack size increased to %ld\n",
-                  YY_CAST (long, yystacksize)));
-      YY_IGNORE_USELESS_CAST_END
+      YYDPRINTF ((stderr, "Stack size increased to %lu\n",
+		  (unsigned long int) yystacksize));
 
       if (yyss + yystacksize - 1 <= yyssp)
-        YYABORT;
+	YYABORT;
     }
-#endif /* !defined yyoverflow && !defined YYSTACK_RELOCATE */
 
+  YYDPRINTF ((stderr, "Entering state %d\n", yystate));
 
   if (yystate == YYFINAL)
     YYACCEPT;
 
   goto yybackup;
 
-
 /*-----------.
 | yybackup.  |
 `-----------*/
 yybackup:
+
   /* Do appropriate processing given the current state.  Read a
      lookahead token if we need one and don't already have one.  */
 
   /* First try to decide what to do without reference to lookahead token.  */
   yyn = yypact[yystate];
-  if (yypact_value_is_default (yyn))
+  if (yyn == YYPACT_NINF)
     goto yydefault;
 
   /* Not known => get a lookahead token if don't already have one.  */
 
-  /* YYCHAR is either empty, or end-of-input, or a valid lookahead.  */
+  /* YYCHAR is either YYEMPTY or YYEOF or a valid lookahead symbol.  */
   if (yychar == YYEMPTY)
     {
-      YYDPRINTF ((stderr, "Reading a token\n"));
-      yychar = yylex ();
+      YYDPRINTF ((stderr, "Reading a token: "));
+      yychar = YYLEX;
     }
 
   if (yychar <= YYEOF)
     {
-      yychar = YYEOF;
-      yytoken = YYSYMBOL_YYEOF;
+      yychar = yytoken = YYEOF;
       YYDPRINTF ((stderr, "Now at end of input.\n"));
-    }
-  else if (yychar == YYerror)
-    {
-      /* The scanner already issued an error message, process directly
-         to error recovery.  But do not keep the error token as
-         lookahead, it is too special and may lead us to an endless
-         loop in error recovery. */
-      yychar = YYUNDEF;
-      yytoken = YYSYMBOL_YYerror;
-      goto yyerrlab1;
     }
   else
     {
@@ -1297,8 +1575,8 @@ yybackup:
   yyn = yytable[yyn];
   if (yyn <= 0)
     {
-      if (yytable_value_is_error (yyn))
-        goto yyerrlab;
+      if (yyn == 0 || yyn == YYTABLE_NINF)
+	goto yyerrlab;
       yyn = -yyn;
       goto yyreduce;
     }
@@ -1310,13 +1588,13 @@ yybackup:
 
   /* Shift the lookahead token.  */
   YY_SYMBOL_PRINT ("Shifting", yytoken, &yylval, &yylloc);
-  yystate = yyn;
-  YY_IGNORE_MAYBE_UNINITIALIZED_BEGIN
-  *++yyvsp = yylval;
-  YY_IGNORE_MAYBE_UNINITIALIZED_END
 
   /* Discard the shifted token.  */
   yychar = YYEMPTY;
+
+  yystate = yyn;
+  *++yyvsp = yylval;
+
   goto yynewstate;
 
 
@@ -1331,14 +1609,14 @@ yydefault:
 
 
 /*-----------------------------.
-| yyreduce -- do a reduction.  |
+| yyreduce -- Do a reduction.  |
 `-----------------------------*/
 yyreduce:
   /* yyn is the number of a rule to reduce with.  */
   yylen = yyr2[yyn];
 
   /* If YYLEN is nonzero, implement the default value of the action:
-     '$$ = $1'.
+     `$$ = $1'.
 
      Otherwise, the following line sets YYVAL to garbage.
      This behavior is undocumented and Bison
@@ -1351,533 +1629,721 @@ yyreduce:
   YY_REDUCE_PRINT (yyn);
   switch (yyn)
     {
-  case 2: /* program: stmt_list  */
-#line 67 "parser.y"
-              {
+        case 2:
+
+/* Line 1455 of yacc.c  */
+#line 71 "parser.y"
+    {
                  //symbolTable.print();
-              }
-#line 1360 "parser.tab.cpp"
+              ;}
     break;
 
-  case 3: /* stmt_list: stmt stmt_list  */
-#line 74 "parser.y"
-              {
-              }
-#line 1367 "parser.tab.cpp"
+  case 3:
+
+/* Line 1455 of yacc.c  */
+#line 78 "parser.y"
+    {
+                (yyval.exprVal) = newexpr(nil_e);
+                (yyval.exprVal)->nextlist = merge((yyvsp[(1) - (2)].exprVal)->nextlist, (yyvsp[(2) - (2)].exprVal)->nextlist);
+              ;}
     break;
 
-  case 4: /* stmt_list: %empty  */
-#line 77 "parser.y"
-              {
-              }
-#line 1374 "parser.tab.cpp"
+  case 4:
+
+/* Line 1455 of yacc.c  */
+#line 83 "parser.y"
+    {
+                 (yyval.exprVal) = newexpr(nil_e);  // Empty statement list has empty nextlist
+              ;}
     break;
 
-  case 10: /* stmt: BREAK SEMI  */
-#line 87 "parser.y"
-              {
+  case 5:
+
+/* Line 1455 of yacc.c  */
+#line 88 "parser.y"
+    {
+                  (yyval.exprVal) = newexpr(nil_e);
+                  // No nextlist needs to be added here
+                ;}
+    break;
+
+  case 6:
+
+/* Line 1455 of yacc.c  */
+#line 92 "parser.y"
+    {
+                  (yyval.exprVal) = (yyvsp[(1) - (1)].exprVal);  // Pass through the nextlist from ifstmt
+                ;}
+    break;
+
+  case 7:
+
+/* Line 1455 of yacc.c  */
+#line 95 "parser.y"
+    {
+                  (yyval.exprVal) = (yyvsp[(1) - (1)].exprVal);  // Pass through the nextlist from whilestmt
+                ;}
+    break;
+
+  case 8:
+
+/* Line 1455 of yacc.c  */
+#line 98 "parser.y"
+    {
+                  (yyval.exprVal) = (yyvsp[(1) - (1)].exprVal);  // Pass through the nextlist from forstmt
+                ;}
+    break;
+
+  case 9:
+
+/* Line 1455 of yacc.c  */
+#line 101 "parser.y"
+    {
+                  (yyval.exprVal) = newexpr(nil_e);  // No nextlist needed for return
+                ;}
+    break;
+
+  case 10:
+
+/* Line 1455 of yacc.c  */
+#line 105 "parser.y"
+    {
                   if (!contextTracker.isInLoop()) {
                       std::cerr << "Error at line " << yylineno << ": 'break' statement must be inside a loop" << std::endl;
                       YYERROR;
                   }
-              }
-#line 1385 "parser.tab.cpp"
+                   (yyval.exprVal) = newexpr(nil_e);
+                  (yyval.exprVal)->breaklist = newlist(nextquad());
+                  emit(jump, nullptr, nullptr, nullptr);
+              ;}
     break;
 
-  case 11: /* stmt: CONTINUE SEMI  */
-#line 94 "parser.y"
-              {
+  case 11:
+
+/* Line 1455 of yacc.c  */
+#line 115 "parser.y"
+    {
                   if (!contextTracker.isInLoop()) {
                       std::cerr << "Error at line " << yylineno << ": 'continue' statement must be inside a loop" << std::endl;
                       YYERROR;
                   }
-              }
-#line 1396 "parser.tab.cpp"
+                  (yyval.exprVal) = newexpr(nil_e);
+                  (yyval.exprVal)->continuelist = newlist(nextquad());
+                  emit(jump, nullptr, nullptr, nullptr);
+              ;}
     break;
 
-  case 15: /* expr: assignexpr  */
-#line 105 "parser.y"
-                         { (yyval.exprVal) = (yyvsp[0].exprVal); }
-#line 1402 "parser.tab.cpp"
+  case 12:
+
+/* Line 1455 of yacc.c  */
+#line 124 "parser.y"
+    {
+                (yyval.exprVal) = (yyvsp[(1) - (1)].exprVal);  // Pass through the nextlist from block
+              ;}
     break;
 
-  case 16: /* expr: expr PLUS expr  */
-#line 107 "parser.y"
-                   {
+  case 13:
+
+/* Line 1455 of yacc.c  */
+#line 127 "parser.y"
+    {
+                (yyval.exprVal) = newexpr(nil_e);  // Function definitions don't need a nextlist
+              ;}
+    break;
+
+  case 14:
+
+/* Line 1455 of yacc.c  */
+#line 130 "parser.y"
+    {
+                (yyval.exprVal) = newexpr(nil_e);  // Empty statements don't need a nextlist
+              ;}
+    break;
+
+  case 15:
+
+/* Line 1455 of yacc.c  */
+#line 135 "parser.y"
+    { (yyval.exprVal) = (yyvsp[(1) - (1)].exprVal); ;}
+    break;
+
+  case 16:
+
+/* Line 1455 of yacc.c  */
+#line 137 "parser.y"
+    {
     expr* tempLeft = newtemp();
-    emit(assign, (yyvsp[-2].exprVal), nullptr, tempLeft);
+    emit(assign, (yyvsp[(1) - (3)].exprVal), nullptr, tempLeft);
 
     expr* tempRight = newtemp();
-    emit(assign, (yyvsp[0].exprVal), nullptr, tempRight);
+    emit(assign, (yyvsp[(3) - (3)].exprVal), nullptr, tempRight);
 
     expr* resultTemp = newtemp();
     emit(add, tempLeft, tempRight, resultTemp);
 
     (yyval.exprVal) = newexpr(arithexpr_e);
     (yyval.exprVal)->sym = resultTemp->sym;
-    }
-#line 1420 "parser.tab.cpp"
+    ;}
     break;
 
-  case 17: /* expr: expr MINUS expr  */
-#line 120 "parser.y"
-                    {
+  case 17:
+
+/* Line 1455 of yacc.c  */
+#line 150 "parser.y"
+    {
     expr* tempLeft = newtemp();
-    emit(assign, (yyvsp[-2].exprVal), nullptr, tempLeft);
+    emit(assign, (yyvsp[(1) - (3)].exprVal), nullptr, tempLeft);
 
     expr* tempRight = newtemp();
-    emit(assign, (yyvsp[0].exprVal), nullptr, tempRight);
+    emit(assign, (yyvsp[(3) - (3)].exprVal), nullptr, tempRight);
 
     expr* resultTemp = newtemp();
     emit(sub, tempLeft, tempRight, resultTemp);
 
     (yyval.exprVal) = newexpr(arithexpr_e);
     (yyval.exprVal)->sym = resultTemp->sym;
-  }
-#line 1438 "parser.tab.cpp"
+  ;}
     break;
 
-  case 18: /* expr: expr MULTI expr  */
-#line 133 "parser.y"
-                    {
+  case 18:
+
+/* Line 1455 of yacc.c  */
+#line 163 "parser.y"
+    {
     expr* tempLeft = newtemp();
-    emit(assign, (yyvsp[-2].exprVal), nullptr, tempLeft);
+    emit(assign, (yyvsp[(1) - (3)].exprVal), nullptr, tempLeft);
 
     expr* tempRight = newtemp();
-    emit(assign, (yyvsp[0].exprVal), nullptr, tempRight);
+    emit(assign, (yyvsp[(3) - (3)].exprVal), nullptr, tempRight);
 
     expr* resultTemp = newtemp();
     emit(mul, tempLeft, tempRight, resultTemp);
 
     (yyval.exprVal) = newexpr(arithexpr_e);
     (yyval.exprVal)->sym = resultTemp->sym;
-  }
-#line 1456 "parser.tab.cpp"
+  ;}
     break;
 
-  case 19: /* expr: expr DIV expr  */
-#line 146 "parser.y"
-                  {
+  case 19:
+
+/* Line 1455 of yacc.c  */
+#line 176 "parser.y"
+    {
     expr* tempLeft = newtemp();
-    emit(assign, (yyvsp[-2].exprVal), nullptr, tempLeft);
+    emit(assign, (yyvsp[(1) - (3)].exprVal), nullptr, tempLeft);
 
     expr* tempRight = newtemp();
-    emit(assign, (yyvsp[0].exprVal), nullptr, tempRight);
+    emit(assign, (yyvsp[(3) - (3)].exprVal), nullptr, tempRight);
 
     expr* resultTemp = newtemp();
     emit(divi, tempLeft, tempRight, resultTemp);
 
     (yyval.exprVal) = newexpr(arithexpr_e);
     (yyval.exprVal)->sym = resultTemp->sym;
-  }
-#line 1474 "parser.tab.cpp"
+  ;}
     break;
 
-  case 20: /* expr: expr MOD expr  */
-#line 159 "parser.y"
-                  {
+  case 20:
+
+/* Line 1455 of yacc.c  */
+#line 189 "parser.y"
+    {
     expr* tempLeft = newtemp();
-    emit(assign, (yyvsp[-2].exprVal), nullptr, tempLeft);
+    emit(assign, (yyvsp[(1) - (3)].exprVal), nullptr, tempLeft);
 
     expr* tempRight = newtemp();
-    emit(assign, (yyvsp[0].exprVal), nullptr, tempRight);
+    emit(assign, (yyvsp[(3) - (3)].exprVal), nullptr, tempRight);
 
     expr* resultTemp = newtemp();
     emit(mod, tempLeft, tempRight, resultTemp);
 
     (yyval.exprVal) = newexpr(arithexpr_e);
     (yyval.exprVal)->sym = resultTemp->sym;
-  }
-#line 1492 "parser.tab.cpp"
+  ;}
     break;
 
-  case 21: /* expr: expr GT expr  */
-#line 172 "parser.y"
-                         {
-      (yyval.exprVal) = newexpr(boolexpr_e);
-      expr* tmp = newtemp();
-      (yyval.exprVal)->sym = tmp->sym;
-      emit(if_greater, (yyvsp[-2].exprVal), (yyvsp[0].exprVal), (yyval.exprVal));
-    }
-#line 1503 "parser.tab.cpp"
-    break;
+  case 21:
 
-  case 22: /* expr: expr GTE expr  */
-#line 178 "parser.y"
-                         {
-      (yyval.exprVal) = newexpr(boolexpr_e);
-      expr* tmp = newtemp();
-      (yyval.exprVal)->sym = tmp->sym;
-      emit(if_greatereq, (yyvsp[-2].exprVal), (yyvsp[0].exprVal), (yyval.exprVal));
-    }
-#line 1514 "parser.tab.cpp"
-    break;
-
-  case 23: /* expr: expr LT expr  */
-#line 184 "parser.y"
-                         {
-      (yyval.exprVal) = newexpr(boolexpr_e);
-      expr* tmp = newtemp();
-      (yyval.exprVal)->sym = tmp->sym;
-      emit(if_less, (yyvsp[-2].exprVal), (yyvsp[0].exprVal), (yyval.exprVal));
-    }
-#line 1525 "parser.tab.cpp"
-    break;
-
-  case 24: /* expr: expr LTE expr  */
-#line 190 "parser.y"
-                         {
-      (yyval.exprVal) = newexpr(boolexpr_e);
-      expr* tmp = newtemp();
-      (yyval.exprVal)->sym = tmp->sym;
-      emit(if_lesseq, (yyvsp[-2].exprVal), (yyvsp[0].exprVal), (yyval.exprVal));
-    }
-#line 1536 "parser.tab.cpp"
-    break;
-
-  case 25: /* expr: expr EQUAL expr  */
-#line 196 "parser.y"
-                         {
-      (yyval.exprVal) = newexpr(boolexpr_e);
-      expr* tmp = newtemp();
-      (yyval.exprVal)->sym = tmp->sym;
-      emit(if_eq, (yyvsp[-2].exprVal), (yyvsp[0].exprVal), (yyval.exprVal));
-    }
-#line 1547 "parser.tab.cpp"
-    break;
-
-  case 26: /* expr: expr NEQUAL expr  */
+/* Line 1455 of yacc.c  */
 #line 202 "parser.y"
-                         {
-      (yyval.exprVal) = newexpr(boolexpr_e);
-      expr* tmp = newtemp();
-      (yyval.exprVal)->sym = tmp->sym;
-      emit(if_noteq, (yyvsp[-2].exprVal), (yyvsp[0].exprVal), (yyval.exprVal));
-    }
-#line 1558 "parser.tab.cpp"
+    {
+       (yyval.exprVal) = newexpr(boolexpr_e);
+    
+        // Set up for backpatching
+        (yyval.exprVal)->truelist = newlist(nextquad());
+        (yyval.exprVal)->falselist = newlist(nextquad() + 1);
+        
+        // Emit the conditional jump (will be backpatched later)
+        emit(if_greater, (yyvsp[(1) - (3)].exprVal), (yyvsp[(3) - (3)].exprVal), nullptr);
+        
+        // Emit the unconditional jump for the false case (will be backpatched later)
+        emit(jump, nullptr, nullptr, nullptr);
+    ;}
     break;
 
-  case 27: /* expr: expr AND expr  */
-#line 208 "parser.y"
-                         {
-      (yyval.exprVal) = newexpr(boolexpr_e);
-      expr* tmp = newtemp();
-      (yyval.exprVal)->sym = tmp->sym;
-      emit(and_, (yyvsp[-2].exprVal), (yyvsp[0].exprVal), (yyval.exprVal));
-    }
-#line 1569 "parser.tab.cpp"
+  case 22:
+
+/* Line 1455 of yacc.c  */
+#line 215 "parser.y"
+    {
+        (yyval.exprVal) = newexpr(boolexpr_e);
+    
+        // Set up for backpatching
+        (yyval.exprVal)->truelist = newlist(nextquad());
+        (yyval.exprVal)->falselist = newlist(nextquad() + 1);
+        
+        // Emit the conditional jump (will be backpatched later)
+        emit(if_greatereq, (yyvsp[(1) - (3)].exprVal), (yyvsp[(3) - (3)].exprVal), nullptr);
+        
+        // Emit the unconditional jump for the false case (will be backpatched later)
+        emit(jump, nullptr, nullptr, nullptr);
+    ;}
     break;
 
-  case 28: /* expr: expr OR expr  */
-#line 214 "parser.y"
-                         {
-      (yyval.exprVal) = newexpr(boolexpr_e);
-      expr* tmp = newtemp();
-      (yyval.exprVal)->sym = tmp->sym;
-      emit(or_, (yyvsp[-2].exprVal), (yyvsp[0].exprVal), (yyval.exprVal));
-    }
-#line 1580 "parser.tab.cpp"
+  case 23:
+
+/* Line 1455 of yacc.c  */
+#line 228 "parser.y"
+    {
+        (yyval.exprVal) = newexpr(boolexpr_e);
+    
+        // Set up for backpatching
+        (yyval.exprVal)->truelist = newlist(nextquad());
+        (yyval.exprVal)->falselist = newlist(nextquad() + 1);
+        
+        // Emit the conditional jump (will be backpatched later)
+        emit(if_less, (yyvsp[(1) - (3)].exprVal), (yyvsp[(3) - (3)].exprVal), nullptr);
+        
+        // Emit the unconditional jump for the false case (will be backpatched later)
+        emit(jump, nullptr, nullptr, nullptr);
+    ;}
     break;
 
-  case 29: /* expr: MINUS expr  */
-#line 221 "parser.y"
-                            {
+  case 24:
+
+/* Line 1455 of yacc.c  */
+#line 241 "parser.y"
+    {
+        (yyval.exprVal) = newexpr(boolexpr_e);
+    
+        // Set up for backpatching
+        (yyval.exprVal)->truelist = newlist(nextquad());
+        (yyval.exprVal)->falselist = newlist(nextquad() + 1);
+        
+        // Emit the conditional jump (will be backpatched later)
+        emit(if_lesseq, (yyvsp[(1) - (3)].exprVal), (yyvsp[(3) - (3)].exprVal), nullptr);
+        
+        // Emit the unconditional jump for the false case (will be backpatched later)
+        emit(jump, nullptr, nullptr, nullptr);
+    ;}
+    break;
+
+  case 25:
+
+/* Line 1455 of yacc.c  */
+#line 254 "parser.y"
+    {
+      (yyval.exprVal) = newexpr(boolexpr_e);
+    
+        // Set up for backpatching
+        (yyval.exprVal)->truelist = newlist(nextquad());
+        (yyval.exprVal)->falselist = newlist(nextquad() + 1);
+        
+        // Emit the conditional jump (will be backpatched later)
+        emit(if_eq, (yyvsp[(1) - (3)].exprVal), (yyvsp[(3) - (3)].exprVal), nullptr);
+        
+        // Emit the unconditional jump for the false case (will be backpatched later)
+        emit(jump, nullptr, nullptr, nullptr);
+    ;}
+    break;
+
+  case 26:
+
+/* Line 1455 of yacc.c  */
+#line 267 "parser.y"
+    {
+       (yyval.exprVal) = newexpr(boolexpr_e);
+    
+        // Set up for backpatching
+        (yyval.exprVal)->truelist = newlist(nextquad());
+        (yyval.exprVal)->falselist = newlist(nextquad() + 1);
+        
+        // Emit the conditional jump (will be backpatched later)
+        emit(if_noteq, (yyvsp[(1) - (3)].exprVal), (yyvsp[(3) - (3)].exprVal), nullptr);
+        
+        // Emit the unconditional jump for the false case (will be backpatched later)
+        emit(jump, nullptr, nullptr, nullptr);
+    ;}
+    break;
+
+  case 27:
+
+/* Line 1455 of yacc.c  */
+#line 280 "parser.y"
+    {
+    (yyval.exprVal) = newexpr(boolexpr_e);
+    
+    // Backpatch the true cases from first expr to evaluate second expr
+    backpatch((yyvsp[(1) - (4)].exprVal)->truelist, (yyvsp[(3) - (4)].quad));
+    
+    // Result is true only if both expressions are true
+    (yyval.exprVal)->truelist = (yyvsp[(4) - (4)].exprVal)->truelist;
+    
+    // Result is false if either expression is false
+    (yyval.exprVal)->falselist = merge((yyvsp[(1) - (4)].exprVal)->falselist, (yyvsp[(4) - (4)].exprVal)->falselist);
+;}
+    break;
+
+  case 28:
+
+/* Line 1455 of yacc.c  */
+#line 292 "parser.y"
+    {
+    (yyval.exprVal) = newexpr(boolexpr_e);
+    
+    // Backpatch the false cases from first expr to evaluate second expr
+    backpatch((yyvsp[(1) - (4)].exprVal)->falselist, (yyvsp[(3) - (4)].quad));
+    
+    // Result is true if either expression is true
+    (yyval.exprVal)->truelist = merge((yyvsp[(1) - (4)].exprVal)->truelist, (yyvsp[(4) - (4)].exprVal)->truelist);
+    
+    // Result is false only if both expressions are false
+    (yyval.exprVal)->falselist = (yyvsp[(4) - (4)].exprVal)->falselist;
+;}
+    break;
+
+  case 29:
+
+/* Line 1455 of yacc.c  */
+#line 304 "parser.y"
+    {
       (yyval.exprVal) = newexpr(arithexpr_e);
       expr* tmp = newtemp();
       (yyval.exprVal)->sym = tmp->sym;
-      emit(uminus, (yyvsp[0].exprVal), nullptr, (yyval.exprVal));
-    }
-#line 1591 "parser.tab.cpp"
+      emit(uminus, (yyvsp[(2) - (2)].exprVal), nullptr, (yyval.exprVal));
+    ;}
     break;
 
-  case 30: /* expr: NOT expr  */
-#line 227 "parser.y"
-                         {
-      (yyval.exprVal) = newexpr(boolexpr_e);
-      expr* tmp = newtemp();
-      (yyval.exprVal)->sym = tmp->sym;
-      emit(not_, (yyvsp[0].exprVal), nullptr, (yyval.exprVal));
-    }
-#line 1602 "parser.tab.cpp"
-    break;
+  case 30:
 
-  case 31: /* expr: INC lvalue  */
-#line 234 "parser.y"
-                         {
-      if (!checkAssignable(symbolTable, (yyvsp[0].exprVal)->sym, yylineno)) YYERROR;
-      expr* one = newexpr_constnum(1);
-      expr* tmp = newtemp();
-      emit(add, (yyvsp[0].exprVal), one, tmp);
-      emit(assign, tmp, nullptr, (yyvsp[0].exprVal));
-      (yyval.exprVal) = (yyvsp[0].exprVal);
-    }
-#line 1615 "parser.tab.cpp"
-    break;
-
-  case 32: /* expr: lvalue INC  */
-#line 242 "parser.y"
-                         {
-      if (!checkAssignable(symbolTable, (yyvsp[-1].exprVal)->sym, yylineno)) YYERROR;
-      expr* one = newexpr_constnum(1);
-      expr* tmp = newtemp();
-      emit(add, (yyvsp[-1].exprVal), one, tmp);
-      emit(assign, tmp, nullptr, (yyvsp[-1].exprVal));
-      (yyval.exprVal) = (yyvsp[-1].exprVal);
-    }
-#line 1628 "parser.tab.cpp"
-    break;
-
-  case 33: /* expr: DEC lvalue  */
-#line 250 "parser.y"
-                         {
-      if (!checkAssignable(symbolTable, (yyvsp[0].exprVal)->sym, yylineno)) YYERROR;
-      expr* one = newexpr_constnum(1);
-      expr* tmp = newtemp();
-      emit(sub, (yyvsp[0].exprVal), one, tmp);
-      emit(assign, tmp, nullptr, (yyvsp[0].exprVal));
-      (yyval.exprVal) = (yyvsp[0].exprVal);
-    }
-#line 1641 "parser.tab.cpp"
-    break;
-
-  case 34: /* expr: lvalue DEC  */
-#line 258 "parser.y"
-                         {
-      if (!checkAssignable(symbolTable, (yyvsp[-1].exprVal)->sym, yylineno)) YYERROR;
-      expr* one = newexpr_constnum(1);
-      expr* tmp = newtemp();
-      emit(sub, (yyvsp[-1].exprVal), one, tmp);
-      emit(assign, tmp, nullptr, (yyvsp[-1].exprVal));
-      (yyval.exprVal) = (yyvsp[-1].exprVal);
-    }
-#line 1654 "parser.tab.cpp"
-    break;
-
-  case 35: /* expr: factor  */
-#line 267 "parser.y"
-                         { (yyval.exprVal) = (yyvsp[0].exprVal); }
-#line 1660 "parser.tab.cpp"
-    break;
-
-  case 36: /* factor: LP expr RP  */
-#line 271 "parser.y"
-            {
-                /* just unwrap the expr inside the () */
-                (yyval.exprVal) = (yyvsp[-1].exprVal);
-                }
-#line 1669 "parser.tab.cpp"
-    break;
-
-  case 37: /* factor: primary  */
-#line 278 "parser.y"
-                {
-                if ((yyvsp[0].exprVal)->type == tableitem_e) {
-                    (yyval.exprVal) = emit_iftableitem((yyvsp[0].exprVal));
-                } else {
-                    (yyval.exprVal) = (yyvsp[0].exprVal);
-                }
-                }
-#line 1681 "parser.tab.cpp"
-    break;
-
-  case 38: /* assignexpr: lvalue ASSIGN expr  */
-#line 289 "parser.y"
-                       {
-      if (!checkAssignable(symbolTable, (yyvsp[-2].exprVal)->sym, yylineno)) YYERROR;
-
-      if ((yyvsp[-2].exprVal)->type == tableitem_e) {
-        emit(tablesetelem, (yyvsp[-2].exprVal), (yyvsp[-2].exprVal)->index, (yyvsp[0].exprVal));
-      } else {
-        emit(assign, (yyvsp[0].exprVal), nullptr, (yyvsp[-2].exprVal));
-      }
-      (yyval.exprVal) = (yyvsp[-2].exprVal);
-    }
-#line 1696 "parser.tab.cpp"
-    break;
-
-  case 39: /* primary: lvalue  */
-#line 302 "parser.y"
-                          { (yyval.exprVal) = (yyvsp[0].exprVal); }
-#line 1702 "parser.tab.cpp"
-    break;
-
-  case 40: /* primary: normal_call  */
-#line 303 "parser.y"
-                          { (yyval.exprVal) = (yyvsp[0].exprVal); }
-#line 1708 "parser.tab.cpp"
-    break;
-
-  case 41: /* primary: method_call  */
-#line 304 "parser.y"
-                          { (yyval.exprVal) = (yyvsp[0].exprVal); }
-#line 1714 "parser.tab.cpp"
-    break;
-
-  case 42: /* primary: %empty  */
-#line 305 "parser.y"
-                          { /* table literals TBD */ }
-#line 1720 "parser.tab.cpp"
-    break;
-
-  case 43: /* primary: LP funcdef RP  */
-#line 306 "parser.y"
-                          { (yyval.exprVal) = (yyvsp[-1].exprVal); }
-#line 1726 "parser.tab.cpp"
-    break;
-
-  case 44: /* primary: INTEGER  */
-#line 307 "parser.y"
-                          {
-      (yyval.exprVal) = newexpr(constnum_e);  (yyval.exprVal)->numConst  = (yyvsp[0].intval);
-    }
-#line 1734 "parser.tab.cpp"
-    break;
-
-  case 45: /* primary: FLOAT  */
+/* Line 1455 of yacc.c  */
 #line 310 "parser.y"
-                          {
-      (yyval.exprVal) = newexpr(constnum_e);  (yyval.exprVal)->numConst  = (yyvsp[0].floatval);
-    }
-#line 1742 "parser.tab.cpp"
+    {
+    (yyval.exprVal) = newexpr(boolexpr_e);
+    
+    // Swap truelist and falselist
+    (yyval.exprVal)->truelist = (yyvsp[(2) - (2)].exprVal)->falselist;
+    (yyval.exprVal)->falselist = (yyvsp[(2) - (2)].exprVal)->truelist;
+;}
     break;
 
-  case 46: /* primary: STRING  */
-#line 313 "parser.y"
-                          {
-      (yyval.exprVal) = newexpr(conststring_e); (yyval.exprVal)->strConst = *(yyvsp[0].str);
-    }
-#line 1750 "parser.tab.cpp"
+  case 31:
+
+/* Line 1455 of yacc.c  */
+#line 318 "parser.y"
+    {
+      if (!checkAssignable(symbolTable, (yyvsp[(2) - (2)].exprVal)->sym, yylineno)) YYERROR;
+      expr* one = newexpr_constnum(1);
+      expr* tmp = newtemp();
+      emit(add, (yyvsp[(2) - (2)].exprVal), one, tmp);
+      emit(assign, tmp, nullptr, (yyvsp[(2) - (2)].exprVal));
+      (yyval.exprVal) = (yyvsp[(2) - (2)].exprVal);
+    ;}
     break;
 
-  case 47: /* primary: TRUE  */
-#line 316 "parser.y"
-                          {
+  case 32:
+
+/* Line 1455 of yacc.c  */
+#line 326 "parser.y"
+    {
+      if (!checkAssignable(symbolTable, (yyvsp[(1) - (2)].exprVal)->sym, yylineno)) YYERROR;
+      expr* one = newexpr_constnum(1);
+      expr* tmp = newtemp();
+      emit(add, (yyvsp[(1) - (2)].exprVal), one, tmp);
+      emit(assign, tmp, nullptr, (yyvsp[(1) - (2)].exprVal));
+      (yyval.exprVal) = (yyvsp[(1) - (2)].exprVal);
+    ;}
+    break;
+
+  case 33:
+
+/* Line 1455 of yacc.c  */
+#line 334 "parser.y"
+    {
+      if (!checkAssignable(symbolTable, (yyvsp[(2) - (2)].exprVal)->sym, yylineno)) YYERROR;
+      expr* one = newexpr_constnum(1);
+      expr* tmp = newtemp();
+      emit(sub, (yyvsp[(2) - (2)].exprVal), one, tmp);
+      emit(assign, tmp, nullptr, (yyvsp[(2) - (2)].exprVal));
+      (yyval.exprVal) = (yyvsp[(2) - (2)].exprVal);
+    ;}
+    break;
+
+  case 34:
+
+/* Line 1455 of yacc.c  */
+#line 342 "parser.y"
+    {
+      if (!checkAssignable(symbolTable, (yyvsp[(1) - (2)].exprVal)->sym, yylineno)) YYERROR;
+      expr* one = newexpr_constnum(1);
+      expr* tmp = newtemp();
+      emit(sub, (yyvsp[(1) - (2)].exprVal), one, tmp);
+      emit(assign, tmp, nullptr, (yyvsp[(1) - (2)].exprVal));
+      (yyval.exprVal) = (yyvsp[(1) - (2)].exprVal);
+    ;}
+    break;
+
+  case 35:
+
+/* Line 1455 of yacc.c  */
+#line 351 "parser.y"
+    { (yyval.exprVal) = (yyvsp[(1) - (1)].exprVal); ;}
+    break;
+
+  case 36:
+
+/* Line 1455 of yacc.c  */
+#line 355 "parser.y"
+    {
+                /* just unwrap the expr inside the () */
+                (yyval.exprVal) = (yyvsp[(2) - (3)].exprVal);
+                ;}
+    break;
+
+  case 37:
+
+/* Line 1455 of yacc.c  */
+#line 362 "parser.y"
+    {
+                if ((yyvsp[(1) - (1)].exprVal)->type == tableitem_e) {
+                    (yyval.exprVal) = emit_iftableitem((yyvsp[(1) - (1)].exprVal));
+                } else {
+                    (yyval.exprVal) = (yyvsp[(1) - (1)].exprVal);
+                }
+                ;}
+    break;
+
+  case 38:
+
+/* Line 1455 of yacc.c  */
+#line 373 "parser.y"
+    {
+      if (!checkAssignable(symbolTable, (yyvsp[(1) - (3)].exprVal)->sym, yylineno)) YYERROR;
+
+      if ((yyvsp[(1) - (3)].exprVal)->type == tableitem_e) {
+        emit(tablesetelem, (yyvsp[(1) - (3)].exprVal), (yyvsp[(1) - (3)].exprVal)->index, (yyvsp[(3) - (3)].exprVal));
+      } else {
+        emit(assign, (yyvsp[(3) - (3)].exprVal), nullptr, (yyvsp[(1) - (3)].exprVal));
+      }
+      (yyval.exprVal) = (yyvsp[(1) - (3)].exprVal);
+    ;}
+    break;
+
+  case 39:
+
+/* Line 1455 of yacc.c  */
+#line 386 "parser.y"
+    { (yyval.exprVal) = (yyvsp[(1) - (1)].exprVal); ;}
+    break;
+
+  case 40:
+
+/* Line 1455 of yacc.c  */
+#line 387 "parser.y"
+    { (yyval.exprVal) = (yyvsp[(1) - (1)].exprVal); ;}
+    break;
+
+  case 41:
+
+/* Line 1455 of yacc.c  */
+#line 388 "parser.y"
+    { (yyval.exprVal) = (yyvsp[(1) - (1)].exprVal); ;}
+    break;
+
+  case 42:
+
+/* Line 1455 of yacc.c  */
+#line 389 "parser.y"
+    { /* table literals TBD */ ;}
+    break;
+
+  case 43:
+
+/* Line 1455 of yacc.c  */
+#line 390 "parser.y"
+    { (yyval.exprVal) = (yyvsp[(2) - (3)].exprVal); ;}
+    break;
+
+  case 44:
+
+/* Line 1455 of yacc.c  */
+#line 391 "parser.y"
+    {
+      (yyval.exprVal) = newexpr(constnum_e);  (yyval.exprVal)->numConst  = (yyvsp[(1) - (1)].intval);
+    ;}
+    break;
+
+  case 45:
+
+/* Line 1455 of yacc.c  */
+#line 394 "parser.y"
+    {
+      (yyval.exprVal) = newexpr(constnum_e);  (yyval.exprVal)->numConst  = (yyvsp[(1) - (1)].floatval);
+    ;}
+    break;
+
+  case 46:
+
+/* Line 1455 of yacc.c  */
+#line 397 "parser.y"
+    {
+      (yyval.exprVal) = newexpr(conststring_e); (yyval.exprVal)->strConst = *(yyvsp[(1) - (1)].str);
+    ;}
+    break;
+
+  case 47:
+
+/* Line 1455 of yacc.c  */
+#line 400 "parser.y"
+    {
       (yyval.exprVal) = newexpr(constbool_e);  (yyval.exprVal)->boolConst = true;
-    }
-#line 1758 "parser.tab.cpp"
+    ;}
     break;
 
-  case 48: /* primary: FALSE  */
-#line 319 "parser.y"
-                          {
+  case 48:
+
+/* Line 1455 of yacc.c  */
+#line 403 "parser.y"
+    {
       (yyval.exprVal) = newexpr(constbool_e);  (yyval.exprVal)->boolConst = false;
-    }
-#line 1766 "parser.tab.cpp"
+    ;}
     break;
 
-  case 49: /* primary: NIL  */
-#line 322 "parser.y"
-                          {
+  case 49:
+
+/* Line 1455 of yacc.c  */
+#line 406 "parser.y"
+    {
       (yyval.exprVal) = newexpr(nil_e);
-    }
-#line 1774 "parser.tab.cpp"
+    ;}
     break;
 
-  case 50: /* lvalue: IDENTIFIER  */
-#line 329 "parser.y"
-               {
-      Symbol* sym = handlePlainIdentifier(symbolTable, *(yyvsp[0].str), yylineno);
+  case 50:
+
+/* Line 1455 of yacc.c  */
+#line 413 "parser.y"
+    {
+      Symbol* sym = handlePlainIdentifier(symbolTable, *(yyvsp[(1) - (1)].str), yylineno);
       if (!sym) YYERROR;
       (yyval.exprVal) = newexpr(var_e);
       (yyval.exprVal)->sym = sym;
-    }
-#line 1785 "parser.tab.cpp"
+    ;}
     break;
 
-  case 51: /* lvalue: LOCAL IDENTIFIER  */
-#line 335 "parser.y"
-                     {
-      Symbol* sym = handleLocalIdentifier(symbolTable, *(yyvsp[0].str), yylineno);
+  case 51:
+
+/* Line 1455 of yacc.c  */
+#line 419 "parser.y"
+    {
+      Symbol* sym = handleLocalIdentifier(symbolTable, *(yyvsp[(2) - (2)].str), yylineno);
       if (!sym) YYERROR;
       (yyval.exprVal) = newexpr(var_e);
       (yyval.exprVal)->sym = sym;
-    }
-#line 1796 "parser.tab.cpp"
+    ;}
     break;
 
-  case 52: /* lvalue: NS IDENTIFIER  */
-#line 341 "parser.y"
-                  {
-      Symbol* sym = handleGlobalIdentifier(symbolTable, *(yyvsp[0].str), yylineno);
+  case 52:
+
+/* Line 1455 of yacc.c  */
+#line 425 "parser.y"
+    {
+      Symbol* sym = handleGlobalIdentifier(symbolTable, *(yyvsp[(2) - (2)].str), yylineno);
       if (!sym) YYERROR;
       (yyval.exprVal) = newexpr(var_e);
       (yyval.exprVal)->sym = sym;
-    }
-#line 1807 "parser.tab.cpp"
+    ;}
     break;
 
-  case 53: /* lvalue: member  */
-#line 347 "parser.y"
-                       { (yyval.exprVal) = (yyvsp[0].exprVal); }
-#line 1813 "parser.tab.cpp"
+  case 53:
+
+/* Line 1455 of yacc.c  */
+#line 431 "parser.y"
+    { (yyval.exprVal) = (yyvsp[(1) - (1)].exprVal); ;}
     break;
 
-  case 54: /* member: lvalue DOT IDENTIFIER  */
-#line 353 "parser.y"
-                          {
+  case 54:
+
+/* Line 1455 of yacc.c  */
+#line 437 "parser.y"
+    {
       (yyval.exprVal) = newexpr(tableitem_e);
-      (yyval.exprVal)->sym   = (yyvsp[-2].exprVal)->sym;
-      (yyval.exprVal)->index = newexpr_conststring(*(yyvsp[0].str));
-    }
-#line 1823 "parser.tab.cpp"
+      (yyval.exprVal)->sym   = (yyvsp[(1) - (3)].exprVal)->sym;
+      (yyval.exprVal)->index = newexpr_conststring(*(yyvsp[(3) - (3)].str));
+    ;}
     break;
 
-  case 55: /* member: member DOT IDENTIFIER  */
-#line 358 "parser.y"
-                          {
+  case 55:
+
+/* Line 1455 of yacc.c  */
+#line 442 "parser.y"
+    {
       (yyval.exprVal) = newexpr(tableitem_e);
-      (yyval.exprVal)->sym   = (yyvsp[-2].exprVal)->sym;
-      (yyval.exprVal)->index = newexpr_conststring(*(yyvsp[0].str));
-    }
-#line 1833 "parser.tab.cpp"
+      (yyval.exprVal)->sym   = (yyvsp[(1) - (3)].exprVal)->sym;
+      (yyval.exprVal)->index = newexpr_conststring(*(yyvsp[(3) - (3)].str));
+    ;}
     break;
 
-  case 56: /* member: lvalue LB expr RB  */
-#line 363 "parser.y"
-                      {
+  case 56:
+
+/* Line 1455 of yacc.c  */
+#line 447 "parser.y"
+    {
       (yyval.exprVal) = newexpr(tableitem_e);
-      (yyval.exprVal)->sym   = (yyvsp[-3].exprVal)->sym;
-      (yyval.exprVal)->index = (yyvsp[-1].exprVal);
-    }
-#line 1843 "parser.tab.cpp"
+      (yyval.exprVal)->sym   = (yyvsp[(1) - (4)].exprVal)->sym;
+      (yyval.exprVal)->index = (yyvsp[(3) - (4)].exprVal);
+    ;}
     break;
 
-  case 57: /* member: member LB expr RB  */
-#line 368 "parser.y"
-                      {
+  case 57:
+
+/* Line 1455 of yacc.c  */
+#line 452 "parser.y"
+    {
       (yyval.exprVal) = newexpr(tableitem_e);
-      (yyval.exprVal)->sym   = (yyvsp[-3].exprVal)->sym;
-      (yyval.exprVal)->index = (yyvsp[-1].exprVal);
-    }
-#line 1853 "parser.tab.cpp"
+      (yyval.exprVal)->sym   = (yyvsp[(1) - (4)].exprVal)->sym;
+      (yyval.exprVal)->index = (yyvsp[(3) - (4)].exprVal);
+    ;}
     break;
 
-  case 58: /* normal_call: primary LP elist RP  */
-#line 380 "parser.y"
+  case 58:
+
+/* Line 1455 of yacc.c  */
+#line 464 "parser.y"
     {
       /* primary→function address */
-      if (!checkCallable(symbolTable, (yyvsp[-3].exprVal)->sym, yylineno)) YYERROR;
-      emit(call, (yyvsp[-3].exprVal), nullptr, nullptr);
+      if (!checkCallable(symbolTable, (yyvsp[(1) - (4)].exprVal)->sym, yylineno)) YYERROR;
+      emit(call, (yyvsp[(1) - (4)].exprVal), nullptr, nullptr);
       expr* result = newtemp();
       emit(getretval, nullptr, nullptr, result);
       (yyval.exprVal) = result;
-    }
-#line 1866 "parser.tab.cpp"
+    ;}
     break;
 
-  case 59: /* method_call: primary DD IDENTIFIER LP elist RP  */
-#line 395 "parser.y"
+  case 59:
+
+/* Line 1455 of yacc.c  */
+#line 479 "parser.y"
     {
       /* build tableitem_e for obj.method */
       expr* meth = newexpr(tableitem_e);
-      meth->sym   = (yyvsp[-5].exprVal)->sym;
-      meth->index = newexpr_conststring(*(yyvsp[-3].str));
+      meth->sym   = (yyvsp[(1) - (6)].exprVal)->sym;
+      meth->index = newexpr_conststring(*(yyvsp[(3) - (6)].str));
 
       /* fetch the function address */
       expr* funcAddr = emit_iftableitem(meth);
 
       /* first arg = the object itself */
-      emit(param, (yyvsp[-5].exprVal), nullptr, nullptr);
+      emit(param, (yyvsp[(1) - (6)].exprVal), nullptr, nullptr);
       /* elist has done the rest */
 
       /* call + getretval */
@@ -1885,91 +2351,102 @@ yyreduce:
       expr* result = newtemp();
       emit(getretval, nullptr, nullptr, result);
       (yyval.exprVal) = result;
-    }
-#line 1890 "parser.tab.cpp"
+    ;}
     break;
 
-  case 60: /* elist: %empty  */
-#line 417 "parser.y"
+  case 60:
+
+/* Line 1455 of yacc.c  */
+#line 501 "parser.y"
     {
       /* no args → nothing to emit */
-    }
-#line 1898 "parser.tab.cpp"
+    ;}
     break;
 
-  case 61: /* elist: expr_list  */
-#line 421 "parser.y"
-    { /* expr_list has already emitted all `param` quads */ }
-#line 1904 "parser.tab.cpp"
+  case 61:
+
+/* Line 1455 of yacc.c  */
+#line 505 "parser.y"
+    { /* expr_list has already emitted all `param` quads */ ;}
     break;
 
-  case 62: /* expr_list: expr  */
-#line 426 "parser.y"
+  case 62:
+
+/* Line 1455 of yacc.c  */
+#line 510 "parser.y"
     {
       /* push one arg */
-      emit(param, (yyvsp[0].exprVal), nullptr, nullptr);
-    }
-#line 1913 "parser.tab.cpp"
+      emit(param, (yyvsp[(1) - (1)].exprVal), nullptr, nullptr);
+    ;}
     break;
 
-  case 63: /* expr_list: expr_list COMMA expr  */
-#line 431 "parser.y"
+  case 63:
+
+/* Line 1455 of yacc.c  */
+#line 515 "parser.y"
     {
       /* push next arg */
-      emit(param, (yyvsp[0].exprVal), nullptr, nullptr);
-    }
-#line 1922 "parser.tab.cpp"
+      emit(param, (yyvsp[(3) - (3)].exprVal), nullptr, nullptr);
+    ;}
     break;
 
-  case 64: /* $@1: %empty  */
-#line 458 "parser.y"
-              {
+  case 64:
+
+/* Line 1455 of yacc.c  */
+#line 558 "parser.y"
+    {
                   // Enter a new non-function scope
                   symbolTable.enterScope(false);
-              }
-#line 1931 "parser.tab.cpp"
+              ;}
     break;
 
-  case 65: /* block: LAB $@1 stmt_list RAB  */
-#line 463 "parser.y"
-              {
+  case 65:
+
+/* Line 1455 of yacc.c  */
+#line 563 "parser.y"
+    {
                   // Exit the scope when leaving the block
                   symbolTable.exitScope();
-              }
-#line 1940 "parser.tab.cpp"
+                   (yyval.exprVal) = (yyvsp[(3) - (4)].exprVal); 
+              ;}
     break;
 
-  case 66: /* $@2: %empty  */
-#line 470 "parser.y"
-                {
+  case 66:
+
+/* Line 1455 of yacc.c  */
+#line 571 "parser.y"
+    {
                 /* create and enter the new function symbol */
-                Symbol* sym = handleFunctionDefinition(symbolTable, *(yyvsp[0].str), yylineno);
+                Symbol* sym = handleFunctionDefinition(symbolTable, *(yyvsp[(2) - (2)].str), yylineno);
                 if (!sym) YYERROR;
                 contextTracker.enterFunction();
                 /* stash the Symbol* in the <sym> field of this production */
-                (yyvsp[-1].sym) = sym;
-                }
-#line 1953 "parser.tab.cpp"
+                (yyvsp[(1) - (2)].sym) = sym;
+                 emit(funcstart, nullptr, nullptr, newexpr_conststring(sym->name));
+                ;}
     break;
 
-  case 67: /* funcdef: FUNCTION IDENTIFIER $@2 LP idlist RP function_body  */
-#line 479 "parser.y"
-                {
+  case 67:
+
+/* Line 1455 of yacc.c  */
+#line 581 "parser.y"
+    {
                 /* exit function scope */
                 contextTracker.exitFunction();
                 symbolTable.exitScope(true);
-
+                emit(funcend, nullptr, nullptr, newexpr_conststring((yyvsp[(1) - (7)].sym)->name));
                 /* now wrap that Symbol* into an expr* */
                 expr* fe = newexpr(programfunc_e);
-                fe->sym = (yyvsp[-6].sym);
+                fe->sym = (yyvsp[(1) - (7)].sym);
                 (yyval.exprVal) = fe;
-                }
-#line 1968 "parser.tab.cpp"
+                ;}
     break;
 
-  case 68: /* $@3: %empty  */
-#line 492 "parser.y"
-                {
+  case 68:
+
+/* Line 1455 of yacc.c  */
+#line 594 "parser.y"
+    {
                 /* generate a unique name */
                 static int anonCount = 0;
                 char tmpname[32];
@@ -1977,187 +2454,290 @@ yyreduce:
                 Symbol* sym = handleFunctionDefinition(symbolTable, tmpname, yylineno);
                 if (!sym) YYERROR;
                 contextTracker.enterFunction();
-                (yyvsp[0].sym) = sym;
-                }
-#line 1983 "parser.tab.cpp"
+                (yyvsp[(1) - (1)].sym) = sym;
+                ;}
     break;
 
-  case 69: /* funcdef: FUNCTION $@3 LP idlist RP function_body  */
-#line 503 "parser.y"
-                {
+  case 69:
+
+/* Line 1455 of yacc.c  */
+#line 605 "parser.y"
+    {
                 symbolTable.exitScope(true);
                 contextTracker.exitFunction();
 
                 expr* fe = newexpr(programfunc_e);
-                fe->sym = (yyvsp[-5].sym);
+                fe->sym = (yyvsp[(1) - (6)].sym);
                 (yyval.exprVal) = fe;
-                }
-#line 1996 "parser.tab.cpp"
+                ;}
     break;
 
-  case 71: /* idlist: %empty  */
-#line 539 "parser.y"
-              {
-              }
-#line 2003 "parser.tab.cpp"
+  case 71:
+
+/* Line 1455 of yacc.c  */
+#line 641 "parser.y"
+    {
+              ;}
     break;
 
-  case 72: /* idlist: IDENTIFIER  */
-#line 542 "parser.y"
-              {
+  case 72:
+
+/* Line 1455 of yacc.c  */
+#line 644 "parser.y"
+    {
                   // First formal parameter - use the handler function
-                  Symbol* sym = handleFormalParameter(symbolTable, *(yyvsp[0].str), yylineno);
+                  Symbol* sym = handleFormalParameter(symbolTable, *(yyvsp[(1) - (1)].str), yylineno);
                   if (!sym) {
                       // Error already reported by the handler function
                       YYERROR;
                   }
-              }
-#line 2016 "parser.tab.cpp"
+              ;}
     break;
 
-  case 73: /* idlist: IDENTIFIER COMMA idlist  */
-#line 551 "parser.y"
-              {
+  case 73:
+
+/* Line 1455 of yacc.c  */
+#line 653 "parser.y"
+    {
                   // Formal parameter followed by more parameters - use the handler function
-                  Symbol* sym = handleFormalParameter(symbolTable, *(yyvsp[-2].str), yylineno);
+                  Symbol* sym = handleFormalParameter(symbolTable, *(yyvsp[(1) - (3)].str), yylineno);
                   if (!sym) {
                       // Error already reported by the handler function
                       YYERROR;
                   }
-              }
-#line 2029 "parser.tab.cpp"
+              ;}
     break;
 
-  case 76: /* $@4: %empty  */
-#line 565 "parser.y"
-              {
-                  // Enter loop context before processing loop body
-                  contextTracker.enterLoop();
-              }
-#line 2038 "parser.tab.cpp"
+  case 74:
+
+/* Line 1455 of yacc.c  */
+#line 662 "parser.y"
+    {
+           // If expr is true, execute first stmt
+          backpatch((yyvsp[(3) - (9)].exprVal)->truelist, (yyvsp[(5) - (9)].quad));
+          
+          // If expr is false, execute second stmt
+          backpatch((yyvsp[(3) - (9)].exprVal)->falselist, (yyvsp[(8) - (9)].quad));
+          
+          // After either stmt, continue
+          (yyval.exprVal) = newexpr(nil_e);
+          (yyval.exprVal)->nextlist = merge((yyvsp[(6) - (9)].exprVal)->nextlist, (yyvsp[(9) - (9)].exprVal)->nextlist);
+          
+          // Need to add a jump after first stmt to skip second stmt
+          (yyvsp[(6) - (9)].exprVal)->nextlist = newlist(nextquad());
+          emit(jump, nullptr, nullptr, nullptr);
+        ;}
     break;
 
-  case 77: /* whilestmt: WHILE LP expr RP $@4 stmt  */
-#line 570 "parser.y"
-              {
-                  // Exit loop context after processing loop body
-                  contextTracker.exitLoop();
-              }
-#line 2047 "parser.tab.cpp"
+  case 75:
+
+/* Line 1455 of yacc.c  */
+#line 677 "parser.y"
+    {
+          backpatch((yyvsp[(3) - (6)].exprVal)->truelist, (yyvsp[(5) - (6)].quad));
+          // If expr is false, skip stmt
+          // After stmt, continue with next statement
+          (yyval.exprVal) = newexpr(nil_e);
+          (yyval.exprVal)->nextlist = merge((yyvsp[(3) - (6)].exprVal)->falselist, (yyvsp[(6) - (6)].exprVal)->nextlist);
+        ;}
     break;
 
-  case 78: /* $@5: %empty  */
-#line 577 "parser.y"
-              {
-                  // Enter loop context before processing loop body
-                  contextTracker.enterLoop();
-              }
-#line 2056 "parser.tab.cpp"
+  case 76:
+
+/* Line 1455 of yacc.c  */
+#line 685 "parser.y"
+    {
+    // If expr is true, execute stmt
+    backpatch((yyvsp[(4) - (7)].exprVal)->truelist, (yyvsp[(6) - (7)].quad));
+    
+    // After stmt, go back to evaluate expr
+    backpatch((yyvsp[(7) - (7)].exprVal)->nextlist, (yyvsp[(3) - (7)].quad));
+    
+    // Loop exit - if expr is false, exit loop
+    (yyval.exprVal) = newexpr(nil_e);
+    (yyval.exprVal)->nextlist = (yyvsp[(4) - (7)].exprVal)->falselist;
+    
+    // Jump back to condition
+    emit(jump, nullptr, nullptr, newexpr_constnum((yyvsp[(3) - (7)].quad)));
+    
+    // Handle breaks and continues
+    if ((yyvsp[(7) - (7)].exprVal)->breaklist && !(yyvsp[(7) - (7)].exprVal)->breaklist->empty()) {
+        (yyval.exprVal)->nextlist = merge((yyval.exprVal)->nextlist, (yyvsp[(7) - (7)].exprVal)->breaklist);
+    }
+    
+    if ((yyvsp[(7) - (7)].exprVal)->continuelist && !(yyvsp[(7) - (7)].exprVal)->continuelist->empty()) {
+        backpatch((yyvsp[(7) - (7)].exprVal)->continuelist, (yyvsp[(3) - (7)].quad));
+    }
+;}
     break;
 
-  case 79: /* forstmt: FOR LP elist SEMI expr SEMI elist RP $@5 stmt  */
-#line 582 "parser.y"
-              {
-                  // Exit loop context after processing loop body
-                  contextTracker.exitLoop();
-              }
-#line 2065 "parser.tab.cpp"
+  case 77:
+
+/* Line 1455 of yacc.c  */
+#line 715 "parser.y"
+    {
+    // First elist is the initialization - already executed
+    
+    // M after initialization is the start of the condition ($5)
+    
+    // If expr is true, jump to stmt ($11)
+    backpatch((yyvsp[(6) - (12)].exprVal)->truelist, (yyvsp[(11) - (12)].quad));
+    
+    // After stmt, jump to the update (elist3) ($8)
+    backpatch((yyvsp[(12) - (12)].exprVal)->nextlist, (yyvsp[(8) - (12)].quad));
+    
+    // After update, jump back to condition
+    emit(jump, nullptr, nullptr, newexpr_constnum((yyvsp[(5) - (12)].quad)));
+    
+    // If expr is false, exit loop
+    (yyval.exprVal) = newexpr(nil_e);
+    (yyval.exprVal)->nextlist = (yyvsp[(6) - (12)].exprVal)->falselist;
+    
+    // Handle break and continue
+    if ((yyvsp[(12) - (12)].exprVal)->breaklist && !(yyvsp[(12) - (12)].exprVal)->breaklist->empty()) {
+        (yyval.exprVal)->nextlist = merge((yyval.exprVal)->nextlist, (yyvsp[(12) - (12)].exprVal)->breaklist);
+    }
+    
+    if ((yyvsp[(12) - (12)].exprVal)->continuelist && !(yyvsp[(12) - (12)].exprVal)->continuelist->empty()) {
+        backpatch((yyvsp[(12) - (12)].exprVal)->continuelist, (yyvsp[(8) - (12)].quad));
+    }
+;}
     break;
 
-  case 80: /* returnstmt: RETURN expr SEMI  */
-#line 589 "parser.y"
-              {
+  case 78:
+
+/* Line 1455 of yacc.c  */
+#line 744 "parser.y"
+    {
                   // Check if return is used inside a function
                   if (!contextTracker.isInFunction()) {
                       std::cerr << "Error at line " << yylineno 
                                 << ": 'return' statement must be inside a function" << std::endl;
                       YYERROR;
                   }
-              }
-#line 2078 "parser.tab.cpp"
+                   emit(ret, (yyvsp[(2) - (3)].exprVal), nullptr, nullptr);
+
+                  (yyval.exprVal) = newexpr(nil_e);
+              ;}
     break;
 
-  case 81: /* returnstmt: RETURN SEMI  */
-#line 598 "parser.y"
-              {
+  case 79:
+
+/* Line 1455 of yacc.c  */
+#line 756 "parser.y"
+    {
                   // Check if return is used inside a function
                   if (!contextTracker.isInFunction()) {
                       std::cerr << "Error at line " << yylineno 
                                 << ": 'return' statement must be inside a function" << std::endl;
                       YYERROR;
                   }
-              }
-#line 2091 "parser.tab.cpp"
+                    emit(ret, nullptr, nullptr, nullptr);
+    
+                    (yyval.exprVal) = newexpr(nil_e);
+              ;}
+    break;
+
+  case 80:
+
+/* Line 1455 of yacc.c  */
+#line 768 "parser.y"
+    { (yyval.quad) = currQuad; ;}
     break;
 
 
-#line 2095 "parser.tab.cpp"
 
+/* Line 1455 of yacc.c  */
+#line 2652 "parser.tab.cpp"
       default: break;
     }
-  /* User semantic actions sometimes alter yychar, and that requires
-     that yytoken be updated with the new translation.  We take the
-     approach of translating immediately before every use of yytoken.
-     One alternative is translating here after every semantic action,
-     but that translation would be missed if the semantic action invokes
-     YYABORT, YYACCEPT, or YYERROR immediately after altering yychar or
-     if it invokes YYBACKUP.  In the case of YYABORT or YYACCEPT, an
-     incorrect destructor might then be invoked immediately.  In the
-     case of YYERROR or YYBACKUP, subsequent parser actions might lead
-     to an incorrect destructor call or verbose syntax error message
-     before the lookahead is translated.  */
-  YY_SYMBOL_PRINT ("-> $$ =", YY_CAST (yysymbol_kind_t, yyr1[yyn]), &yyval, &yyloc);
+  YY_SYMBOL_PRINT ("-> $$ =", yyr1[yyn], &yyval, &yyloc);
 
   YYPOPSTACK (yylen);
   yylen = 0;
+  YY_STACK_PRINT (yyss, yyssp);
 
   *++yyvsp = yyval;
 
-  /* Now 'shift' the result of the reduction.  Determine what state
+  /* Now `shift' the result of the reduction.  Determine what state
      that goes to, based on the state we popped back to and the rule
      number reduced by.  */
-  {
-    const int yylhs = yyr1[yyn] - YYNTOKENS;
-    const int yyi = yypgoto[yylhs] + *yyssp;
-    yystate = (0 <= yyi && yyi <= YYLAST && yycheck[yyi] == *yyssp
-               ? yytable[yyi]
-               : yydefgoto[yylhs]);
-  }
+
+  yyn = yyr1[yyn];
+
+  yystate = yypgoto[yyn - YYNTOKENS] + *yyssp;
+  if (0 <= yystate && yystate <= YYLAST && yycheck[yystate] == *yyssp)
+    yystate = yytable[yystate];
+  else
+    yystate = yydefgoto[yyn - YYNTOKENS];
 
   goto yynewstate;
 
 
-/*--------------------------------------.
-| yyerrlab -- here on detecting error.  |
-`--------------------------------------*/
+/*------------------------------------.
+| yyerrlab -- here on detecting error |
+`------------------------------------*/
 yyerrlab:
-  /* Make sure we have latest lookahead translation.  See comments at
-     user semantic actions for why this is necessary.  */
-  yytoken = yychar == YYEMPTY ? YYSYMBOL_YYEMPTY : YYTRANSLATE (yychar);
   /* If not already recovering from an error, report this error.  */
   if (!yyerrstatus)
     {
       ++yynerrs;
+#if ! YYERROR_VERBOSE
       yyerror (YY_("syntax error"));
+#else
+      {
+	YYSIZE_T yysize = yysyntax_error (0, yystate, yychar);
+	if (yymsg_alloc < yysize && yymsg_alloc < YYSTACK_ALLOC_MAXIMUM)
+	  {
+	    YYSIZE_T yyalloc = 2 * yysize;
+	    if (! (yysize <= yyalloc && yyalloc <= YYSTACK_ALLOC_MAXIMUM))
+	      yyalloc = YYSTACK_ALLOC_MAXIMUM;
+	    if (yymsg != yymsgbuf)
+	      YYSTACK_FREE (yymsg);
+	    yymsg = (char *) YYSTACK_ALLOC (yyalloc);
+	    if (yymsg)
+	      yymsg_alloc = yyalloc;
+	    else
+	      {
+		yymsg = yymsgbuf;
+		yymsg_alloc = sizeof yymsgbuf;
+	      }
+	  }
+
+	if (0 < yysize && yysize <= yymsg_alloc)
+	  {
+	    (void) yysyntax_error (yymsg, yystate, yychar);
+	    yyerror (yymsg);
+	  }
+	else
+	  {
+	    yyerror (YY_("syntax error"));
+	    if (yysize != 0)
+	      goto yyexhaustedlab;
+	  }
+      }
+#endif
     }
+
+
 
   if (yyerrstatus == 3)
     {
       /* If just tried and failed to reuse lookahead token after an
-         error, discard it.  */
+	 error, discard it.  */
 
       if (yychar <= YYEOF)
-        {
-          /* Return failure if at end of input.  */
-          if (yychar == YYEOF)
-            YYABORT;
-        }
+	{
+	  /* Return failure if at end of input.  */
+	  if (yychar == YYEOF)
+	    YYABORT;
+	}
       else
-        {
-          yydestruct ("Error: discarding",
-                      yytoken, &yylval);
-          yychar = YYEMPTY;
-        }
+	{
+	  yydestruct ("Error: discarding",
+		      yytoken, &yylval);
+	  yychar = YYEMPTY;
+	}
     }
 
   /* Else will try to reuse lookahead token after shifting the error
@@ -2169,13 +2749,14 @@ yyerrlab:
 | yyerrorlab -- error raised explicitly by YYERROR.  |
 `---------------------------------------------------*/
 yyerrorlab:
-  /* Pacify compilers when the user code never invokes YYERROR and the
-     label yyerrorlab therefore never appears in user code.  */
-  if (0)
-    YYERROR;
-  ++yynerrs;
 
-  /* Do not reclaim the symbols of the rule whose action triggered
+  /* Pacify compilers like GCC when the user code never invokes
+     YYERROR and the label yyerrorlab therefore never appears in user
+     code.  */
+  if (/*CONSTCOND*/ 0)
+     goto yyerrorlab;
+
+  /* Do not reclaim the symbols of the rule which action triggered
      this YYERROR.  */
   YYPOPSTACK (yylen);
   yylen = 0;
@@ -2188,42 +2769,39 @@ yyerrorlab:
 | yyerrlab1 -- common code for both syntax error and YYERROR.  |
 `-------------------------------------------------------------*/
 yyerrlab1:
-  yyerrstatus = 3;      /* Each real token shifted decrements this.  */
+  yyerrstatus = 3;	/* Each real token shifted decrements this.  */
 
-  /* Pop stack until we find a state that shifts the error token.  */
   for (;;)
     {
       yyn = yypact[yystate];
-      if (!yypact_value_is_default (yyn))
-        {
-          yyn += YYSYMBOL_YYerror;
-          if (0 <= yyn && yyn <= YYLAST && yycheck[yyn] == YYSYMBOL_YYerror)
-            {
-              yyn = yytable[yyn];
-              if (0 < yyn)
-                break;
-            }
-        }
+      if (yyn != YYPACT_NINF)
+	{
+	  yyn += YYTERROR;
+	  if (0 <= yyn && yyn <= YYLAST && yycheck[yyn] == YYTERROR)
+	    {
+	      yyn = yytable[yyn];
+	      if (0 < yyn)
+		break;
+	    }
+	}
 
       /* Pop the current state because it cannot handle the error token.  */
       if (yyssp == yyss)
-        YYABORT;
+	YYABORT;
 
 
       yydestruct ("Error: popping",
-                  YY_ACCESSING_SYMBOL (yystate), yyvsp);
+		  yystos[yystate], yyvsp);
       YYPOPSTACK (1);
       yystate = *yyssp;
       YY_STACK_PRINT (yyss, yyssp);
     }
 
-  YY_IGNORE_MAYBE_UNINITIALIZED_BEGIN
   *++yyvsp = yylval;
-  YY_IGNORE_MAYBE_UNINITIALIZED_END
 
 
   /* Shift the error token.  */
-  YY_SYMBOL_PRINT ("Shifting", YY_ACCESSING_SYMBOL (yyn), yyvsp, yylsp);
+  YY_SYMBOL_PRINT ("Shifting", yystos[yyn], yyvsp, yylsp);
 
   yystate = yyn;
   goto yynewstate;
@@ -2234,57 +2812,55 @@ yyerrlab1:
 `-------------------------------------*/
 yyacceptlab:
   yyresult = 0;
-  goto yyreturnlab;
-
+  goto yyreturn;
 
 /*-----------------------------------.
 | yyabortlab -- YYABORT comes here.  |
 `-----------------------------------*/
 yyabortlab:
   yyresult = 1;
-  goto yyreturnlab;
+  goto yyreturn;
 
-
-/*-----------------------------------------------------------.
-| yyexhaustedlab -- YYNOMEM (memory exhaustion) comes here.  |
-`-----------------------------------------------------------*/
+#if !defined(yyoverflow) || YYERROR_VERBOSE
+/*-------------------------------------------------.
+| yyexhaustedlab -- memory exhaustion comes here.  |
+`-------------------------------------------------*/
 yyexhaustedlab:
   yyerror (YY_("memory exhausted"));
   yyresult = 2;
-  goto yyreturnlab;
+  /* Fall through.  */
+#endif
 
-
-/*----------------------------------------------------------.
-| yyreturnlab -- parsing is finished, clean up and return.  |
-`----------------------------------------------------------*/
-yyreturnlab:
+yyreturn:
   if (yychar != YYEMPTY)
-    {
-      /* Make sure we have latest lookahead translation.  See comments at
-         user semantic actions for why this is necessary.  */
-      yytoken = YYTRANSLATE (yychar);
-      yydestruct ("Cleanup: discarding lookahead",
-                  yytoken, &yylval);
-    }
-  /* Do not reclaim the symbols of the rule whose action triggered
+     yydestruct ("Cleanup: discarding lookahead",
+		 yytoken, &yylval);
+  /* Do not reclaim the symbols of the rule which action triggered
      this YYABORT or YYACCEPT.  */
   YYPOPSTACK (yylen);
   YY_STACK_PRINT (yyss, yyssp);
   while (yyssp != yyss)
     {
       yydestruct ("Cleanup: popping",
-                  YY_ACCESSING_SYMBOL (+*yyssp), yyvsp);
+		  yystos[*yyssp], yyvsp);
       YYPOPSTACK (1);
     }
 #ifndef yyoverflow
   if (yyss != yyssa)
     YYSTACK_FREE (yyss);
 #endif
-
-  return yyresult;
+#if YYERROR_VERBOSE
+  if (yymsg != yymsgbuf)
+    YYSTACK_FREE (yymsg);
+#endif
+  /* Make sure YYID is used.  */
+  return YYID (yyresult);
 }
 
-#line 609 "parser.y"
+
+
+/* Line 1675 of yacc.c  */
+#line 771 "parser.y"
 
 
 void yyerror(const char* msg) {

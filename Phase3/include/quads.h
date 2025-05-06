@@ -5,8 +5,9 @@
 #include <vector>
 #include "symTable.h"
 
-
+// Define quad_list as a vector of unsigned integers
 typedef std::vector<unsigned> quad_list;
+extern unsigned currQuad;
 extern const char* iopcodeToString[];
 
 enum iopcode {
@@ -33,6 +34,12 @@ struct expr {
     double numConst;
     std::string strConst;
     bool boolConst;
+    // For backpatching
+    quad_list* truelist;
+    quad_list* falselist;
+    quad_list* nextlist;
+    quad_list* breaklist;
+    quad_list* continuelist;
 };
 
 struct quad {
@@ -49,21 +56,24 @@ expr* newexpr_constnum(double n);
 expr* newexpr_constbool(bool b);
 expr* newexpr_conststring(const std::string& s);
 expr* newtemp();
+
 // Create a new list containing only the given quad index
-quad_list newlist(unsigned quad);
+quad_list* newlist(unsigned quad);
 
 // Merge two lists into a new list
-quad_list merge(const quad_list& list1, const quad_list& list2);
+quad_list* merge(quad_list* list1, quad_list* list2);
 
 // Set the result field (label) of all quads in the list to the given label
-void backpatch(const quad_list& list, unsigned label);
+void backpatch(quad_list* list, unsigned label);
+
+unsigned nextquad();
 
 // Print a list (for debugging)
-void printList(const quad_list& list);
+void printList(quad_list* list);
 
 void emit(iopcode op, expr* arg1, expr* arg2, expr* result);
 expr* emit_iftableitem(expr* e);
 
 void printQuads();
 
-#endif // QUADS_H
+#endif
