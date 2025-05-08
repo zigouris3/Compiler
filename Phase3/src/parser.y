@@ -704,46 +704,56 @@ ifstmt : IF LP expr RP M stmt ELSE M stmt{
           $$->nextlist = merge($3->falselist, $6->nextlist);
         }
        
-whilestmt: WHILE LP M expr RP M stmt {
-    // If expr is true, execute stmt
-    backpatch($4->truelist, $6);
-    
-    // After stmt, go back to evaluate expr
-    backpatch($7->nextlist, $3);
-    
-    // Loop exit - if expr is false, exit loop
-    $$ = newexpr(nil_e);
-    $$->nextlist = $4->falselist;
-    
-    // Jump back to condition
-    emit(jump, nullptr, nullptr, newexpr_constnum($3));
-    
-    // Handle breaks and continues
-    if ($7->breaklist && !$7->breaklist->empty()) {
-        $$->nextlist = merge($$->nextlist, $7->breaklist);
-    }
-    
-    if ($7->continuelist && !$7->continuelist->empty()) {
-        backpatch($7->continuelist, $3);
-    }
-}
+whilestmt: WHILE LP M expr RP 
+           {
+               contextTracker.enterLoop();  // Enter loop context BEFORE processing stmt
+           }
+           M stmt 
+           {
+               // If expr is true, execute stmt
+               backpatch($4->truelist, $7);  // Changed from $6 to $7
+               
+               // After stmt, go back to evaluate expr
+               backpatch($8->nextlist, $3);  // Changed from $7 to $8
+               
+               // Loop exit - if expr is false, exit loop
+               $$ = newexpr(nil_e);
+               $$->nextlist = $4->falselist;
+               
+               // Jump back to condition
+               emit(jump, nullptr, nullptr, newexpr_constnum($3));
+               
+               // Handle breaks and continues
+               if ($8->breaklist && !$8->breaklist->empty()) {  // Changed from $7 to $8
+                   $$->nextlist = merge($$->nextlist, $8->breaklist);  // Changed from $7 to $8
+               }
+               
+               if ($8->continuelist && !$8->continuelist->empty()) {  // Changed from $7 to $8
+                   backpatch($8->continuelist, $3);  // Changed from $7 to $8
+               }
+               
+               contextTracker.exitLoop();  // Exit loop context AFTER processing stmt
+           }
 
 forstmt: FOR LP elist SEMI 
          M         /* Position 5 marker for condition */
          expr SEMI 
          M         /* Position 8 marker for update */
          elist RP 
-         M         /* Position 11 marker for stmt */
+         {
+            contextTracker.enterLoop();  // Enter loop context BEFORE processing stmt
+         }
+         M         /* This is now Position 12 marker for stmt (was 11) */
          stmt {
     // First elist is the initialization - already executed
     
     // M after initialization is the start of the condition ($5)
     
-    // If expr is true, jump to stmt ($11)
-    backpatch($6->truelist, $11);
+    // If expr is true, jump to stmt ($12 now instead of $11)
+    backpatch($6->truelist, $12);
     
     // After stmt, jump to the update (elist3) ($8)
-    backpatch($12->nextlist, $8);
+    backpatch($13->nextlist, $8);  // $13 now instead of $12
     
     // After update, jump back to condition
     emit(jump, nullptr, nullptr, newexpr_constnum($5));
@@ -753,13 +763,15 @@ forstmt: FOR LP elist SEMI
     $$->nextlist = $6->falselist;
     
     // Handle break and continue
-    if ($12->breaklist && !$12->breaklist->empty()) {
-        $$->nextlist = merge($$->nextlist, $12->breaklist);
+    if ($13->breaklist && !$13->breaklist->empty()) {  // $13 now instead of $12
+        $$->nextlist = merge($$->nextlist, $13->breaklist);
     }
     
-    if ($12->continuelist && !$12->continuelist->empty()) {
-        backpatch($12->continuelist, $8);
+    if ($13->continuelist && !$13->continuelist->empty()) {  // $13 now instead of $12
+        backpatch($13->continuelist, $8);
     }
+    
+    contextTracker.exitLoop();  // Exit loop context AFTER processing stmt
 }
 
 returnstmt    : RETURN expr SEMI
