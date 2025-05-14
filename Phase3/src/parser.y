@@ -278,29 +278,38 @@ expr
         emit(jump, nullptr, nullptr, nullptr);
     }
   | expr AND M expr {
+    // Make sure both operands are boolean expressions
+    expr* left = make_bool($1);
+    expr* right = make_bool($4);
+    
     $$ = newexpr(boolexpr_e);
     
     // Backpatch the true cases from first expr to evaluate second expr
-    backpatch($1->truelist, $3);
+    backpatch(left->truelist, $3);
     
     // Result is true only if both expressions are true
-    $$->truelist = $4->truelist;
+    $$->truelist = right->truelist;
     
     // Result is false if either expression is false
-    $$->falselist = merge($1->falselist, $4->falselist);
+    $$->falselist = merge(left->falselist, right->falselist);
 }
   | expr OR M expr {
+    // Make sure both operands are boolean expressions
+    expr* left = make_bool($1);
+    expr* right = make_bool($4);
+    
     $$ = newexpr(boolexpr_e);
     
     // Backpatch the false cases from first expr to evaluate second expr
-    backpatch($1->falselist, $3);
+    backpatch(left->falselist, $3);
     
     // Result is true if either expression is true
-    $$->truelist = merge($1->truelist, $4->truelist);
+    $$->truelist = merge(left->truelist, right->truelist);
     
     // Result is false only if both expressions are false
-    $$->falselist = $4->falselist;
+    $$->falselist = right->falselist;
 }
+
   | MINUS expr %prec UMINUS {
       $$ = newexpr(arithexpr_e);
       expr* tmp = newtemp();
@@ -308,11 +317,13 @@ expr
       emit(uminus, $2, nullptr, $$);
     }
   | NOT expr {
+    expr* operand = make_bool($2);
+    
     $$ = newexpr(boolexpr_e);
     
     // Swap truelist and falselist
-    $$->truelist = $2->falselist;
-    $$->falselist = $2->truelist;
+    $$->truelist = operand->falselist;
+    $$->falselist = operand->truelist;
 }
 
   | INC lvalue           {
@@ -403,17 +414,13 @@ primary
       $$ = newexpr(conststring_e); $$->strConst = *$1;
     }
   | TRUE {
-      // make a boolean‐expression, not just a constant
+      // For TRUE constant, create a simple boolean expression
       $$ = newexpr(boolexpr_e);
-      // true is “if_eq true true goto ___”
       $$->truelist = newlist(nextquad());
-      emit(if_eq,
-           newexpr_constbool(true),
-           newexpr_constbool(true),
-           nullptr);
+      emit(jump, nullptr, nullptr, nullptr);  // Always jump (true case)
       $$->falselist = newlist(nextquad());
-      emit(jump, nullptr, nullptr, nullptr);
-    }
+      emit(jump, nullptr, nullptr, nullptr);  // Never reached (false case)
+  }
   | FALSE {
       $$ = newexpr(boolexpr_e);
       // false is “if_eq false true goto ___”  (will never be taken)
@@ -682,78 +689,94 @@ idlist        : /* empty id list*/
               }
               ;
 ifstmt : IF LP expr RP M stmt ELSE M stmt{
-           // If expr is true, execute first stmt
-          backpatch($3->truelist, $5);
+          expr* bexpr = make_bool($3);
+          
+          // If expr is true, execute first stmt
+          backpatch(bexpr->truelist, $5);
           
           // If expr is false, execute second stmt
-          backpatch($3->falselist, $8);
+          backpatch(bexpr->falselist, $8);
+          
+          // Create a jump to skip the else part when if-branch executes
+          quad_list* skipElse = newlist(nextquad());
+          emit(jump, nullptr, nullptr, nullptr);
+          
+          // Backpatch the skip jump after we know where to jump to
+          backpatch(skipElse, nextquad());
           
           // After either stmt, continue
           $$ = newexpr(nil_e);
           $$->nextlist = merge($6->nextlist, $9->nextlist);
-          
-          // Need to add a jump after first stmt to skip second stmt
-          $6->nextlist = newlist(nextquad());
-          emit(jump, nullptr, nullptr, nullptr);
-        }
+      }
        | IF LP expr RP M stmt %prec LOWER_THAN_ELSE {
-          backpatch($3->truelist, $5);
-          // If expr is false, skip stmt
-          // After stmt, continue with next statement
-          $$ = newexpr(nil_e);
-          $$->nextlist = merge($3->falselist, $6->nextlist);
+           expr* bexpr = make_bool($3);
+            backpatch(bexpr->truelist, $5);
+            // If expr is false, skip stmt
+            // After stmt, continue with next statement
+            $$ = newexpr(nil_e);
+            $$->nextlist = merge(bexpr->falselist, $6->nextlist);
         }
        
 whilestmt: WHILE LP M expr RP 
-           {
-               contextTracker.enterLoop();  // Enter loop context BEFORE processing stmt
-           }
-           M stmt 
-           {
-               // If expr is true, execute stmt
-               backpatch($4->truelist, $7);  // Changed from $6 to $7
-               
-               // After stmt, go back to evaluate expr
-               backpatch($8->nextlist, $3);  // Changed from $7 to $8
-               
-               // Loop exit - if expr is false, exit loop
-               $$ = newexpr(nil_e);
-               $$->nextlist = $4->falselist;
-               
-               // Jump back to condition
-               emit(jump, nullptr, nullptr, newexpr_constnum($3));
-               
-               // Handle breaks and continues
-               if ($8->breaklist && !$8->breaklist->empty()) {  // Changed from $7 to $8
-                   $$->nextlist = merge($$->nextlist, $8->breaklist);  // Changed from $7 to $8
-               }
-               
-               if ($8->continuelist && !$8->continuelist->empty()) {  // Changed from $7 to $8
-                   backpatch($8->continuelist, $3);  // Changed from $7 to $8
-               }
-               
-               contextTracker.exitLoop();  // Exit loop context AFTER processing stmt
-           }
-
+{
+    contextTracker.enterLoop();  // Enter loop context BEFORE processing stmt
+    
+    // Make sure expr is a boolean expression
+    if ($4->type != boolexpr_e) {
+        $4 = make_bool($4);
+    }
+}
+M stmt 
+{
+    // If expr is true, execute stmt
+    backpatch($4->truelist, $7);
+    
+    // After stmt, go back to evaluate expr
+    backpatch($8->nextlist, $3);
+    
+    // Loop exit - if expr is false, exit loop
+    $$ = newexpr(nil_e);
+    $$->nextlist = $4->falselist;
+    
+    // Jump back to condition
+    emit(jump, nullptr, nullptr, newexpr_constnum($3));
+    
+    // Handle breaks and continues
+    if ($8->breaklist && !$8->breaklist->empty()) {
+        $$->nextlist = merge($$->nextlist, $8->breaklist);
+    }
+    
+    if ($8->continuelist && !$8->continuelist->empty()) {
+        backpatch($8->continuelist, $3);
+    }
+    
+    contextTracker.exitLoop();  // Exit loop context AFTER processing stmt
+}
 forstmt: FOR LP elist SEMI 
          M         /* Position 5 marker for condition */
          expr SEMI 
-         M         /* Position 8 marker for update */
+         {
+             // Make sure the condition is a boolean expression
+             if ($6->type != boolexpr_e) {
+                 $6 = make_bool($6);
+             }
+         }      /* This embedded action is position 8 */
+         M         /* Position 9 marker for update */
          elist RP 
          {
             contextTracker.enterLoop();  // Enter loop context BEFORE processing stmt
-         }
-         M         /* This is now Position 12 marker for stmt (was 11) */
+         }      /* This embedded action is position 12 */
+         M         /* Position 13 marker for stmt */
          stmt {
     // First elist is the initialization - already executed
     
     // M after initialization is the start of the condition ($5)
     
-    // If expr is true, jump to stmt ($12 now instead of $11)
-    backpatch($6->truelist, $12);
+    // If expr is true, jump to stmt ($13 now)
+    backpatch($6->truelist, $13);
     
-    // After stmt, jump to the update (elist3) ($8)
-    backpatch($13->nextlist, $8);  // $13 now instead of $12
+    // After stmt, jump to the update (elist2) ($9)
+    backpatch($14->nextlist, $9);  // $14 is the stmt
     
     // After update, jump back to condition
     emit(jump, nullptr, nullptr, newexpr_constnum($5));
@@ -763,12 +786,12 @@ forstmt: FOR LP elist SEMI
     $$->nextlist = $6->falselist;
     
     // Handle break and continue
-    if ($13->breaklist && !$13->breaklist->empty()) {  // $13 now instead of $12
-        $$->nextlist = merge($$->nextlist, $13->breaklist);
+    if ($14->breaklist && !$14->breaklist->empty()) {  // $14 is the stmt
+        $$->nextlist = merge($$->nextlist, $14->breaklist);
     }
     
-    if ($13->continuelist && !$13->continuelist->empty()) {  // $13 now instead of $12
-        backpatch($13->continuelist, $8);
+    if ($14->continuelist && !$14->continuelist->empty()) {  // $14 is the stmt
+        backpatch($14->continuelist, $9);
     }
     
     contextTracker.exitLoop();  // Exit loop context AFTER processing stmt
@@ -810,7 +833,6 @@ void yyerror(const char* msg) {
 
 int main(int argc, char *argv[]) {
     symbolTable.setCurrentLine(1);  // Start from line 1
-
     // Check if a file is provided as a command-line argument
     if (argc > 1) {
         // Open the file specified in the argument
@@ -836,6 +858,7 @@ int main(int argc, char *argv[]) {
         if (result != 0) {
             std::cerr << "Parser encountered an error." << std::endl;
         }else {
+           printJumpQuads();
              printQuads();
         }
     } catch (const std::exception& e) {

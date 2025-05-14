@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 #include "symTable.h"
+#include <cassert>
 
 // Define quad_list as a vector of unsigned integers
 typedef std::vector<unsigned> quad_list;
@@ -75,7 +76,7 @@ void emit(iopcode op, expr* arg1, expr* arg2, expr* result);
 expr* emit_iftableitem(expr* e);
 expr* emit_bool(expr* e);
 expr* make_bool(expr* e);
-
+void printJumpQuads();
 void printQuads();
-
+void testBackpatching();
 #endif
