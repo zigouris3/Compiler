@@ -16,6 +16,12 @@ enum class SymbolType {
     LIB_FUNC       // Library functions
 };
 
+enum scopespace_t {
+    programvar,    // Global variables
+    functionlocal, // Local variables
+    formalarg,     // Function arguments
+};
+
 struct Symbol {
     std::string name;
     SymbolType type;
@@ -25,6 +31,8 @@ struct Symbol {
     bool isArg;
     bool inFunc;
     int blockNum;
+    scopespace_t space;
+    unsigned offset;
     
     Symbol();
     Symbol(std::string n, SymbolType t, unsigned int ln, int sl);
@@ -32,6 +40,57 @@ struct Symbol {
     Symbol(std::string n, SymbolType t, unsigned int ln, int sl, bool arg, bool inFunc);
     Symbol(std::string n, SymbolType t, unsigned int ln, int sl, bool arg, bool inFunc, int blockNum);
 };
+
+unsigned programVarOffset = 0;
+unsigned functionLocalOffset = 0;
+unsigned formalArgOffset = 0;
+unsigned scopeSpaceCounter = 1;
+
+scopespace_t currscopespace(void){
+    if (scopeSpaceCounter == 1)
+        return programvar;
+    else
+    if (scopeSpaceCounter % 2 == 0)
+        return formalarg;
+    else 
+        return functionlocal;
+    
+}
+
+unsigned currscopeoffset(void){
+    if (currscopespace() == programvar)
+        return programVarOffset;
+    else if (currscopespace() == functionlocal)
+        return functionLocalOffset;
+    else
+        return formalArgOffset;
+}
+
+void incurrscopeoffset(void){
+   switch (currscopespace()) {
+        case programvar:
+            ++programVarOffset;
+            break;
+        case functionlocal:
+            ++functionLocalOffset;
+            break;
+        case formalarg:
+            ++formalArgOffset;
+            break;
+    }
+}
+
+void enterscopespace(void){
+    ++scopeSpaceCounter;
+}
+
+void exitscopespace(void){
+   if (scopeSpaceCounter > 1) {
+        --scopeSpaceCounter;
+    } else {
+        std::cerr << "Error: Attempting to exit global scope." << std::endl;
+    }
+}
 
 class SymbolTable {
     private:

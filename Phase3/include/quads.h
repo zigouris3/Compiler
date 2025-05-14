@@ -12,13 +12,15 @@ extern unsigned currQuad;
 extern const char* iopcodeToString[];
 
 enum iopcode {
-    assign, add, sub, mul, divi, mod, uminus,
-    and_, or_, not_,
-    if_eq, if_noteq, if_lesseq, if_greatereq, if_less, if_greater,
-    jump,
-    call, param, ret, getretval,
-    funcstart, funcend,
-    tablecreate, tablegetelem, tablesetelem
+    assign, add, sub,
+    mul, divi, mod,
+    uminus, and_, or_,
+    not_, if_eq, if_noteq, 
+    if_lesseq, if_greatereq, if_less, 
+    if_greater, jump, call,
+    param, ret, getretval,
+    funcstart, funcend, tablecreate, 
+    tablegetelem, tablesetelem
 };
 
 enum expr_t {
@@ -57,6 +59,7 @@ expr* newexpr_constnum(double n);
 expr* newexpr_constbool(bool b);
 expr* newexpr_conststring(const std::string& s);
 expr* newtemp();
+void resettemp();
 
 // Create a new list containing only the given quad index
 quad_list* newlist(unsigned quad);

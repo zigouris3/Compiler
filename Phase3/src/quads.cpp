@@ -139,6 +139,11 @@ expr* newtemp() {
     return e;
 }
 
+// Reset the temporary variable counter
+void resettemp() {
+    tempCounter = 0;
+}
+
 // Make sure jump instructions use result for the target
 void emit(iopcode op, expr* arg1, expr* arg2, expr* result) {
     quad q;
