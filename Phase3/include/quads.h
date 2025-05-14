@@ -54,6 +54,31 @@ struct quad {
     unsigned line;
 };
 
+
+expr* lvalue_expr(Symbol* sym) {
+    expr* e = new expr();
+    memset(e, 0, sizeof(expr));
+    e->sym = sym;
+    switch (sym->type) {
+    case SymbolType::GLOBAL_VAR:
+    case SymbolType::LOCAL_VAR:
+    case SymbolType::FORMAL_ARG:
+        e->type = var_e;
+        break;
+    case SymbolType::USER_FUNC:
+        e->type = programfunc_e;
+        break;
+    case SymbolType::LIB_FUNC:
+        e->type = libraryfunc_e;
+        break;
+    default:
+        std::cerr << "Error: Invalid symbol type for lvalue_expr" << std::endl;
+        delete e;
+        return nullptr;
+}
+
+    return e;
+}
 expr* newexpr(expr_t type);
 expr* newexpr_constnum(double n);
 expr* newexpr_constbool(bool b);
@@ -69,7 +94,7 @@ quad_list* merge(quad_list* list1, quad_list* list2);
 
 // Set the result field (label) of all quads in the list to the given label
 void backpatch(quad_list* list, unsigned label);
-
+void patchlabel(unsigned quad, unsigned label);
 unsigned nextquad();
 
 // Print a list (for debugging)

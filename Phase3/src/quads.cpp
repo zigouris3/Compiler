@@ -1,4 +1,5 @@
 #include "quads.h"
+#include <string.h>
 #include <iostream>
 #include <fstream>
 #include <sstream>
@@ -19,6 +20,7 @@ const char* iopcodeToString[] = {
     "jump",   "call",   "param", "return",   "getretval",
     "funcstart","funcend","tablecreate","tablegetelem","tablesetelem"
 };
+
 
 // Create a fresh expression node
 expr* newexpr(expr_t type) {
@@ -143,6 +145,18 @@ expr* newtemp() {
 void resettemp() {
     tempCounter = 0;
 }
+
+
+// Patch the label of a specific quad
+void patchlabel(unsigned quad, unsigned label) {
+    if (quad >= quads.size()) {
+        std::cerr << "Error: Trying to patch quad " << quad 
+                  << " but there are only " << quads.size() << " quads" << std::endl;
+        return;
+    }
+    quads[quad].label = label;
+}   
+
 
 // Make sure jump instructions use result for the target
 void emit(iopcode op, expr* arg1, expr* arg2, expr* result) {

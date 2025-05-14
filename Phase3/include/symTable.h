@@ -92,6 +92,29 @@ void exitscopespace(void){
     }
 }
 
+ void resetformalargoffset(void){
+    formalArgOffset = 0;
+}
+
+void resetfunctionlocaloffset(void){
+    functionLocalOffset = 0;
+}
+
+void resetcurrscopeoffsett(unsigned n){
+    switch (currscopespace()) {
+        case programvar:
+            programVarOffset = n;
+            break;
+        case functionlocal:
+            functionLocalOffset = n;
+            break;
+        case formalarg:
+            formalArgOffset = n;
+            break;
+    }
+}
+
+
 class SymbolTable {
     private:
         std::vector<std::multimap<std::string, Symbol>> scopeStack;
