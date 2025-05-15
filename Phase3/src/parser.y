@@ -86,16 +86,20 @@ stmt_list     : stmt stmt_list
               ;
 
 stmt          : expr SEMI {
+                  resettemp();
                   $$ = newexpr(nil_e);
                   // No nextlist needs to be added here
                 }
                 | ifstmt {
+                  resettemp();
                   $$ = $1;  // Pass through the nextlist from ifstmt
                 }
                 | whilestmt {
+                  resettemp();
                   $$ = $1;  // Pass through the nextlist from whilestmt
                 }
                 | forstmt {
+                  resettemp();
                   $$ = $1;  // Pass through the nextlist from forstmt
                 }
                 | returnstmt {
@@ -103,6 +107,7 @@ stmt          : expr SEMI {
                 }
               | BREAK SEMI
               {
+                resettemp();
                   if (!contextTracker.isInLoop()) {
                       std::cerr << "Error at line " << yylineno << ": 'break' statement must be inside a loop" << std::endl;
                       YYERROR;
@@ -113,6 +118,7 @@ stmt          : expr SEMI {
               }
               | CONTINUE SEMI
               {
+                resettemp();
                   if (!contextTracker.isInLoop()) {
                       std::cerr << "Error at line " << yylineno << ": 'continue' statement must be inside a loop" << std::endl;
                       YYERROR;
@@ -122,12 +128,15 @@ stmt          : expr SEMI {
                   emit(jump, nullptr, nullptr, nullptr);
               }
                | block {
+                resettemp();
                 $$ = $1;  // Pass through the nextlist from block
               }
               | funcdef {
+                resettemp();
                 $$ = newexpr(nil_e);  // Function definitions don't need a nextlist
               }
               | SEMI {
+                resettemp();
                 $$ = newexpr(nil_e);  // Empty statements don't need a nextlist
               }
               ;
