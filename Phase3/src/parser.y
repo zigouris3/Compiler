@@ -143,149 +143,44 @@ stmt          : expr SEMI {
 expr
   : assignexpr           { $$ = $1; }
 
-  | expr PLUS expr {
-    expr* tempLeft = newtemp();
-    emit(assign, $1, nullptr, tempLeft);
-
-    expr* tempRight = newtemp();
-    emit(assign, $3, nullptr, tempRight);
-
-    expr* resultTemp = newtemp();
-    emit(add, tempLeft, tempRight, resultTemp);
-
-    $$ = newexpr(arithexpr_e);
-    $$->sym = resultTemp->sym;
+    | expr PLUS expr {
+      // single quad: resultTemp = $1 + $3
+      expr* resultTemp = newtemp();
+      emit(add, $1, $3, resultTemp);
+      $$ = newexpr(arithexpr_e);
+      $$->sym = resultTemp->sym;
     }
-  | expr MINUS expr {
-    expr* tempLeft = newtemp();
-    emit(assign, $1, nullptr, tempLeft);
-
-    expr* tempRight = newtemp();
-    emit(assign, $3, nullptr, tempRight);
-
-    expr* resultTemp = newtemp();
-    emit(sub, tempLeft, tempRight, resultTemp);
-
-    $$ = newexpr(arithexpr_e);
-    $$->sym = resultTemp->sym;
-  }
+    | expr MINUS expr {
+      expr* resultTemp = newtemp();
+      emit(sub, $1, $3, resultTemp);
+      $$ = newexpr(arithexpr_e);
+      $$->sym = resultTemp->sym;
+    }
   | expr MULTI expr {
-    expr* tempLeft = newtemp();
-    emit(assign, $1, nullptr, tempLeft);
-
-    expr* tempRight = newtemp();
-    emit(assign, $3, nullptr, tempRight);
-
-    expr* resultTemp = newtemp();
-    emit(mul, tempLeft, tempRight, resultTemp);
-
-    $$ = newexpr(arithexpr_e);
-    $$->sym = resultTemp->sym;
-  }
+      expr* resultTemp = newtemp();
+      emit(mul, $1, $3, resultTemp);
+      $$ = newexpr(arithexpr_e);
+      $$->sym = resultTemp->sym;
+    }
   | expr DIV expr {
-    expr* tempLeft = newtemp();
-    emit(assign, $1, nullptr, tempLeft);
-
-    expr* tempRight = newtemp();
-    emit(assign, $3, nullptr, tempRight);
-
-    expr* resultTemp = newtemp();
-    emit(divi, tempLeft, tempRight, resultTemp);
-
-    $$ = newexpr(arithexpr_e);
-    $$->sym = resultTemp->sym;
-  }
+      expr* resultTemp = newtemp();
+      emit(divi, $1, $3, resultTemp);
+      $$ = newexpr(arithexpr_e);
+      $$->sym = resultTemp->sym;
+    }
   | expr MOD expr {
-    expr* tempLeft = newtemp();
-    emit(assign, $1, nullptr, tempLeft);
+      expr* resultTemp = newtemp();
+      emit(mod, $1, $3, resultTemp);
+      $$ = newexpr(arithexpr_e);
+      $$->sym = resultTemp->sym;
+    }
+  | expr LT   expr { $$ = emit_relop($1, $3, if_less); }      // “<”
+  | expr LTE  expr { $$ = emit_relop($1, $3, if_lesseq); }    // “<=”
+  | expr GT   expr { $$ = emit_relop($1, $3, if_greater); }   // “>”
+  | expr GTE  expr { $$ = emit_relop($1, $3, if_greatereq); } // “>=”
+  | expr EQUAL expr { $$ = emit_relop($1, $3, if_eq); }       // “==”
+  | expr NEQUAL expr{ $$ = emit_relop($1, $3, if_noteq); }    // “!=”
 
-    expr* tempRight = newtemp();
-    emit(assign, $3, nullptr, tempRight);
-
-    expr* resultTemp = newtemp();
-    emit(mod, tempLeft, tempRight, resultTemp);
-
-    $$ = newexpr(arithexpr_e);
-    $$->sym = resultTemp->sym;
-  }
-  | expr GT expr         {
-       $$ = newexpr(boolexpr_e);
-    
-        // Set up for backpatching
-        $$->truelist = newlist(nextquad());
-        $$->falselist = newlist(nextquad() + 1);
-        
-        // Emit the conditional jump (will be backpatched later)
-        emit(if_greater, $1, $3, nullptr);
-        
-        // Emit the unconditional jump for the false case (will be backpatched later)
-        emit(jump, nullptr, nullptr, nullptr);
-    }
-  | expr GTE expr        {
-        $$ = newexpr(boolexpr_e);
-    
-        // Set up for backpatching
-        $$->truelist = newlist(nextquad());
-        $$->falselist = newlist(nextquad() + 1);
-        
-        // Emit the conditional jump (will be backpatched later)
-        emit(if_greatereq, $1, $3, nullptr);
-        
-        // Emit the unconditional jump for the false case (will be backpatched later)
-        emit(jump, nullptr, nullptr, nullptr);
-    }
-  | expr LT expr         {
-        $$ = newexpr(boolexpr_e);
-    
-        // Set up for backpatching
-        $$->truelist = newlist(nextquad());
-        $$->falselist = newlist(nextquad() + 1);
-        
-        // Emit the conditional jump (will be backpatched later)
-        emit(if_less, $1, $3, nullptr);
-        
-        // Emit the unconditional jump for the false case (will be backpatched later)
-        emit(jump, nullptr, nullptr, nullptr);
-    }
-  | expr LTE expr        {
-        $$ = newexpr(boolexpr_e);
-    
-        // Set up for backpatching
-        $$->truelist = newlist(nextquad());
-        $$->falselist = newlist(nextquad() + 1);
-        
-        // Emit the conditional jump (will be backpatched later)
-        emit(if_lesseq, $1, $3, nullptr);
-        
-        // Emit the unconditional jump for the false case (will be backpatched later)
-        emit(jump, nullptr, nullptr, nullptr);
-    }
-  | expr EQUAL expr      {
-      $$ = newexpr(boolexpr_e);
-    
-        // Set up for backpatching
-        $$->truelist = newlist(nextquad());
-        $$->falselist = newlist(nextquad() + 1);
-        
-        // Emit the conditional jump (will be backpatched later)
-        emit(if_eq, $1, $3, nullptr);
-        
-        // Emit the unconditional jump for the false case (will be backpatched later)
-        emit(jump, nullptr, nullptr, nullptr);
-    }
-  | expr NEQUAL expr     {
-       $$ = newexpr(boolexpr_e);
-    
-        // Set up for backpatching
-        $$->truelist = newlist(nextquad());
-        $$->falselist = newlist(nextquad() + 1);
-        
-        // Emit the conditional jump (will be backpatched later)
-        emit(if_noteq, $1, $3, nullptr);
-        
-        // Emit the unconditional jump for the false case (will be backpatched later)
-        emit(jump, nullptr, nullptr, nullptr);
-    }
   | expr AND M expr {
     // Make sure both operands are boolean expressions
     expr* left = make_bool($1);
@@ -391,28 +286,28 @@ factor      : LP expr RP
 
 assignexpr
   : lvalue ASSIGN expr {
-      if (!checkAssignable(symbolTable, $1->sym, yylineno))
-          YYERROR;
+      if (!checkAssignable(symbolTable, $1->sym, yylineno)) YYERROR;
 
-      // 1) flatten any boolean RHS into a real value
-      expr* r = $3;
-      if (r->type == boolexpr_e)
-          r = emit_bool(r);
+      // 1) if it was a boolean sub‐expr, flatten it into a temp:
+      expr* rhs = $3;
+      if (rhs->type == boolexpr_e)
+        rhs = emit_bool(rhs);   // will emit the true/false assigns :contentReference[oaicite:0]{index=0}:contentReference[oaicite:1]{index=1}
 
-      // 2) move RHS into a fresh temp
-      expr* temp = newtemp();
-      emit(assign, r, nullptr, temp);
+      // 2) store that result *directly* into the actual LHS
+      if ($1->type == tableitem_e)
+        emit(tablesetelem, $1, $1->index, rhs);
+      else
+        emit(assign, rhs, nullptr, $1);
 
-      // 3) assign that temp into the actual LHS
-      if ($1->type == tableitem_e) {
-          emit(tablesetelem, $1, $1->index, temp);
-      } else {
-          emit(assign, temp, nullptr, $1);
-      }
+      // 3) *then* copy the LHS into a fresh temp for chaining
+      expr* chaintmp = newtemp();
+      emit(assign, $1,     nullptr, chaintmp);
 
-      // 4) return the temp as the value of `lvalue = expr`
-      $$ = temp;
+      // 4) that temp is the value of “lvalue = expr”
+      $$ = chaintmp;
   }
+;
+
 
 primary
   : lvalue                { $$ = $1; }
