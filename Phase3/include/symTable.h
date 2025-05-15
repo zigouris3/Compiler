@@ -6,6 +6,7 @@
 #include <vector>
 #include <set>
 #include <map>
+#include <iostream>
 #include "context_tracker.h"
 
 enum class SymbolType { 
