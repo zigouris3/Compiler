@@ -1,5 +1,4 @@
 #include "quads.h"
-#include <string.h>
 #include <iostream>
 #include <fstream>
 #include <sstream>
@@ -31,7 +30,7 @@ expr* newexpr(expr_t type) {
     e->numConst = 0.0;
     e->boolConst= false;
     e->strConst.clear();
-    // Initialize the backpatching lists
+
     e->truelist = nullptr;
     e->falselist = nullptr;
     e->nextlist = nullptr;
@@ -61,31 +60,47 @@ quad_list* merge(quad_list* list1, quad_list* list2) {
 }
 
 void backpatch(quad_list* list, unsigned label) {
-    if (!list) return;
+    if (!list || list->empty()) return;
     
-    std::cout << "Backpatching quads (to label " << label << "): ";
     for (unsigned quad_idx : *list) {
-        std::cout << quad_idx << " ";
-        if (quad_idx >= quads.size()) {
-            std::cerr << "Error: Trying to backpatch quad " << quad_idx 
-                      << " but there are only " << quads.size() << " quads" << std::endl;
-            continue;
-        }
-        
-        // Create new result if it doesn't exist
-        if (!quads[quad_idx].result) {
-            quads[quad_idx].result = newexpr_constnum(label);
-            std::cout << "(created new result=" << label << ") ";
-        } else {
-            // Update existing result
-            quads[quad_idx].result->numConst = label;
-            quads[quad_idx].result->type = constnum_e;
-            std::cout << "(updated result=" << label << ") ";
-        }
+        patchlabel(quad_idx, label);
     }
-    std::cout << std::endl;
 }
 
+void patchlabel(unsigned quad_idx, unsigned label) {
+    if (quad_idx >= quads.size()) return;
+    
+    if (!quads[quad_idx].result) {
+        quads[quad_idx].result = newexpr_constnum(label);
+    } else {
+        quads[quad_idx].result->numConst = label;
+        quads[quad_idx].result->type = constnum_e;
+    }
+}
+
+expr* lvalue_expr(Symbol* sym) {
+    expr* e = new expr();
+    memset(e, 0, sizeof(expr));
+    e->sym = sym;
+    switch (sym->type) {
+    case SymbolType::GLOBAL_VAR:
+    case SymbolType::LOCAL_VAR:
+    case SymbolType::FORMAL_ARG:
+        e->type = var_e;
+        break;
+    case SymbolType::USER_FUNC:
+        e->type = programfunc_e;
+        break;
+    case SymbolType::LIB_FUNC:
+        e->type = libraryfunc_e;
+        break;
+    default:
+        std::cerr << "Error: Invalid symbol type for lvalue_expr" << std::endl;
+        delete e;
+        return nullptr;
+    }
+    return e;
+}
 // Numeric constant
 expr* newexpr_constnum(double n) {
     expr* e = newexpr(constnum_e);
@@ -101,21 +116,46 @@ expr* newexpr_constbool(bool b) {
 }
 
 expr* make_bool(expr* e) {
-    // If it's already a backpatchable boolean expression, return it
+    // If it's already a boolean expression, return it
     if (e->type == boolexpr_e) return e;
+    
+    // Create a new temporary boolean expression
+    expr* result = newexpr(boolexpr_e);
+    
+    // Initialize the list pointers if they don't exist
+    result->truelist = new quad_list();
+    result->falselist = new quad_list();
+    
+    // Add conditional jump for testing this expression
+    unsigned trueJump = nextquad();
+    emit(if_eq, e, newexpr_constbool(true), nullptr); // If e is true, jump
+    result->truelist->push_back(trueJump);  // Add to truelist
+    
+    unsigned falseJump = nextquad();
+    emit(jump, nullptr, nullptr, nullptr);  // Unconditional jump for false case
+    result->falselist->push_back(falseJump); // Add to falselist
+    
+    return result;
+}
 
-    // Otherwise, create a new boolean expression
-    expr* b = newexpr(boolexpr_e);
-
-    // "if e == true goto ___"
-    b->truelist = newlist(nextquad());
-    emit(if_eq, e, newexpr_constbool(true), nullptr);
-
-    // "else jump ___"
-    b->falselist = newlist(nextquad());
+expr* emit_relop(expr* left, expr* right, iopcode op) {
+    expr* result = newexpr(boolexpr_e);
+    
+    // Initialize lists
+    result->truelist = new quad_list();
+    result->falselist = new quad_list();
+    
+    // Emit the comparison operation
+    unsigned trueJump = nextquad();
+    emit(op, left, right, nullptr);
+    result->truelist->push_back(trueJump);
+    
+    // Emit the jump for the false case
+    unsigned falseJump = nextquad();
     emit(jump, nullptr, nullptr, nullptr);
-
-    return b;
+    result->falselist->push_back(falseJump);
+    
+    return result;
 }
 
 // String constant
@@ -147,15 +187,6 @@ void resettemp() {
 }
 
 
-// Patch the label of a specific quad
-void patchlabel(unsigned quad, unsigned label) {
-    if (quad >= quads.size()) {
-        std::cerr << "Error: Trying to patch quad " << quad 
-                  << " but there are only " << quads.size() << " quads" << std::endl;
-        return;
-    }
-    quads[quad].label = label;
-}   
 
 
 // Make sure jump instructions use result for the target
@@ -181,29 +212,33 @@ expr* emit_iftableitem(expr* e) {
 }
 
 expr* emit_bool(expr* e) {
-    // 1) make a temp to hold the boolean
+    // Skip if not a boolean expression with lists
+    if (e->type != boolexpr_e || (!e->truelist && !e->falselist)) {
+        return e;
+    }
+    
+    // Create a temp to hold the boolean value
     expr* temp = newtemp();
-
-    // 2) patch every “true” branch to right _before_ the true‐assign
+    
+    // Backpatch the true list to here
     backpatch(e->truelist, nextquad());
-
-    // 3) emit the “true” assignment
+    
+    // Emit true assignment
     emit(assign, newexpr_constbool(true), nullptr, temp);
-
-    // 4) emit a jump that will skip over the false‐assign, remember its index
+    
+    // Jump to the end to avoid the false assignment
     unsigned skipFalse = nextquad();
     emit(jump, nullptr, nullptr, nullptr);
-
-    // 5) patch every “false” branch to land _right here_
+    
+    // Backpatch the false list to here
     backpatch(e->falselist, nextquad());
-
-    // 6) emit the “false” assignment
+    
+    // Emit false assignment
     emit(assign, newexpr_constbool(false), nullptr, temp);
-
-    // 7) now fix that skip‐jump so it jumps to _after_ the false‐assign
-    quad_list* l = newlist(skipFalse);
-    backpatch(l, nextquad());
-
+    
+    // Patch the jump to skip false
+    backpatch(newlist(skipFalse), nextquad());
+    
     return temp;
 }
 
@@ -411,3 +446,22 @@ void testBackpatching() {
     
     std::cout << "\n=== All Tests Passed! ===" << std::endl;
 }
+
+
+// Add this to your quads.cpp file
+void free_expr(expr* e) {
+    if (!e) return;
+    
+    // Free the lists
+    delete e->truelist;
+    delete e->falselist;
+    delete e->nextlist;
+    delete e->breaklist;
+    delete e->continuelist;
+    
+    // Don't delete e->sym or e->index as they might be shared
+    
+    delete e;
+}
+
+// Call this when done with an expression

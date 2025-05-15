@@ -5,6 +5,7 @@
 #include <vector>
 #include "symTable.h"
 #include <cassert>
+#include <string.h>
 
 // Define quad_list as a vector of unsigned integers
 typedef std::vector<unsigned> quad_list;
@@ -55,30 +56,7 @@ struct quad {
 };
 
 
-expr* lvalue_expr(Symbol* sym) {
-    expr* e = new expr();
-    memset(e, 0, sizeof(expr));
-    e->sym = sym;
-    switch (sym->type) {
-    case SymbolType::GLOBAL_VAR:
-    case SymbolType::LOCAL_VAR:
-    case SymbolType::FORMAL_ARG:
-        e->type = var_e;
-        break;
-    case SymbolType::USER_FUNC:
-        e->type = programfunc_e;
-        break;
-    case SymbolType::LIB_FUNC:
-        e->type = libraryfunc_e;
-        break;
-    default:
-        std::cerr << "Error: Invalid symbol type for lvalue_expr" << std::endl;
-        delete e;
-        return nullptr;
-}
-
-    return e;
-}
+expr* lvalue_expr(Symbol* sym);
 expr* newexpr(expr_t type);
 expr* newexpr_constnum(double n);
 expr* newexpr_constbool(bool b);
@@ -107,4 +85,6 @@ expr* make_bool(expr* e);
 void printJumpQuads();
 void printQuads();
 void testBackpatching();
+expr* emit_relop(expr* e1, expr* e2, iopcode op);
+void free_expr(expr* e);
 #endif

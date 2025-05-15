@@ -391,22 +391,29 @@ factor      : LP expr RP
 
 assignexpr
   : lvalue ASSIGN expr {
-      if (!checkAssignable(symbolTable, $1->sym, yylineno)) YYERROR;
+      if (!checkAssignable(symbolTable, $1->sym, yylineno))
+          YYERROR;
 
-      // If the RHS is a backpatched boolean, lower it into a real value:
+      // 1) flatten any boolean RHS into a real value
       expr* r = $3;
-      if (r->type == boolexpr_e) {
+      if (r->type == boolexpr_e)
           r = emit_bool(r);
-      }
 
+      // 2) move RHS into a fresh temp
+      expr* temp = newtemp();
+      emit(assign, r, nullptr, temp);
+
+      // 3) assign that temp into the actual LHS
       if ($1->type == tableitem_e) {
-        emit(tablesetelem, $1, $1->index, r);
+          emit(tablesetelem, $1, $1->index, temp);
       } else {
-        emit(assign, r, nullptr, $1);
+          emit(assign, temp, nullptr, $1);
       }
 
-      $$ = $1;
-    }
+      // 4) return the temp as the value of `lvalue = expr`
+      $$ = temp;
+  }
+
 primary
   : lvalue                { $$ = $1; }
   | normal_call           { $$ = $1; }
@@ -831,7 +838,13 @@ returnstmt    : RETURN expr SEMI
                     $$ = newexpr(nil_e);
               }
               
-M: /* empty */ { $$ = currQuad; }
+M:
+  /* empty */
+  {
+    /* use nextquad() so backpatch jumps exactly here */
+    $$ = nextquad();
+  }
+;
 
 
 %%

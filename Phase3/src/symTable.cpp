@@ -3,6 +3,11 @@
 #include <algorithm>
 int blockId = 0;
 bool close = false;
+unsigned programVarOffset = 0;
+unsigned functionLocalOffset = 0;
+unsigned formalArgOffset = 0;
+unsigned scopeSpaceCounter = 1;
+
 // Symbol constructor implementation
 Symbol::Symbol(std::string n, SymbolType t, unsigned int ln, int sl)
     : name(n), type(t), line(ln), scopeLevel(sl), isActive(true), isArg(false), inFunc(false), blockNum(blockId) {}
@@ -400,5 +405,72 @@ void SymbolTable::print() const {
             std::cout << "\"" << name << "\" " << typeStr << " (line " 
                       << sym.line << ") (scope " << sym.scopeLevel << ")" << std::endl;
         }
+    }
+}
+
+
+scopespace_t currscopespace(void) {
+    if (scopeSpaceCounter == 1)
+        return programvar;
+    else if (scopeSpaceCounter % 2 == 0)
+        return formalarg;
+    else 
+        return functionlocal;
+}
+
+unsigned currscopeoffset(void) {
+    if (currscopespace() == programvar)
+        return programVarOffset;
+    else if (currscopespace() == functionlocal)
+        return functionLocalOffset;
+    else
+        return formalArgOffset;
+}
+
+void incurrscopeoffset(void) {
+    switch (currscopespace()) {
+        case programvar:
+            ++programVarOffset;
+            break;
+        case functionlocal:
+            ++functionLocalOffset;
+            break;
+        case formalarg:
+            ++formalArgOffset;
+            break;
+    }
+}
+
+void enterscopespace(void) {
+    ++scopeSpaceCounter;
+}
+
+void exitscopespace(void) {
+    if (scopeSpaceCounter > 1) {
+        --scopeSpaceCounter;
+    } else {
+        std::cerr << "Error: Attempting to exit global scope." << std::endl;
+    }
+}
+
+void resetformalargoffset(void) {
+    formalArgOffset = 0;
+}
+
+void resetfunctionlocaloffset(void) {
+    functionLocalOffset = 0;
+}
+
+void resetcurrscopeoffsett(unsigned n) {
+    switch (currscopespace()) {
+        case programvar:
+            programVarOffset = n;
+            break;
+        case functionlocal:
+            functionLocalOffset = n;
+            break;
+        case formalarg:
+            formalArgOffset = n;
+            break;
     }
 }
