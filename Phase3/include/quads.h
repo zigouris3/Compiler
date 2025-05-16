@@ -87,4 +87,9 @@ void printQuads();
 void testBackpatching();
 expr* emit_relop(expr* e1, expr* e2, iopcode op);
 void free_expr(expr* e);
+inline bool isTemp(expr* e) {
+  return e && e->sym && e->sym->name.rfind("_t",0)==0;
+}
+expr* ensureTemp(expr* e);
+
 #endif

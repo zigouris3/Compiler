@@ -21,6 +21,12 @@ const char* iopcodeToString[] = {
 };
 
 
+expr* ensureTemp(expr* e) {
+  if (isTemp(e)) return e;
+  expr* tmp = newtemp();
+  emit(assign, e, nullptr, tmp);
+  return tmp;
+}
 // Create a fresh expression node
 expr* newexpr(expr_t type) {
     expr* e = new expr();

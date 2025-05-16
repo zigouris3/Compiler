@@ -145,36 +145,35 @@ expr
   : assignexpr           { $$ = $1; }
 
     | expr PLUS expr {
-      // single quad: resultTemp = $1 + $3
-      expr* resultTemp = newtemp();
-      emit(add, $1, $3, resultTemp);
-      $$ = newexpr(arithexpr_e);
-      $$->sym = resultTemp->sym;
-    }
-    | expr MINUS expr {
-      expr* resultTemp = newtemp();
-      emit(sub, $1, $3, resultTemp);
-      $$ = newexpr(arithexpr_e);
-      $$->sym = resultTemp->sym;
-    }
-  | expr MULTI expr {
-      expr* resultTemp = newtemp();
-      emit(mul, $1, $3, resultTemp);
-      $$ = newexpr(arithexpr_e);
-      $$->sym = resultTemp->sym;
-    }
-  | expr DIV expr {
-      expr* resultTemp = newtemp();
-      emit(divi, $1, $3, resultTemp);
-      $$ = newexpr(arithexpr_e);
-      $$->sym = resultTemp->sym;
-    }
-  | expr MOD expr {
-      expr* resultTemp = newtemp();
-      emit(mod, $1, $3, resultTemp);
-      $$ = newexpr(arithexpr_e);
-      $$->sym = resultTemp->sym;
-    }
+    expr* res = isTemp($1) ? $1 : newtemp();
+    emit(add,  $1, $3, res);
+    $$ = newexpr(arithexpr_e);
+    $$->sym = res->sym;
+}
+| expr MINUS expr {
+    expr* res = isTemp($1) ? $1 : newtemp();
+    emit(sub,  $1, $3, res);
+    $$ = newexpr(arithexpr_e);
+    $$->sym = res->sym;
+}
+| expr MULTI expr {
+    expr* res = isTemp($1) ? $1 : newtemp();
+    emit(mul,  $1, $3, res);
+    $$ = newexpr(arithexpr_e);
+    $$->sym = res->sym;
+}
+| expr DIV expr {
+    expr* res = isTemp($1) ? $1 : newtemp();
+    emit(divi, $1, $3, res);
+    $$ = newexpr(arithexpr_e);
+    $$->sym = res->sym;
+}
+| expr MOD expr {
+    expr* res = isTemp($1) ? $1 : newtemp();
+    emit(mod,  $1, $3, res);
+    $$ = newexpr(arithexpr_e);
+    $$->sym = res->sym;
+}
   | expr LT   expr { $$ = emit_relop($1, $3, if_less); }      // “<”
   | expr LTE  expr { $$ = emit_relop($1, $3, if_lesseq); }    // “<=”
   | expr GT   expr { $$ = emit_relop($1, $3, if_greater); }   // “>”
@@ -220,11 +219,11 @@ expr
       $$->falselist = R->falselist;                         // false only if both false
     }
   | MINUS expr %prec UMINUS {
-      $$ = newexpr(arithexpr_e);
-      expr* tmp = newtemp();
-      $$->sym = tmp->sym;
-      emit(uminus, $2, nullptr, $$);
-    }
+    expr* res = isTemp($2) ? $2 : newtemp();
+    emit(uminus, $2, nullptr, res);
+    $$ = newexpr(arithexpr_e);
+    $$->sym = res->sym;
+}
   | NOT expr {
       expr* operand = ($2->type==boolexpr_e ? $2 : make_bool($2));
       $$ = newexpr(boolexpr_e);
