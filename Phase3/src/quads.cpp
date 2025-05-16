@@ -311,23 +311,49 @@ void printJumpQuads() {
 }
 void printQuads() {
     std::ofstream out("quads.txt");
-    out << std::left << std::setw(5) << "NO." << std::setw(16) << "OPCODE" << std::setw(12)
-        << "RESULT" << std::setw(12) << "ARG1" << std::setw(12) << "ARG2" << "LABEL" << std::endl;
+    out << std::left
+        << std::setw(5)  << "NO."
+        << std::setw(16) << "OPCODE"
+        << std::setw(12) << "RESULT"
+        << std::setw(12) << "ARG1"
+        << std::setw(12) << "ARG2"
+        << "LABEL" << std::endl;
 
     for (unsigned i = 0; i < currQuad; ++i) {
-        auto &q = quads[i];
-        out << "#" << std::left << std::setw(4) << i + 1
+        auto& q = quads[i];
+
+        // Print the quad number as “#1, #2, …”
+        out << "#" << std::left << std::setw(4) << (i + 1)
             << std::setw(16) << iopcodeToString[q.op];
 
+        // Build each column
         std::ostringstream result, arg1, arg2;
-        printOperand(q.result, result);
+
+        // —— RESULT column: bump jump‐targets to 1-based
+        if (q.op == jump
+         || q.op == if_eq   || q.op == if_noteq
+         || q.op == if_less || q.op == if_lesseq
+         || q.op == if_greater || q.op == if_greatereq) {
+            if (q.result) {
+                long tgt = static_cast<long>(q.result->numConst) + 1;
+                result << tgt;
+            } else {
+                result << "_";
+            }
+        } else {
+            printOperand(q.result, result);
+        }
+
+        // ARG1 and ARG2 are unchanged
         printOperand(q.arg1, arg1);
         printOperand(q.arg2, arg2);
 
+        // Finally emit the row
         out << std::setw(12) << result.str()
             << std::setw(12) << arg1.str()
             << std::setw(12) << arg2.str()
-            << "[line " << q.line << "]" << std::endl;
+            << "[line " << q.line << "]"
+            << std::endl;
     }
 }
 
