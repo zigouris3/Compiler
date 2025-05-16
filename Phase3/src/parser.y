@@ -45,6 +45,7 @@ struct expr *savedL;
 
 %type <exprVal> expr factor primary normal_call method_call lvalue assignexpr funcdef member const
 %type <exprVal> stmt stmt_list block ifstmt whilestmt forstmt returnstmt objectdef
+%type <quad> whilestart whilecond 
 %type <quad> M
 
 
@@ -588,41 +589,45 @@ ifstmt : IF LP expr RP M stmt ELSE M stmt{
             $$->nextlist = merge(bexpr->falselist, $6->nextlist);
         }
        
-whilestmt: WHILE LP M expr RP 
-{
-    contextTracker.enterLoop();  // Enter loop context BEFORE processing stmt
-    
-    // Make sure expr is a boolean expression
-    if ($4->type != boolexpr_e) {
-        $4 = make_bool($4);
+whilestart
+  : WHILE
+    {
+      contextTracker.enterLoop();
+      $<quad>1 = nextquad();    
     }
-}
-M stmt 
-{
-    // If expr is true, execute stmt
-    backpatch($4->truelist, $7);
-    
-    // After stmt, go back to evaluate expr
-    backpatch($8->nextlist, $3);
-    
-    // Loop exit - if expr is false, exit loop
-    $$ = newexpr(nil_e);
-    $$->nextlist = $4->falselist;
-    
-    // Jump back to condition
-    emit(jump, nullptr, nullptr, newexpr_constnum($3));
-    
-    // Handle breaks and continues
-    if ($8->breaklist && !$8->breaklist->empty()) {
-        $$->nextlist = merge($$->nextlist, $8->breaklist);
+  ;
+
+/* 2) Build & flatten the condition into a temp + emit IF_EQ(tmp,TRUE) */
+whilecond
+  : LP expr RP
+    {
+      /* 1) Flatten into one temp (handle both boolexpr and non-bool) */
+      expr* tmp = emit_bool($2);
+
+      /* 2) Test it to jump into the body on true */
+      $<quad>1 = nextquad();
+      emit(if_eq, tmp, newexpr_constbool(true), nullptr);
     }
-    
-    if ($8->continuelist && !$8->continuelist->empty()) {
-        backpatch($8->continuelist, $3);
+  ;
+
+/* 3) Patch the body‐entry, loop‐back & exit‐list */
+whilestmt
+  : whilestart whilecond M stmt
+    {
+      /* 1) Patch the if_eq (quad in $2) to land at the body start ($3) */
+      backpatch(newlist($2), $3);
+
+      /* 2) After the body ($4), jump back to the loop-back ($1) */
+      backpatch($4->nextlist, $1);
+      emit(jump, nullptr, nullptr, newexpr_constnum($1));
+
+      /* 3) Build the exit list from any breaks in $4 */
+      $$ = newexpr(nil_e);
+      $$->nextlist = merge($4->breaklist, newlist(nextquad()));
+
+      contextTracker.exitLoop();
     }
-    
-    contextTracker.exitLoop();  // Exit loop context AFTER processing stmt
-}
+  ;
 forstmt: FOR LP elist SEMI 
          M         /* Position 5 marker for condition */
          expr SEMI 
