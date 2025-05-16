@@ -104,7 +104,7 @@ typedef union YYSTYPE
 {
 
 /* Line 1676 of yacc.c  */
-#line 26 "parser.y"
+#line 27 "parser.y"
 
     std::string* str;
     int intval;

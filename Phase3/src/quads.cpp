@@ -116,27 +116,22 @@ expr* newexpr_constbool(bool b) {
 }
 
 expr* make_bool(expr* e) {
-    // If it's already a boolean expression, return it
-    if (e->type == boolexpr_e) return e;
-    
-    // Create a new temporary boolean expression
-    expr* result = newexpr(boolexpr_e);
-    
-    // Initialize the list pointers if they don't exist
-    result->truelist = new quad_list();
-    result->falselist = new quad_list();
-    
-    // Add conditional jump for testing this expression
-    unsigned trueJump = nextquad();
-    emit(if_eq, e, newexpr_constbool(true), nullptr); // If e is true, jump
-    result->truelist->push_back(trueJump);  // Add to truelist
-    
-    unsigned falseJump = nextquad();
-    emit(jump, nullptr, nullptr, nullptr);  // Unconditional jump for false case
-    result->falselist->push_back(falseJump); // Add to falselist
-    
-    return result;
+  expr* r = newexpr(boolexpr_e);
+  r->truelist  = new quad_list();
+  r->falselist = new quad_list();
+
+  unsigned t = nextquad();
+  emit(if_eq, e, newexpr_constbool(true), nullptr);
+  r->truelist->push_back(t);
+
+  unsigned f = nextquad();
+  emit(jump, nullptr, nullptr, nullptr);
+  r->falselist->push_back(f);
+
+  return r;
 }
+
+
 
 expr* emit_relop(expr* left, expr* right, iopcode op) {
     expr* result = newexpr(boolexpr_e);

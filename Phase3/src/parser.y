@@ -19,6 +19,7 @@ extern FILE* yyin;
 // Global symbol table instance
 ContextTracker contextTracker;
 SymbolTable symbolTable(contextTracker);
+struct expr *savedL;
 
 
 %}
@@ -42,7 +43,7 @@ SymbolTable symbolTable(contextTracker);
 %token LAB RAB LB RB LP RP SEMI COMMA COLON NS DOT DD
 
 
-%type <exprVal> expr factor primary normal_call method_call lvalue assignexpr funcdef member
+%type <exprVal> expr factor primary normal_call method_call lvalue assignexpr funcdef member const
 %type <exprVal> stmt stmt_list block ifstmt whilestmt forstmt returnstmt objectdef
 %type <quad> M
 
@@ -50,7 +51,8 @@ SymbolTable symbolTable(contextTracker);
 
 /* Operator precedence (highest to lowest) */
 %right ASSIGN 
-%left AND OR
+%left OR
+%left AND
 %nonassoc EQUAL NEQUAL
 %nonassoc GT GTE LT LTE
 %nonassoc LOWER_THAN_ELSE
@@ -179,40 +181,44 @@ expr
   | expr GTE  expr { $$ = emit_relop($1, $3, if_greatereq); } // “>=”
   | expr EQUAL expr { $$ = emit_relop($1, $3, if_eq); }       // “==”
   | expr NEQUAL expr{ $$ = emit_relop($1, $3, if_noteq); }    // “!=”
+   | expr AND
+    { 
+      /* 1) as soon as you see “AND”, turn the LHS into a partial‐bool */
+      savedL = ($1->type==boolexpr_e ? $1 : make_bool($1));
+    }
+    M expr
+    {
+      /* 2) backpatch all LHS‐true exits to the spot marked by M ($2) */
+      backpatch(savedL->truelist, $4);
 
-  | expr AND M expr {
-    // Make sure both operands are boolean expressions
-    expr* left = make_bool($1);
-    expr* right = make_bool($4);
-    
-    $$ = newexpr(boolexpr_e);
-    
-    // Backpatch the true cases from first expr to evaluate second expr
-    backpatch(left->truelist, $3);
-    
-    // Result is true only if both expressions are true
-    $$->truelist = right->truelist;
-    
-    // Result is false if either expression is false
-    $$->falselist = merge(left->falselist, right->falselist);
-}
-  | expr OR M expr {
-    // Make sure both operands are boolean expressions
-    expr* left = make_bool($1);
-    expr* right = make_bool($4);
-    
-    $$ = newexpr(boolexpr_e);
-    
-    // Backpatch the false cases from first expr to evaluate second expr
-    backpatch(left->falselist, $3);
-    
-    // Result is true if either expression is true
-    $$->truelist = merge(left->truelist, right->truelist);
-    
-    // Result is false only if both expressions are false
-    $$->falselist = right->falselist;
-}
+      /* 3) ensure RHS is also in partial‐bool form */
+      expr *R = ($5->type==boolexpr_e ? $5 : make_bool($5));
 
+      /* 4) build the combined boolean expr */
+      $$ = newexpr(boolexpr_e);
+      $$->truelist  = R->truelist;                            // only true if RHS is true
+      $$->falselist = merge(savedL->falselist, R->falselist); // false if either side is false
+    }
+
+  /* OR */
+  | expr OR
+    {
+      /* 1) partial‐bool the LHS now */
+      savedL = ($1->type==boolexpr_e ? $1 : make_bool($1));
+    }
+    M expr
+    {
+      /* 2) backpatch all LHS‐false exits to here ($2) */
+      backpatch(savedL->falselist, $4);
+
+      /* 3) partial‐bool the RHS */
+      expr *R = ($5->type==boolexpr_e ? $5 : make_bool($5));
+
+      /* 4) combine into one boolean expr */
+      $$ = newexpr(boolexpr_e);
+      $$->truelist  = merge(savedL->truelist,  R->truelist); // true if either side true
+      $$->falselist = R->falselist;                         // false only if both false
+    }
   | MINUS expr %prec UMINUS {
       $$ = newexpr(arithexpr_e);
       expr* tmp = newtemp();
@@ -220,14 +226,11 @@ expr
       emit(uminus, $2, nullptr, $$);
     }
   | NOT expr {
-    expr* operand = make_bool($2);
-    
-    $$ = newexpr(boolexpr_e);
-    
-    // Swap truelist and falselist
-    $$->truelist = operand->falselist;
-    $$->falselist = operand->truelist;
-}
+      expr* operand = ($2->type==boolexpr_e ? $2 : make_bool($2));
+      $$ = newexpr(boolexpr_e);
+      $$->truelist  = operand->falselist;
+      $$->falselist = operand->truelist;
+  }
 
   | INC lvalue           {
       if (!checkAssignable(symbolTable, $2->sym, yylineno)) YYERROR;
@@ -314,37 +317,7 @@ primary
   | method_call           { $$ = $1; }
   | /*objectdef*/         { /* table literals TBD */ }
   | LP funcdef RP         { $$ = $2; }
-  | INTEGER               {
-      $$ = newexpr(constnum_e);  $$->numConst  = $1;
-    }
-  | FLOAT                 {
-      $$ = newexpr(constnum_e);  $$->numConst  = $1;
-    }
-  | STRING                {
-      $$ = newexpr(conststring_e); $$->strConst = *$1;
-    }
-  | TRUE {
-      // For TRUE constant, create a simple boolean expression
-      $$ = newexpr(boolexpr_e);
-      $$->truelist = newlist(nextquad());
-      emit(jump, nullptr, nullptr, nullptr);  // Always jump (true case)
-      $$->falselist = newlist(nextquad());
-      emit(jump, nullptr, nullptr, nullptr);  // Never reached (false case)
-  }
-  | FALSE {
-      $$ = newexpr(boolexpr_e);
-      // false is “if_eq false true goto ___”  (will never be taken)
-      $$->truelist = newlist(nextquad());
-      emit(if_eq,
-           newexpr_constbool(false),
-           newexpr_constbool(true),
-           nullptr);
-      $$->falselist = newlist(nextquad());
-      emit(jump, nullptr, nullptr, nullptr);
-    }
-  | NIL                   {
-      $$ = newexpr(nil_e);
-    }
+  | const                 { $$ = $1; }
   ;
 
 
@@ -556,25 +529,14 @@ funcdef       : FUNCTION IDENTIFIER
               ;
 
               
-const         : INTEGER
-              {
-              }
-              | FLOAT
-              {
-              }
-              | STRING
-              {
-              }
-              | NIL
-              {
-              }
-              | TRUE
-              {
-              }
-              | FALSE
-              {
-              }
-              ;
+const
+  : INTEGER     { $$ = newexpr_constnum($1); }
+  | FLOAT       { $$ = newexpr_constnum($1); }
+  | STRING      { $$ = newexpr_conststring(*$1); }
+  | NIL         { $$ = newexpr(nil_e); }
+  | TRUE        { $$ = newexpr_constbool(true); }
+  | FALSE       { $$ = newexpr_constbool(false); }
+  ;
 
 idlist        : /* empty id list*/
               {
@@ -733,9 +695,7 @@ returnstmt    : RETURN expr SEMI
               }
               
 M:
-  /* empty */
   {
-    /* use nextquad() so backpatch jumps exactly here */
     $$ = nextquad();
   }
 ;
