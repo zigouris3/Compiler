@@ -92,4 +92,22 @@ inline bool isTemp(expr* e) {
 }
 expr* ensureTemp(expr* e);
 
+inline expr* flattenTableChain(expr* e) {
+    expr* cur = e;
+    // As long as we’re looking at a “table lookup” AST node...
+    while (cur->type == tableitem_e) {
+        // emit TABLEGETELEM cur.index into a fresh temp
+        cur = emit_iftableitem(cur);
+    }
+    return cur;
+}
+inline expr* member_item(expr* lv, const std::string& name) {
+  /* 1) if lv is already a table lookup, fetch its current value */
+  lv = emit_iftableitem(lv);
+  /* 2) package it up as a new tableitem_e with the string index */
+  expr* ti = newexpr(tableitem_e);
+  ti->sym   = lv->sym;
+  ti->index = newexpr_conststring(name);
+  return ti;
+}
 #endif

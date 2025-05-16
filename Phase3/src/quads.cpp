@@ -243,6 +243,7 @@ expr* emit_bool(expr* e) {
     return temp;
 }
 
+
 // Print a list (for debugging)
 void printList(quad_list* list) {
     if (!list) {

@@ -288,31 +288,37 @@ factor      : LP expr RP
 
 assignexpr
   : lvalue ASSIGN expr {
-      if (!checkAssignable(symbolTable, $1->sym, yylineno)) YYERROR;
-
-      // 1) if it was a boolean sub‐expr, flatten it into a temp:
+      /* 1) Flatten RHS booleans if needed */
       expr* rhs = $3;
-      if (rhs->type == boolexpr_e)
-        rhs = emit_bool(rhs);   // will emit the true/false assigns :contentReference[oaicite:0]{index=0}:contentReference[oaicite:1]{index=1}
+      if (rhs->type == boolexpr_e) rhs = emit_bool(rhs);
 
-      // 2) store that result *directly* into the actual LHS
-      if ($1->type == tableitem_e)
-        emit(tablesetelem, $1, $1->index, rhs);
-      else
+      if ($1->type == tableitem_e) {
+        /* 2a) Store into the table */
+          emit(tablesetelem,
+         $1->index,   // ARG1 = index
+         rhs,         // ARG2 = value
+         $1);         // RESULT = table
+        /* 2b) Chain‐get that element back as the value of the whole “lvalue=…” */
+        $$ = emit_iftableitem($1);
+        $$->type = assignexpr_e;
+      }
+      else {
+        /* 3) Simple variable assignment */
         emit(assign, rhs, nullptr, $1);
-
-      // 3) *then* copy the LHS into a fresh temp for chaining
-      expr* chaintmp = newtemp();
-      emit(assign, $1,     nullptr, chaintmp);
-
-      // 4) that temp is the value of “lvalue = expr”
-      $$ = chaintmp;
+        /* 4) Chain into a hidden temp for the value of the expression */
+        expr* tmp = newexpr(assignexpr_e);
+        tmp->sym = newtemp()->sym;
+        emit(assign, $1, nullptr, tmp);
+        $$ = tmp;
+      }
   }
 ;
 
 
+
+
 primary
-  : lvalue                { $$ = $1; }
+  : lvalue { $$ = emit_iftableitem($1); }
   | normal_call           { $$ = $1; }
   | method_call           { $$ = $1; }
   | /*objectdef*/         { /* table literals TBD */ }
@@ -347,26 +353,24 @@ lvalue
 // member: build tableitem_e chain
 member
   : lvalue DOT IDENTIFIER {
-      $$ = newexpr(tableitem_e);
-      $$->sym   = $1->sym;
-      $$->index = newexpr_conststring(*$3);
+      $$ = member_item($1, *$3);
     }
   | member DOT IDENTIFIER {
-      $$ = newexpr(tableitem_e);
-      $$->sym   = $1->sym;
-      $$->index = newexpr_conststring(*$3);
+      $$ = member_item($1, *$3);
     }
   | lvalue LB expr RB {
+      expr* base = emit_iftableitem($1);
       $$ = newexpr(tableitem_e);
-      $$->sym   = $1->sym;
+      $$->sym   = base->sym;
       $$->index = $3;
     }
   | member LB expr RB {
+      expr* base = emit_iftableitem($1);
       $$ = newexpr(tableitem_e);
-      $$->sym   = $1->sym;
+      $$->sym   = base->sym;
       $$->index = $3;
     }
-  ;
+;  
 
 /*-------------------------*/
 /* 2) normal function call */
@@ -375,8 +379,11 @@ normal_call
   : primary LP elist RP
     {
       /* primary→function address */
-      if (!checkCallable(symbolTable, $1->sym, yylineno)) YYERROR;
-      emit(call, $1, nullptr, nullptr);
+           // flatten any chained table lookups
+      expr* funcAddr = flattenTableChain($1);
+     emit(call, funcAddr, nullptr, nullptr);
+
+
       expr* result = newtemp();
       emit(getretval, nullptr, nullptr, result);
       $$ = result;
