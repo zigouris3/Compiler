@@ -47,7 +47,6 @@ extern unsigned functionLocalOffset;
 extern unsigned formalArgOffset;
 extern unsigned scopeSpaceCounter;
 
-// Function declarations only - no implementations
 scopespace_t currscopespace(void);
 unsigned currscopeoffset(void);
 void incurrscopeoffset(void);

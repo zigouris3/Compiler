@@ -50,8 +50,7 @@ SymbolTable symbolTable(contextTracker);
 
 /* Operator precedence (highest to lowest) */
 %right ASSIGN 
-%left OR
-%left AND
+%left AND OR
 %nonassoc EQUAL NEQUAL
 %nonassoc GT GTE LT LTE
 %nonassoc LOWER_THAN_ELSE
