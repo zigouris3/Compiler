@@ -44,12 +44,13 @@ struct expr *savedL;
 %token LAB RAB LB RB LP RP SEMI COMMA COLON NS DOT DD
 
 
-%type <exprVal> expr factor primary normal_call method_call lvalue assignexpr funcdef member const whilecond
+%type <exprVal> expr primary normal_call method_call lvalue funcdef member const whilecond
 %type <exprVal> stmt stmt_list block ifstmt whilestmt forstmt returnstmt objectdef
 %type <quad> whilestart 
 %type <quad> M
 
 %type <exprVal> table_initializers      // For contents like [1, 2, 3]
+%type <exprVal> assign_expr_val
 %type <exprVal> indexed_initializers  // For contents like [{key:val}, ...]
 %type <exprVal> single_indexed_init   // For one {key:val}
 %type <exprVal> expr_list
@@ -57,7 +58,14 @@ struct expr *savedL;
 %type <sym> funcdef_head_named;
 %type <sym> funcdef_head_anon;
 %type <exprVal> function_body;
-%type <exprVal> bool_operand // New type if needed, or use exprVal
+%type <exprVal> logical_or_expr
+%type <exprVal> logical_and_expr
+%type <exprVal> equality_expr
+%type <exprVal> relational_expr
+%type <exprVal> additive_expr
+%type <exprVal> multiplicative_expr
+%type <exprVal> unary_expr
+
 
 
 /* Operator precedence (highest to lowest) */
@@ -155,245 +163,224 @@ stmt          : expr SEMI {
                 $$ = newexpr(nil_e);  // Empty statements don't need a nextlist
               }
               ;
-expr
-  : assignexpr           { $$ = $1; }
+expr          : assign_expr_val   { $$ = $1; }
+              | logical_or_expr { $$ = $1; }
+              ;
 
-    | expr PLUS expr {
-    expr* res = isTemp($1) ? $1 : newtemp();
-    emit(add,  $1, $3, res);
-    $$ = newexpr(arithexpr_e);
-    $$->sym = res->sym;
-}
-| expr MINUS expr {
-    expr* res = isTemp($1) ? $1 : newtemp();
-    emit(sub,  $1, $3, res);
-    $$ = newexpr(arithexpr_e);
-    $$->sym = res->sym;
-}
-| expr MULTI expr {
-    expr* res = isTemp($1) ? $1 : newtemp();
-    emit(mul,  $1, $3, res);
-    $$ = newexpr(arithexpr_e);
-    $$->sym = res->sym;
-}
-| expr DIV expr {
-    expr* res = isTemp($1) ? $1 : newtemp();
-    emit(divi, $1, $3, res);
-    $$ = newexpr(arithexpr_e);
-    $$->sym = res->sym;
-}
-| expr MOD expr {
-    expr* res = isTemp($1) ? $1 : newtemp();
-    emit(mod,  $1, $3, res);
-    $$ = newexpr(arithexpr_e);
-    $$->sym = res->sym;
-}
-  | expr LT   expr { $$ = emit_relop($1, $3, if_less); }      // “<”
-  | expr LTE  expr { $$ = emit_relop($1, $3, if_lesseq); }    // “<=”
-  | expr GT   expr { $$ = emit_relop($1, $3, if_greater); }   // “>”
-  | expr GTE  expr { $$ = emit_relop($1, $3, if_greatereq); } // “>=”
-  | expr EQUAL expr { $$ = emit_relop($1, $3, if_eq); }       // “==”
-  | expr NEQUAL expr{ $$ = emit_relop($1, $3, if_noteq); }    // “!=”
-   | bool_operand AND M expr // $1 = processed LHS, $2=AND, $3=M_quad, $4=RHS_expr (raw)
-    {
-      expr* lhs_bexpr = $1;
-      expr* rhs_raw_expr = $4;
+assign_expr_val : lvalue ASSIGN expr // RHS is a full 'expr' for chaining x = y = z
+                { // Your full corrected assignexpr action
+                    if (!checkAssignable(symbolTable, $1->sym, yylineno)) YYERROR;
+                    expr* rhs_evaluated = $3;
+                    if (rhs_evaluated && rhs_evaluated->type == boolexpr_e) {
+                        rhs_evaluated = emit_bool(rhs_evaluated);
+                    }
 
-      std::cout << "\n--- AND RULE ACTION ---" << std::endl;
-      std::cout << "  LHS ($1 from bool_operand):" << std::endl;
-      if (lhs_bexpr) {
-          print_quad_list_for_debug("    lhs_bexpr->truelist: ", lhs_bexpr->truelist);
-          print_quad_list_for_debug("    lhs_bexpr->falselist: ", lhs_bexpr->falselist);
-      } else {
-          std::cout << "    lhs_bexpr is NULL" << std::endl;
-      }
-      std::cout << "  M_quad ($3): " << $3 << std::endl;
-      std::cout << "  RHS_raw ($4 from expr): type=" << (rhs_raw_expr ? std::to_string(rhs_raw_expr->type) : "null") << std::endl;
-      if (rhs_raw_expr && rhs_raw_expr->sym) std::cout << "    RHS_raw->sym->name: " << rhs_raw_expr->sym->name << std::endl;
+                    if (!$1) { yyerror("LHS of assignment is null"); $$ = nullptr; }
+                    else if ($1->type == tableitem_e) {
+                        if ($1->index && rhs_evaluated) emit(tablesetelem, $1->index, rhs_evaluated, $1);
+                        else if (!$1->index) yyerror("Table item assignment missing index");
+                        else if (!rhs_evaluated) yyerror("RHS of table item assignment is null");
+
+                        expr* chain_temp_for_table_assign = newtemp();
+                        if (rhs_evaluated && chain_temp_for_table_assign) {
+                            emit(assign, rhs_evaluated, nullptr, chain_temp_for_table_assign);
+                        } else if (!chain_temp_for_table_assign) { YYERROR; /* newtemp failed */ }
+                        $$ = chain_temp_for_table_assign;
+
+                    } else { // Simple variable
+                        if (rhs_evaluated) emit(assign, rhs_evaluated, nullptr, $1);
+                        else yyerror("RHS of assignment is null");
+
+                        expr* chain_temp = newtemp();
+                        if (chain_temp && $1) emit(assign, $1, nullptr, chain_temp);
+                        else if (!chain_temp) { YYERROR; /* newtemp failed */ }
+                        $$ = chain_temp;
+                    }
+                }
+              ;
+              // No "| logical_or_expr" here.
+
+logical_or_expr : logical_and_expr             { $$ = $1; }
+                | logical_or_expr OR M logical_and_expr
+                  {
+                      expr* lhs_eval = ($1 && $1->type == boolexpr_e ? $1 : make_bool($1));
+                      expr* rhs_eval = ($4 && $4->type == boolexpr_e ? $4 : make_bool($4));
+
+                      if (!lhs_eval || !rhs_eval) { yyerror("Invalid operands for OR"); $$ = nullptr; }
+                      else {
+                          backpatch(lhs_eval->falselist, $3);
+                          $$ = newexpr(boolexpr_e);
+                          $$->truelist  = merge(lhs_eval->truelist, rhs_eval->truelist);
+                          $$->falselist = rhs_eval->falselist;
+                          if (rhs_eval != $4 && rhs_eval) { if(rhs_eval->falselist) delete rhs_eval->falselist; /* free_expr(rhs_eval); */ }
+                          else if (rhs_eval) { rhs_eval->falselist = nullptr; }
+                          if (lhs_eval != $1 && lhs_eval) { /* if make_bool created new, manage its original lists/node */ }
+                      }
+                  }
+                ;
+
+logical_and_expr: equality_expr              { $$ = $1; }
+                | logical_and_expr AND M equality_expr
+                  {
+                      expr* lhs_eval = ($1 && $1->type == boolexpr_e ? $1 : make_bool($1));
+                      expr* rhs_eval = ($4 && $4->type == boolexpr_e ? $4 : make_bool($4));
+
+                      if (!lhs_eval || !rhs_eval) { yyerror("Invalid operands for AND"); $$ = nullptr; }
+                      else {
+                          backpatch(lhs_eval->truelist, $3);
+                          $$ = newexpr(boolexpr_e);
+                          $$->truelist  = rhs_eval->truelist;
+                          $$->falselist = merge(lhs_eval->falselist, rhs_eval->falselist);
+                          if (rhs_eval != $4 && rhs_eval) { if(rhs_eval->truelist) delete rhs_eval->truelist; /* free_expr(rhs_eval); */ }
+                          else if (rhs_eval) { rhs_eval->truelist = nullptr; }
+                          if (lhs_eval != $1 && lhs_eval) { /* manage lhs_eval */ }
+                      }
+                  }
+                ;
+
+equality_expr : relational_expr             { $$ = $1; }
+              | equality_expr EQUAL relational_expr    { $$ = emit_relop($1, $3, if_eq); }
+              | equality_expr NEQUAL relational_expr   { $$ = emit_relop($1, $3, if_noteq); }
+              ;
+
+relational_expr : additive_expr               { $$ = $1; }
+                | relational_expr LT additive_expr     { $$ = emit_relop($1, $3, if_less); }
+                | relational_expr LTE additive_expr    { $$ = emit_relop($1, $3, if_lesseq); }
+                | relational_expr GT additive_expr     { $$ = emit_relop($1, $3, if_greater); }
+                | relational_expr GTE additive_expr    { $$ = emit_relop($1, $3, if_greatereq); }
+                ;
+
+additive_expr : multiplicative_expr         { $$ = $1; }
+              | additive_expr PLUS multiplicative_expr
+                { // Your existing action for PLUS
+                    expr* res = isTemp($1) ? $1 : newtemp();
+                    emit(add,  $1, $3, res);
+                    $$ = newexpr(arithexpr_e); if(res) $$->sym = res->sym; else $$->sym = nullptr;
+                }
+              | additive_expr MINUS multiplicative_expr
+                { // Your existing action for MINUS
+                    expr* res = isTemp($1) ? $1 : newtemp();
+                    emit(sub,  $1, $3, res);
+                    $$ = newexpr(arithexpr_e); if(res) $$->sym = res->sym; else $$->sym = nullptr;
+                }
+              ;
+
+multiplicative_expr : unary_expr { $$ = $1; }
+                    | multiplicative_expr MULTI unary_expr
+                      { // Your existing action for MULTI
+                          expr* res = isTemp($1) ? $1 : newtemp();
+                          emit(mul,  $1, $3, res);
+                          $$ = newexpr(arithexpr_e); if(res) $$->sym = res->sym; else $$->sym = nullptr;
+                      }
+                    | multiplicative_expr DIV unary_expr
+                      { // Your existing action for DIV
+                          expr* res = isTemp($1) ? $1 : newtemp();
+                          emit(divi, $1, $3, res);
+                          $$ = newexpr(arithexpr_e); if(res) $$->sym = res->sym; else $$->sym = nullptr;
+                      }
+                    | multiplicative_expr MOD unary_expr
+                      { // Your existing action for MOD
+                          expr* res = isTemp($1) ? $1 : newtemp();
+                          emit(mod,  $1, $3, res);
+                          $$ = newexpr(arithexpr_e); if(res) $$->sym = res->sym; else $$->sym = nullptr;
+                      }
+                    ;
+
+unary_expr    : primary         { 
+                                  if ($1 && $1->type == tableitem_e) {
+                                      // Ensure $1 itself is not null before accessing type
+                                      $$ = emit_iftableitem($1);
+                                  } else {
+                                      $$ = $1;
+                                  } }
+              | NOT unary_expr
+                { // Your existing action for NOT, ensure operand is boolean
+                    expr* operand_raw = $2;
+                    expr* operand_bool = (operand_raw && operand_raw->type == boolexpr_e) ? operand_raw : make_bool(operand_raw);
+
+                    if (!operand_bool) { yyerror("Invalid operand for NOT"); $$ = nullptr; }
+                    else {
+                        $$ = newexpr(boolexpr_e);
+                        $$->truelist  = operand_bool->falselist;
+                        $$->falselist = operand_bool->truelist;
+                        // Manage memory of operand_bool's lists and node if it was created by make_bool
+                        if (operand_bool != operand_raw && operand_bool) {
+                           if(operand_bool->truelist) delete operand_bool->truelist; operand_bool->truelist = nullptr;
+                           if(operand_bool->falselist) delete operand_bool->falselist; operand_bool->falselist = nullptr;
+                           delete operand_bool;
+                        } else if (operand_bool) { // operand_bool was operand_raw
+                           operand_bool->truelist = nullptr; operand_bool->falselist = nullptr; // $$ took ownership
+                        }
+                    }
+                }
+              | MINUS unary_expr %prec UMINUS
+                { // Your existing action for UMINUS
+                    expr* res = isTemp($2) ? $2 : newtemp();
+                    emit(uminus, $2, nullptr, res);
+                    $$ = newexpr(arithexpr_e); if(res) $$->sym = res->sym; else $$->sym = nullptr;
+                }
+              | INC lvalue
+                { // Your existing action for ++lvalue
+                    if (!checkAssignable(symbolTable, $2->sym, yylineno)) YYERROR;
+                    if ($2 && $2->type == tableitem_e) {
+                        expr* old = emit_iftableitem($2); expr* one = newexpr_constnum(1);
+                        expr* added = newtemp(); emit(add, old, one, added);
+                        if($2->index) emit(tablesetelem, $2->index, added, $2);
+                        $$ = emit_iftableitem($2);
+                    } else if ($2) {
+                        expr* one = newexpr_constnum(1); expr* tmp = newtemp();
+                        emit(add, $2, one, tmp); emit(assign, tmp, nullptr, $2);
+                        $$ = $2;
+                    } else { YYERROR; $$ = nullptr; }
+                }
+              | lvalue INC
+                { // Your existing action for lvalue++
+                    if (!checkAssignable(symbolTable, $1->sym, yylineno)) YYERROR;
+                    $$ = newexpr(var_e); // $$ will hold the original value
+                    if ($1 && $1->sym) $$->sym = newtemp()->sym; // Give $$ its own temporary storage symbol
+                    else { $$->sym = nullptr; YYERROR; }
 
 
-      expr* rhs_bexpr = (rhs_raw_expr && rhs_raw_expr->type == boolexpr_e ? rhs_raw_expr : make_bool(rhs_raw_expr));
+                    if ($1 && $1->type == tableitem_e) {
+                        expr* old_val_temp = emit_iftableitem($1); // Get current value of table item
+                        if ($$) emit(assign, old_val_temp, nullptr, $$); // Store original value in $$'s temp
 
-      std::cout << "  RHS_bexpr (after make_bool if needed):" << std::endl;
-      if (rhs_bexpr) {
-          print_quad_list_for_debug("    rhs_bexpr->truelist: ", rhs_bexpr->truelist);
-          print_quad_list_for_debug("    rhs_bexpr->falselist: ", rhs_bexpr->falselist);
-      } else {
-          std::cout << "    rhs_bexpr is NULL" << std::endl;
-      }
+                        expr* one = newexpr_constnum(1); expr* added = newtemp();
+                        emit(add, old_val_temp, one, added); // Increment
+                        if($1->index) emit(tablesetelem, $1->index, added, $1); // Store back
+                    } else if ($1) {
+                        if ($$) emit(assign, $1, nullptr, $$); // Store original value of $1 in $$'s temp
 
-      backpatch(lhs_bexpr->truelist, $3);
-      std::cout << "  After backpatch(lhs_bexpr->truelist, M_quad=" << $3 << ")" << std::endl;
+                        expr* one = newexpr_constnum(1); expr* tmp_incremented = newtemp();
+                        emit(add, $1, one, tmp_incremented); // Increment $1
+                        emit(assign, tmp_incremented, nullptr, $1); // Store back into $1
+                    } else { YYERROR; if($$)delete $$; $$ = nullptr; }
+                }
+              | DEC lvalue      { /* Your INC lvalue action, but with SUB */ }
+              | lvalue DEC      { /* Your lvalue INC action, but with SUB */ }
+              ;
 
-
-      $$ = newexpr(boolexpr_e);
-      $$->truelist  = rhs_bexpr ? rhs_bexpr->truelist : new quad_list(); // Handle null rhs_bexpr
-      if (rhs_bexpr) rhs_bexpr->truelist = nullptr; // Take ownership
-
-      $$->falselist = merge(lhs_bexpr ? lhs_bexpr->falselist : new quad_list(),
-                            rhs_bexpr ? rhs_bexpr->falselist : new quad_list());
-
-      print_quad_list_for_debug("  Result ($$)->truelist: ", $$->truelist);
-      print_quad_list_for_debug("  Result ($$)->falselist: ", $$->falselist);
-      std::cout << "--- END AND RULE ---" << std::endl;
-    }
-
-  | bool_operand OR M expr  // $1 = lhs_bexpr, $3 = M_quad, $4 = rhs_expr_raw
-    {
-      expr* lhs_bexpr = $1;
-      expr* rhs_raw_expr = $4;
-      expr* rhs_bexpr = (rhs_raw_expr && rhs_raw_expr->type == boolexpr_e
-                         ? rhs_raw_expr
-                         : make_bool(rhs_raw_expr));
-
-      backpatch(lhs_bexpr ? lhs_bexpr->falselist : nullptr, $3);
-
-      $$ = newexpr(boolexpr_e); // $$ is the expr node for the OR result
-      std::cout << "OR Rule: $$ (OR result expr node) created at address: " << static_cast<void*>($$) << std::endl;
-
-      quad_list* list1_for_merge = lhs_bexpr ? lhs_bexpr->truelist : nullptr;
-      quad_list* list2_for_merge = rhs_bexpr ? rhs_bexpr->truelist : nullptr;
-
-      std::cout << "OR Rule: Merging for truelist:" << std::endl;
-      print_quad_list_with_addr_for_debug("  lhs_bexpr->truelist (list1_for_merge): ", list1_for_merge);
-      print_quad_list_with_addr_for_debug("  rhs_bexpr->truelist (list2_for_merge): ", list2_for_merge);
-
-      $$->truelist  = merge(list1_for_merge, list2_for_merge);
-      print_quad_list_with_addr_for_debug("  $$->truelist (OR result) AFTER merge: ", $$->truelist);
-
-      $$->falselist = rhs_bexpr ? rhs_bexpr->falselist : new quad_list();
-      if (rhs_bexpr) rhs_bexpr->falselist = nullptr;
-
-      // DO NOT free/delete lhs_bexpr or rhs_bexpr here if they might be $1 or $4 from the rule,
-      // as Bison needs them. Only delete if they were uniquely created by make_bool AND $1/$4 were different.
-      // This memory management is tricky; for now, focus on the list values.
-    }
-  | MINUS expr %prec UMINUS {
-    expr* res = isTemp($2) ? $2 : newtemp();
-    emit(uminus, $2, nullptr, res);
-    $$ = newexpr(arithexpr_e);
-    $$->sym = res->sym;
-}
-  | NOT expr {
-      expr* operand = ($2->type==boolexpr_e ? $2 : make_bool($2));
-      $$ = newexpr(boolexpr_e);
-      $$->truelist  = operand->falselist;
-      $$->falselist = operand->truelist;
-  }
-
-  | INC lvalue {
-    // prefix 
-    if (!checkAssignable(symbolTable, $2->sym, yylineno)) YYERROR;
-    if ($2->type == tableitem_e) {
-      // tableMember: read old, add 1, store back, return new
-      expr* old = emit_iftableitem($2);
-      expr* one = newexpr_constnum(1);
-      expr* added = newtemp();
-      emit(add, old, one, added);
-      emit(tablesetelem, $2->index, added, $2);
-      $$ = emit_iftableitem($2);
-    } else {
-      expr* one = newexpr_constnum(1);
-      expr* tmp = newtemp();
-      emit(add, $2, one, tmp);
-      emit(assign, tmp, nullptr, $2);
-      $$ = $2;
-    }
-  }
-| lvalue INC {
-    // postfix 
-    if (!checkAssignable(symbolTable, $1->sym, yylineno)) YYERROR;
-    if ($1->type == tableitem_e) {
-      expr* old = emit_iftableitem($1);
-      expr* one = newexpr_constnum(1);
-      expr* added = newtemp();
-      emit(add, old, one, added);
-      emit(tablesetelem, $1->index, added, $1);
-      $$ = old;
-    } else {
-      expr* old = newexpr(arithexpr_e); old->sym = $1->sym;
-      expr* one = newexpr_constnum(1);
-      expr* tmp = newtemp();
-      emit(add, $1, one, tmp);
-      emit(assign, tmp, nullptr, $1);
-      $$ = old;
-    }
-  }
-| DEC lvalue {
-    // prefix --
-    if (!checkAssignable(symbolTable, $2->sym, yylineno)) YYERROR;
-    if ($2->type == tableitem_e) {
-      expr* old = emit_iftableitem($2);
-      expr* one = newexpr_constnum(1);
-      expr* subd = newtemp();
-      emit(sub, old, one, subd);
-      emit(tablesetelem, $2->index, subd, $2);
-      $$ = emit_iftableitem($2);
-    } else {
-      expr* one = newexpr_constnum(1);
-      expr* tmp = newtemp();
-      emit(sub, $2, one, tmp);
-      emit(assign, tmp, nullptr, $2);
-      $$ = $2;
-    }
-  }
-| lvalue DEC {
-    // postfix --
-    if (!checkAssignable(symbolTable, $1->sym, yylineno)) YYERROR;
-    if ($1->type == tableitem_e) {
-      expr* old = emit_iftableitem($1);
-      expr* one = newexpr_constnum(1);
-      expr* subd = newtemp();
-      emit(sub, old, one, subd);
-      emit(tablesetelem, $1->index, subd, $1);
-      $$ = old;
-    } else {
-      expr* old = newexpr(arithexpr_e); old->sym = $1->sym;
-      expr* one = newexpr_constnum(1);
-      expr* tmp = newtemp();
-      emit(sub, $1, one, tmp);
-      emit(assign, tmp, nullptr, $1);
-      $$ = old;
-    }
-  }
-
+// Primary is the highest precedence, forms the base of expressions
+primary       : lvalue                { $$ = $1; }
+              | normal_call           { $$ = $1; }
+              | method_call           { $$ = $1; }
+              | objectdef             { $$ = $1; }
+              | LP expr RP            { $$ = $2; }
+              | LP funcdef RP         { $$ = $2; } // <<< ADD THIS RULE BACK
+              | const                 { $$ = $1; }
+              ;
+/* 
   | factor               { $$ = $1; }
   ;
-
- bool_operand  : expr
-    {
-        std::cout << "\n--- BOOL_OPERAND RULE ---" << std::endl;
-        std::cout << "  Input expr ($1): type=" << ($1 ? std::to_string($1->type) : "null") << std::endl;
-        if ($1 && $1->sym) std::cout << "    $1->sym->name: " << $1->sym->name << std::endl;
-        print_quad_list_for_debug("    $1->truelist (before make_bool): ", $1 ? $1->truelist : nullptr);
-        print_quad_list_for_debug("    $1->falselist (before make_bool): ", $1 ? $1->falselist : nullptr);
-
-        if ($1 && $1->type == boolexpr_e) {
-            $$ = $1;
-            std::cout << "  Used $1 directly as it's already boolexpr_e." << std::endl;
-        } else {
-            $$ = make_bool($1);
-            std::cout << "  Called make_bool($1)." << std::endl;
-        }
-
-        if ($$) {
-            print_quad_list_for_debug("  Result ($$)->truelist: ", $$->truelist);
-            print_quad_list_for_debug("  Result ($$)->falselist: ", $$->falselist);
-        } else {
-            std::cout << "  Result ($$) is NULL" << std::endl;
-        }
-        std::cout << "--- END BOOL_OPERAND RULE ---" << std::endl;
-    }
-    ;
 
 factor      : LP expr RP
             {
                 /* just unwrap the expr inside the () */
-                $$ = $2;
-                }
+                /* $$ = $2;
+                } */
 
             /* everything else that can be a factor */
-            | primary
+           /* | primary
                 {
                 if ($1->type == tableitem_e) {
                     $$ = emit_iftableitem($1);
@@ -402,74 +389,10 @@ factor      : LP expr RP
                 }
                 }
             ;
+ */
 
 
-assignexpr
-  : lvalue ASSIGN expr {
-      // 1) Sanity‐check
-      if (!checkAssignable(symbolTable, $1->sym, yylineno)) YYERROR;
-
-      // 2) Evaluate and flatten the Right-Hand Side (RHS)
-      expr* rhs_evaluated = $3; // $3 is the original RHS expression
-      if (rhs_evaluated && rhs_evaluated->type == boolexpr_e) {
-          rhs_evaluated = emit_bool(rhs_evaluated); // Now rhs_evaluated is a simple value (const or temp var)
-      }
-      // Ensure rhs_evaluated is not null if $3 was, for safety in emit
-      if (!rhs_evaluated) {
-          // Handle error or assign a default like nil_e if appropriate for your language
-          // For now, let's assume $3 always yields a valid expr* or YYERROR occurs earlier
-          // If $3 can be an empty production that results in $$=nullptr, this needs handling.
-          // For now, we'll proceed assuming rhs_evaluated is valid after this.
-      }
-
-
-      if ($1 && $1->type == tableitem_e) { // Check $1 for null
-        // Table item assignment: table[index] = rhs_evaluated
-        if ($1->index && rhs_evaluated) { // Check components for null
-            emit(tablesetelem,
-                 $1->index,       // ARG1 = index expr
-                 rhs_evaluated,   // ARG2 = value expr to assign
-                 $1);             // RESULT = table lvalue expr (its sym is the table symbol)
-        }
-        // The value of a table assignment expression is the value assigned.
-        // For chaining: $$ should represent rhs_evaluated.
-        // Create a new temporary to hold this value for chaining, to avoid issues if rhs_evaluated is a const.
-        expr* chain_temp_for_table_assign = newtemp();
-        if (rhs_evaluated && chain_temp_for_table_assign) {
-            emit(assign, rhs_evaluated, nullptr, chain_temp_for_table_assign);
-        }
-        $$ = chain_temp_for_table_assign;
-
-      } else if ($1) { // Simple variable assignment: lvalue = rhs_evaluated
-                       // (and $1 is not null)
-
-        // QUAD 1: The actual assignment (e.g., four = 4)
-        // Result is $1 (the lvalue symbol), Arg1 is rhs_evaluated
-        if (rhs_evaluated) { // Ensure rhs_evaluated is not null
-            emit(assign, rhs_evaluated, nullptr, $1);
-        }
-
-        // QUAD 2: For chaining, the result of this assignment expression
-        // is the value that was assigned. Store this in a new temporary.
-        // The PDF example "assign ^0 four" means: temp_for_chaining = value_of_four_after_assign
-        expr* chain_temp = newtemp();
-        if (chain_temp) { // Ensure newtemp() didn't fail
-            // Source is $1 (the lvalue, which now holds the new value)
-            // Destination is chain_temp
-            emit(assign, $1, nullptr, chain_temp);
-        }
-        $$ = chain_temp; // This temp becomes the value of the assignexpr for further chaining
-
-      } else { // $1 (lvalue) was null
-          yyerror("Lvalue of assignment is invalid/null");
-          $$ = nullptr; // Or some error expr
-      }
-  }
-;
-
-
-
-
+/* 
 primary
   : lvalue                { $$ = $1; }
   | normal_call           { $$ = $1; }
@@ -478,7 +401,7 @@ primary
   | LP funcdef RP         { $$ = $2; }
   | const                 { $$ = $1; }
   ;
-
+ */
 
 lvalue
   : IDENTIFIER {
@@ -720,19 +643,6 @@ single_indexed_init
                     }
                 }
               ;
-indexed       : indexedelem
-              {
-              }
-              | indexedelem COMMA indexed
-              {
-              }
-              ;
-
-indexedelem   : LAB expr COLON expr RAB
-              {
-              }
-              ;
-
 block         : LAB
               {
                   // Enter a new non-function scope
@@ -891,7 +801,7 @@ ifstmt : IF LP expr RP M stmt %prec LOWER_THAN_ELSE { // if (expr) stmt
             // This requires $6->nextlist to be a jump to after stmt2.
             // It's often easier: stmt1's natural nextlist should be empty for this structure,
             // and we emit an explicit jump.
-            quad_list* jump_past_else = newlist(nextquad());
+            // quad_list* jump_past_else = newlist(nextquad());
             emit(jump, nullptr, nullptr, nullptr); // Placeholder jump after stmt1
 
             // The overall nextlist for the if-else is the merger of:
