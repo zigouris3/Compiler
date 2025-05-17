@@ -167,18 +167,33 @@ expr* newexpr_conststring(const std::string& s) {
 }
 
 // Temporary variable
+// In quads.cpp
 expr* newtemp() {
     std::ostringstream oss;
     oss << "_t" << tempCounter++;
-    std::string name = oss.str();
+    std::string name_str = oss.str();
 
-    if (!symbolTable.insertLocalVar(name)) {
-        std::cerr << "Failed to insert temporary variable: " << name << std::endl;
+    if (!symbolTable.insertLocalVar(name_str)) {
+        std::cerr << "FATAL: Failed to insert temporary variable: " << name_str << " at line " << yylineno << std::endl;
         std::exit(1);
     }
-    Symbol* sym = symbolTable.lookup(name, false, true);
+    Symbol* sym_from_lookup = symbolTable.lookup(name_str, false, true);
+
+    if (!sym_from_lookup) {
+        std::cerr << "FATAL: Lookup for just-inserted temp '" << name_str << "' failed at line " << yylineno << "! Scope: " << symbolTable.getCurrentScopeLevel() << std::endl;
+        // Optionally print current scope contents here for more debug info
+        symbolTable.print(); // Temporary: print whole table to see
+        std::exit(1);
+    }
+    if (sym_from_lookup->name != name_str) {
+        std::cerr << "FATAL: Lookup for temp '" << name_str << "' returned symbol with different name: '" << sym_from_lookup->name << "'" << std::endl;
+        std::exit(1);
+    }
+
+    // std::cerr << "DEBUG: newtemp created sym: " << sym_from_lookup->name << " at scope " << sym_from_lookup->scopeLevel << std::endl;
+
     expr* e = newexpr(var_e);
-    e->sym = sym;
+    e->sym = sym_from_lookup;
     return e;
 }
 

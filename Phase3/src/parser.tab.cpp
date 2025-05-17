@@ -544,12 +544,12 @@ static const yytype_uint16 yyrline[] =
      120,   131,   142,   146,   150,   156,   158,   164,   170,   176,
      182,   188,   189,   190,   191,   192,   193,   195,   194,   216,
      215,   238,   244,   251,   270,   289,   307,   327,   330,   337,
-     349,   379,   380,   381,   382,   383,   384,   389,   395,   401,
-     407,   413,   421,   427,   433,   444,   473,   507,   510,   514,
-     521,   537,   543,   562,   584,   588,   602,   606,   621,   642,
-     641,   654,   672,   689,   706,   725,   737,   738,   739,   740,
-     741,   742,   746,   748,   757,   767,   787,   797,   806,   819,
-     838,   846,   835,   880,   892,   906
+     349,   415,   416,   417,   418,   419,   420,   425,   431,   437,
+     443,   449,   457,   463,   469,   480,   509,   543,   546,   550,
+     557,   573,   579,   598,   620,   624,   638,   642,   657,   678,
+     677,   690,   708,   725,   742,   761,   773,   774,   775,   776,
+     777,   778,   782,   784,   793,   803,   823,   833,   842,   855,
+     874,   882,   871,   916,   928,   942
 };
 #endif
 
@@ -2117,27 +2117,63 @@ yyreduce:
 /* Line 1455 of yacc.c  */
 #line 349 "parser.y"
     {
-      // 1) sanity‐check + flatten boolean RHS
+      // 1) Sanity‐check
       if (!checkAssignable(symbolTable, (yyvsp[(1) - (3)].exprVal)->sym, yylineno)) YYERROR;
-      expr* rhs = (yyvsp[(3) - (3)].exprVal);
-      if (rhs->type == boolexpr_e) rhs = emit_bool(rhs);
 
-      if ((yyvsp[(1) - (3)].exprVal)->type == tableitem_e) {
-        // 2a) write into table: (index, value → table)
-        emit(tablesetelem,
-             (yyvsp[(1) - (3)].exprVal)->index,  // ARG1 = index
-             rhs,        // ARG2 = value
-             (yyvsp[(1) - (3)].exprVal));        // RESULT = table
-        // 2b) chain‐get the newly stored element
-        (yyval.exprVal) = emit_iftableitem((yyvsp[(1) - (3)].exprVal));
+      // 2) Evaluate and flatten the Right-Hand Side (RHS)
+      expr* rhs_evaluated = (yyvsp[(3) - (3)].exprVal); // $3 is the original RHS expression
+      if (rhs_evaluated && rhs_evaluated->type == boolexpr_e) {
+          rhs_evaluated = emit_bool(rhs_evaluated); // Now rhs_evaluated is a simple value (const or temp var)
       }
-      else {
-        // 3) simple variable assignment + chain‐temp
-        emit(assign, rhs, nullptr, (yyvsp[(1) - (3)].exprVal));
-        expr* tmp = newexpr(assignexpr_e);
-        tmp->sym = newtemp()->sym;
-        emit(assign, (yyvsp[(1) - (3)].exprVal), nullptr, tmp);
-        (yyval.exprVal) = tmp;
+      // Ensure rhs_evaluated is not null if $3 was, for safety in emit
+      if (!rhs_evaluated) {
+          // Handle error or assign a default like nil_e if appropriate for your language
+          // For now, let's assume $3 always yields a valid expr* or YYERROR occurs earlier
+          // If $3 can be an empty production that results in $$=nullptr, this needs handling.
+          // For now, we'll proceed assuming rhs_evaluated is valid after this.
+      }
+
+
+      if ((yyvsp[(1) - (3)].exprVal) && (yyvsp[(1) - (3)].exprVal)->type == tableitem_e) { // Check $1 for null
+        // Table item assignment: table[index] = rhs_evaluated
+        if ((yyvsp[(1) - (3)].exprVal)->index && rhs_evaluated) { // Check components for null
+            emit(tablesetelem,
+                 (yyvsp[(1) - (3)].exprVal)->index,       // ARG1 = index expr
+                 rhs_evaluated,   // ARG2 = value expr to assign
+                 (yyvsp[(1) - (3)].exprVal));             // RESULT = table lvalue expr (its sym is the table symbol)
+        }
+        // The value of a table assignment expression is the value assigned.
+        // For chaining: $$ should represent rhs_evaluated.
+        // Create a new temporary to hold this value for chaining, to avoid issues if rhs_evaluated is a const.
+        expr* chain_temp_for_table_assign = newtemp();
+        if (rhs_evaluated && chain_temp_for_table_assign) {
+            emit(assign, rhs_evaluated, nullptr, chain_temp_for_table_assign);
+        }
+        (yyval.exprVal) = chain_temp_for_table_assign;
+
+      } else if ((yyvsp[(1) - (3)].exprVal)) { // Simple variable assignment: lvalue = rhs_evaluated
+                       // (and $1 is not null)
+
+        // QUAD 1: The actual assignment (e.g., four = 4)
+        // Result is $1 (the lvalue symbol), Arg1 is rhs_evaluated
+        if (rhs_evaluated) { // Ensure rhs_evaluated is not null
+            emit(assign, rhs_evaluated, nullptr, (yyvsp[(1) - (3)].exprVal));
+        }
+
+        // QUAD 2: For chaining, the result of this assignment expression
+        // is the value that was assigned. Store this in a new temporary.
+        // The PDF example "assign ^0 four" means: temp_for_chaining = value_of_four_after_assign
+        expr* chain_temp = newtemp();
+        if (chain_temp) { // Ensure newtemp() didn't fail
+            // Source is $1 (the lvalue, which now holds the new value)
+            // Destination is chain_temp
+            emit(assign, (yyvsp[(1) - (3)].exprVal), nullptr, chain_temp);
+        }
+        (yyval.exprVal) = chain_temp; // This temp becomes the value of the assignexpr for further chaining
+
+      } else { // $1 (lvalue) was null
+          yyerror("Lvalue of assignment is invalid/null");
+          (yyval.exprVal) = nullptr; // Or some error expr
       }
   ;}
     break;
@@ -2145,49 +2181,49 @@ yyreduce:
   case 41:
 
 /* Line 1455 of yacc.c  */
-#line 379 "parser.y"
+#line 415 "parser.y"
     { (yyval.exprVal) = (yyvsp[(1) - (1)].exprVal); ;}
     break;
 
   case 42:
 
 /* Line 1455 of yacc.c  */
-#line 380 "parser.y"
+#line 416 "parser.y"
     { (yyval.exprVal) = (yyvsp[(1) - (1)].exprVal); ;}
     break;
 
   case 43:
 
 /* Line 1455 of yacc.c  */
-#line 381 "parser.y"
+#line 417 "parser.y"
     { (yyval.exprVal) = (yyvsp[(1) - (1)].exprVal); ;}
     break;
 
   case 44:
 
 /* Line 1455 of yacc.c  */
-#line 382 "parser.y"
+#line 418 "parser.y"
     { (yyval.exprVal) = (yyvsp[(1) - (1)].exprVal); ;}
     break;
 
   case 45:
 
 /* Line 1455 of yacc.c  */
-#line 383 "parser.y"
+#line 419 "parser.y"
     { (yyval.exprVal) = (yyvsp[(2) - (3)].exprVal); ;}
     break;
 
   case 46:
 
 /* Line 1455 of yacc.c  */
-#line 384 "parser.y"
+#line 420 "parser.y"
     { (yyval.exprVal) = (yyvsp[(1) - (1)].exprVal); ;}
     break;
 
   case 47:
 
 /* Line 1455 of yacc.c  */
-#line 389 "parser.y"
+#line 425 "parser.y"
     {
       Symbol* sym = handlePlainIdentifier(symbolTable, *(yyvsp[(1) - (1)].str), yylineno);
       if (!sym) YYERROR;
@@ -2199,7 +2235,7 @@ yyreduce:
   case 48:
 
 /* Line 1455 of yacc.c  */
-#line 395 "parser.y"
+#line 431 "parser.y"
     {
       Symbol* sym = handleLocalIdentifier(symbolTable, *(yyvsp[(2) - (2)].str), yylineno);
       if (!sym) YYERROR;
@@ -2211,7 +2247,7 @@ yyreduce:
   case 49:
 
 /* Line 1455 of yacc.c  */
-#line 401 "parser.y"
+#line 437 "parser.y"
     {
       Symbol* sym = handleGlobalIdentifier(symbolTable, *(yyvsp[(2) - (2)].str), yylineno);
       if (!sym) YYERROR;
@@ -2223,14 +2259,14 @@ yyreduce:
   case 50:
 
 /* Line 1455 of yacc.c  */
-#line 407 "parser.y"
+#line 443 "parser.y"
     { (yyval.exprVal) = (yyvsp[(1) - (1)].exprVal); ;}
     break;
 
   case 51:
 
 /* Line 1455 of yacc.c  */
-#line 413 "parser.y"
+#line 449 "parser.y"
     {
      // flatten any prior table‐lookup
      expr* obj = flattenTableChain((yyvsp[(1) - (3)].exprVal));
@@ -2244,7 +2280,7 @@ yyreduce:
   case 52:
 
 /* Line 1455 of yacc.c  */
-#line 421 "parser.y"
+#line 457 "parser.y"
     {
      expr* obj = flattenTableChain((yyvsp[(1) - (3)].exprVal));
      (yyval.exprVal) = newexpr(tableitem_e);
@@ -2256,7 +2292,7 @@ yyreduce:
   case 53:
 
 /* Line 1455 of yacc.c  */
-#line 427 "parser.y"
+#line 463 "parser.y"
     {
      expr* obj = flattenTableChain((yyvsp[(1) - (4)].exprVal));
      (yyval.exprVal) = newexpr(tableitem_e);
@@ -2268,7 +2304,7 @@ yyreduce:
   case 54:
 
 /* Line 1455 of yacc.c  */
-#line 433 "parser.y"
+#line 469 "parser.y"
     {
      expr* obj = flattenTableChain((yyvsp[(1) - (4)].exprVal));
      (yyval.exprVal) = newexpr(tableitem_e);
@@ -2280,7 +2316,7 @@ yyreduce:
   case 55:
 
 /* Line 1455 of yacc.c  */
-#line 445 "parser.y"
+#line 481 "parser.y"
     {
       expr* funcAddr = flattenTableChain((yyvsp[(1) - (4)].exprVal));
       if (!funcAddr || !checkCallable(symbolTable, funcAddr->sym, yylineno)) YYERROR; // Added null check for funcAddr
@@ -2308,7 +2344,7 @@ yyreduce:
   case 56:
 
 /* Line 1455 of yacc.c  */
-#line 474 "parser.y"
+#line 510 "parser.y"
     {
      expr* obj = flattenTableChain((yyvsp[(1) - (6)].exprVal));
      expr* meth = newexpr(tableitem_e);
@@ -2344,7 +2380,7 @@ yyreduce:
   case 57:
 
 /* Line 1455 of yacc.c  */
-#line 507 "parser.y"
+#line 543 "parser.y"
     {
       (yyval.exprVal) = nullptr;
     ;}
@@ -2353,14 +2389,14 @@ yyreduce:
   case 58:
 
 /* Line 1455 of yacc.c  */
-#line 511 "parser.y"
+#line 547 "parser.y"
     { (yyval.exprVal) = (yyvsp[(1) - (1)].exprVal); ;}
     break;
 
   case 59:
 
 /* Line 1455 of yacc.c  */
-#line 515 "parser.y"
+#line 551 "parser.y"
     {
                     // This expr is the first (and only, for now) in the argument list.
                     // Its 'nextlist' field (interpreted as expr* next_in_arg_list) points to null.
@@ -2372,7 +2408,7 @@ yyreduce:
   case 60:
 
 /* Line 1455 of yacc.c  */
-#line 522 "parser.y"
+#line 558 "parser.y"
     {
                     // $1 is the list built so far. $3 is the new expression argument.
                     // Append $3 to the list headed by $1.
@@ -2392,7 +2428,7 @@ yyreduce:
   case 61:
 
 /* Line 1455 of yacc.c  */
-#line 537 "parser.y"
+#line 573 "parser.y"
     { // Empty table: []
                     expr* t = newexpr(newtable_e);
                     t->sym = newtemp()->sym;
@@ -2404,7 +2440,7 @@ yyreduce:
   case 62:
 
 /* Line 1455 of yacc.c  */
-#line 543 "parser.y"
+#line 579 "parser.y"
     { // For [elem1, elem2, ...]
                     expr* t = newexpr(newtable_e);
                     t->sym = newtemp()->sym;
@@ -2429,7 +2465,7 @@ yyreduce:
   case 63:
 
 /* Line 1455 of yacc.c  */
-#line 562 "parser.y"
+#line 598 "parser.y"
     { // For [{key:val}, {key:val}, ...]
                     expr* t = newexpr(newtable_e);
                     t->sym = newtemp()->sym;
@@ -2454,7 +2490,7 @@ yyreduce:
   case 64:
 
 /* Line 1455 of yacc.c  */
-#line 584 "parser.y"
+#line 620 "parser.y"
     {
                     (yyval.exprVal) = (yyvsp[(1) - (1)].exprVal);
                     if ((yyval.exprVal)) ((expr*)(yyval.exprVal)) ->nextlist = nullptr; // Cast to expr* to access nextlist as expr* link
@@ -2464,7 +2500,7 @@ yyreduce:
   case 65:
 
 /* Line 1455 of yacc.c  */
-#line 588 "parser.y"
+#line 624 "parser.y"
     {
                     if ((yyvsp[(1) - (3)].exprVal)) {
                         expr* head = (yyvsp[(1) - (3)].exprVal);
@@ -2481,7 +2517,7 @@ yyreduce:
   case 66:
 
 /* Line 1455 of yacc.c  */
-#line 602 "parser.y"
+#line 638 "parser.y"
     {
                     (yyval.exprVal) = (yyvsp[(1) - (1)].exprVal);
                     if ((yyval.exprVal)) ((expr*)(yyval.exprVal)) ->nextlist = nullptr; // Cast
@@ -2491,7 +2527,7 @@ yyreduce:
   case 67:
 
 /* Line 1455 of yacc.c  */
-#line 606 "parser.y"
+#line 642 "parser.y"
     {
                     if ((yyvsp[(1) - (3)].exprVal)) {
                         expr* head = (yyvsp[(1) - (3)].exprVal);
@@ -2508,7 +2544,7 @@ yyreduce:
   case 68:
 
 /* Line 1455 of yacc.c  */
-#line 621 "parser.y"
+#line 657 "parser.y"
     {
                     (yyval.exprVal) = (yyvsp[(4) - (5)].exprVal);
                     if ((yyval.exprVal)) {
@@ -2520,7 +2556,7 @@ yyreduce:
   case 69:
 
 /* Line 1455 of yacc.c  */
-#line 642 "parser.y"
+#line 678 "parser.y"
     {
                   // Enter a new non-function scope
                   symbolTable.enterScope(false);
@@ -2530,7 +2566,7 @@ yyreduce:
   case 70:
 
 /* Line 1455 of yacc.c  */
-#line 647 "parser.y"
+#line 683 "parser.y"
     {
                   // Exit the scope when leaving the block
                   symbolTable.exitScope();
@@ -2541,7 +2577,7 @@ yyreduce:
   case 71:
 
 /* Line 1455 of yacc.c  */
-#line 655 "parser.y"
+#line 691 "parser.y"
     { // Final action for named function
                     // $1 is the Symbol* from funcdef_head_named
                     // $2 is the jump quad from funcdef_head_named (if we made funcdef_head_named return a struct)
@@ -2564,7 +2600,7 @@ yyreduce:
   case 72:
 
 /* Line 1455 of yacc.c  */
-#line 673 "parser.y"
+#line 709 "parser.y"
     { // Final action for anonymous function
                     Symbol* func_s = (yyvsp[(1) - (5)].sym); // $1 is funcdef_head_anon's $$
 
@@ -2583,7 +2619,7 @@ yyreduce:
   case 73:
 
 /* Line 1455 of yacc.c  */
-#line 690 "parser.y"
+#line 726 "parser.y"
     {
         unsigned int jump_over_body_quad = nextquad();
         emit(jump, nullptr, nullptr, nullptr); // Placeholder jump
@@ -2602,7 +2638,7 @@ yyreduce:
   case 74:
 
 /* Line 1455 of yacc.c  */
-#line 707 "parser.y"
+#line 743 "parser.y"
     {
         unsigned int jump_over_body_quad = nextquad();
         emit(jump, nullptr, nullptr, nullptr);
@@ -2624,7 +2660,7 @@ yyreduce:
   case 75:
 
 /* Line 1455 of yacc.c  */
-#line 726 "parser.y"
+#line 762 "parser.y"
     {
                     // $$ for function_body might be $2 (stmt_list's value) if needed,
                     // but funcdef doesn't use function_body's value directly here.
@@ -2638,49 +2674,49 @@ yyreduce:
   case 76:
 
 /* Line 1455 of yacc.c  */
-#line 737 "parser.y"
+#line 773 "parser.y"
     { (yyval.exprVal) = newexpr_constnum((yyvsp[(1) - (1)].intval)); ;}
     break;
 
   case 77:
 
 /* Line 1455 of yacc.c  */
-#line 738 "parser.y"
+#line 774 "parser.y"
     { (yyval.exprVal) = newexpr_constnum((yyvsp[(1) - (1)].floatval)); ;}
     break;
 
   case 78:
 
 /* Line 1455 of yacc.c  */
-#line 739 "parser.y"
+#line 775 "parser.y"
     { (yyval.exprVal) = newexpr_conststring(*(yyvsp[(1) - (1)].str)); ;}
     break;
 
   case 79:
 
 /* Line 1455 of yacc.c  */
-#line 740 "parser.y"
+#line 776 "parser.y"
     { (yyval.exprVal) = newexpr(nil_e); ;}
     break;
 
   case 80:
 
 /* Line 1455 of yacc.c  */
-#line 741 "parser.y"
+#line 777 "parser.y"
     { (yyval.exprVal) = newexpr_constbool(true); ;}
     break;
 
   case 81:
 
 /* Line 1455 of yacc.c  */
-#line 742 "parser.y"
+#line 778 "parser.y"
     { (yyval.exprVal) = newexpr_constbool(false); ;}
     break;
 
   case 82:
 
 /* Line 1455 of yacc.c  */
-#line 746 "parser.y"
+#line 782 "parser.y"
     {
               ;}
     break;
@@ -2688,7 +2724,7 @@ yyreduce:
   case 83:
 
 /* Line 1455 of yacc.c  */
-#line 749 "parser.y"
+#line 785 "parser.y"
     {
                   // First formal parameter - use the handler function
                   Symbol* sym = handleFormalParameter(symbolTable, *(yyvsp[(1) - (1)].str), yylineno);
@@ -2702,7 +2738,7 @@ yyreduce:
   case 84:
 
 /* Line 1455 of yacc.c  */
-#line 758 "parser.y"
+#line 794 "parser.y"
     {
                   // Formal parameter followed by more parameters - use the handler function
                   Symbol* sym = handleFormalParameter(symbolTable, *(yyvsp[(1) - (3)].str), yylineno);
@@ -2716,7 +2752,7 @@ yyreduce:
   case 85:
 
 /* Line 1455 of yacc.c  */
-#line 767 "parser.y"
+#line 803 "parser.y"
     {
           expr* bexpr = make_bool((yyvsp[(3) - (9)].exprVal));
           
@@ -2742,7 +2778,7 @@ yyreduce:
   case 86:
 
 /* Line 1455 of yacc.c  */
-#line 787 "parser.y"
+#line 823 "parser.y"
     {
            expr* bexpr = make_bool((yyvsp[(3) - (6)].exprVal));
             backpatch(bexpr->truelist, (yyvsp[(5) - (6)].quad));
@@ -2756,7 +2792,7 @@ yyreduce:
   case 87:
 
 /* Line 1455 of yacc.c  */
-#line 798 "parser.y"
+#line 834 "parser.y"
     {
       contextTracker.enterLoop();
       (yyvsp[(1) - (1)].quad) = nextquad();    
@@ -2766,7 +2802,7 @@ yyreduce:
   case 88:
 
 /* Line 1455 of yacc.c  */
-#line 807 "parser.y"
+#line 843 "parser.y"
     {
       /* 1) Flatten into one temp (handle both boolexpr and non-bool) */
       expr* tmp = emit_bool((yyvsp[(2) - (3)].exprVal));
@@ -2780,7 +2816,7 @@ yyreduce:
   case 89:
 
 /* Line 1455 of yacc.c  */
-#line 820 "parser.y"
+#line 856 "parser.y"
     {
       /* 1) Patch the if_eq (quad in $2) to land at the body start ($3) */
       backpatch(newlist((yyvsp[(2) - (4)].quad)), (yyvsp[(3) - (4)].quad));
@@ -2800,7 +2836,7 @@ yyreduce:
   case 90:
 
 /* Line 1455 of yacc.c  */
-#line 838 "parser.y"
+#line 874 "parser.y"
     {
              // Make sure the condition is a boolean expression
              if ((yyvsp[(6) - (7)].exprVal)->type != boolexpr_e) {
@@ -2812,7 +2848,7 @@ yyreduce:
   case 91:
 
 /* Line 1455 of yacc.c  */
-#line 846 "parser.y"
+#line 882 "parser.y"
     {
             contextTracker.enterLoop();  // Enter loop context BEFORE processing stmt
          ;}
@@ -2821,7 +2857,7 @@ yyreduce:
   case 92:
 
 /* Line 1455 of yacc.c  */
-#line 850 "parser.y"
+#line 886 "parser.y"
     {
     // First elist is the initialization - already executed
     
@@ -2856,7 +2892,7 @@ yyreduce:
   case 93:
 
 /* Line 1455 of yacc.c  */
-#line 881 "parser.y"
+#line 917 "parser.y"
     {
                   // Check if return is used inside a function
                   if (!contextTracker.isInFunction()) {
@@ -2873,7 +2909,7 @@ yyreduce:
   case 94:
 
 /* Line 1455 of yacc.c  */
-#line 893 "parser.y"
+#line 929 "parser.y"
     {
                   // Check if return is used inside a function
                   if (!contextTracker.isInFunction()) {
@@ -2890,7 +2926,7 @@ yyreduce:
   case 95:
 
 /* Line 1455 of yacc.c  */
-#line 906 "parser.y"
+#line 942 "parser.y"
     {
     (yyval.quad) = nextquad();
   ;}
@@ -2899,7 +2935,7 @@ yyreduce:
 
 
 /* Line 1455 of yacc.c  */
-#line 2903 "parser.tab.cpp"
+#line 2939 "parser.tab.cpp"
       default: break;
     }
   YY_SYMBOL_PRINT ("-> $$ =", yyr1[yyn], &yyval, &yyloc);
@@ -3111,7 +3147,7 @@ yyreturn:
 
 
 /* Line 1675 of yacc.c  */
-#line 912 "parser.y"
+#line 948 "parser.y"
 
 
 void yyerror(const char* msg) {

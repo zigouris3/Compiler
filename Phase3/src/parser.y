@@ -347,27 +347,63 @@ factor      : LP expr RP
 
 assignexpr
   : lvalue ASSIGN expr {
-      // 1) sanity‐check + flatten boolean RHS
+      // 1) Sanity‐check
       if (!checkAssignable(symbolTable, $1->sym, yylineno)) YYERROR;
-      expr* rhs = $3;
-      if (rhs->type == boolexpr_e) rhs = emit_bool(rhs);
 
-      if ($1->type == tableitem_e) {
-        // 2a) write into table: (index, value → table)
-        emit(tablesetelem,
-             $1->index,  // ARG1 = index
-             rhs,        // ARG2 = value
-             $1);        // RESULT = table
-        // 2b) chain‐get the newly stored element
-        $$ = emit_iftableitem($1);
+      // 2) Evaluate and flatten the Right-Hand Side (RHS)
+      expr* rhs_evaluated = $3; // $3 is the original RHS expression
+      if (rhs_evaluated && rhs_evaluated->type == boolexpr_e) {
+          rhs_evaluated = emit_bool(rhs_evaluated); // Now rhs_evaluated is a simple value (const or temp var)
       }
-      else {
-        // 3) simple variable assignment + chain‐temp
-        emit(assign, rhs, nullptr, $1);
-        expr* tmp = newexpr(assignexpr_e);
-        tmp->sym = newtemp()->sym;
-        emit(assign, $1, nullptr, tmp);
-        $$ = tmp;
+      // Ensure rhs_evaluated is not null if $3 was, for safety in emit
+      if (!rhs_evaluated) {
+          // Handle error or assign a default like nil_e if appropriate for your language
+          // For now, let's assume $3 always yields a valid expr* or YYERROR occurs earlier
+          // If $3 can be an empty production that results in $$=nullptr, this needs handling.
+          // For now, we'll proceed assuming rhs_evaluated is valid after this.
+      }
+
+
+      if ($1 && $1->type == tableitem_e) { // Check $1 for null
+        // Table item assignment: table[index] = rhs_evaluated
+        if ($1->index && rhs_evaluated) { // Check components for null
+            emit(tablesetelem,
+                 $1->index,       // ARG1 = index expr
+                 rhs_evaluated,   // ARG2 = value expr to assign
+                 $1);             // RESULT = table lvalue expr (its sym is the table symbol)
+        }
+        // The value of a table assignment expression is the value assigned.
+        // For chaining: $$ should represent rhs_evaluated.
+        // Create a new temporary to hold this value for chaining, to avoid issues if rhs_evaluated is a const.
+        expr* chain_temp_for_table_assign = newtemp();
+        if (rhs_evaluated && chain_temp_for_table_assign) {
+            emit(assign, rhs_evaluated, nullptr, chain_temp_for_table_assign);
+        }
+        $$ = chain_temp_for_table_assign;
+
+      } else if ($1) { // Simple variable assignment: lvalue = rhs_evaluated
+                       // (and $1 is not null)
+
+        // QUAD 1: The actual assignment (e.g., four = 4)
+        // Result is $1 (the lvalue symbol), Arg1 is rhs_evaluated
+        if (rhs_evaluated) { // Ensure rhs_evaluated is not null
+            emit(assign, rhs_evaluated, nullptr, $1);
+        }
+
+        // QUAD 2: For chaining, the result of this assignment expression
+        // is the value that was assigned. Store this in a new temporary.
+        // The PDF example "assign ^0 four" means: temp_for_chaining = value_of_four_after_assign
+        expr* chain_temp = newtemp();
+        if (chain_temp) { // Ensure newtemp() didn't fail
+            // Source is $1 (the lvalue, which now holds the new value)
+            // Destination is chain_temp
+            emit(assign, $1, nullptr, chain_temp);
+        }
+        $$ = chain_temp; // This temp becomes the value of the assignexpr for further chaining
+
+      } else { // $1 (lvalue) was null
+          yyerror("Lvalue of assignment is invalid/null");
+          $$ = nullptr; // Or some error expr
       }
   }
 ;

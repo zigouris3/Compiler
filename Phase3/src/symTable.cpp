@@ -242,15 +242,16 @@ Symbol* SymbolTable::lookup(const std::string& name, bool forceGlobal, bool loca
         
         // For local only lookup
         if (localOnly) {
-            if (activeScope >= static_cast<int>(scopeStack.size())) {
-                return nullptr;
+           if (activeScope >= static_cast<int>(scopeStack.size())) { return nullptr; }
+            auto& currentScopeMap = scopeStack[activeScope];
+            
+            auto range = currentScopeMap.equal_range(name); // Get all entries for 'name'
+            for (auto it = range.first; it != range.second; ++it) {
+                if (isAccessible(&(it->second))) { // Check each one
+                    return &(it->second); // Return the first accessible one
+                }
             }
-            auto& currentScope = scopeStack[activeScope];
-            auto it = currentScope.find(name);
-            if (it != currentScope.end() && isAccessible(&(it->second))) {
-                return &(it->second);
-            }
-            return nullptr;
+            return nullptr; // None found or none accessible
         }
         
         // Normal lookup

@@ -37,7 +37,7 @@ NO.  OPCODE          RESULT      ARG1        ARG2        LABEL
 #36  jump            41          _           _           [line 11]
 #37  funcstart       "four"      _           _           [line 11]
 #38  assign          four        4           _           [line 11]
-#39  assign          _           four        _           [line 11]
+#39  assign          _t0         four        _           [line 11]
 #40  funcend         "four"      _           _           [line 11]
 #41  tablecreate     _t0         _           _           [line 11]
 #42  tablesetelem    _t0         4           four        [line 11]
