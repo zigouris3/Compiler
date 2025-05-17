@@ -112,11 +112,12 @@ typedef union YYSTYPE
     struct Symbol* sym;
     struct expr* exprVal;
     unsigned int quad;  
+    
 
 
 
 /* Line 1676 of yacc.c  */
-#line 120 "parser.tab.hpp"
+#line 121 "parser.tab.hpp"
 } YYSTYPE;
 # define YYSTYPE_IS_TRIVIAL 1
 # define yystype YYSTYPE /* obsolescent; will be withdrawn */

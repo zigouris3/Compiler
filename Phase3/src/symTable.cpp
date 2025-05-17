@@ -10,19 +10,19 @@ unsigned scopeSpaceCounter = 1;
 
 // Symbol constructor implementation
 Symbol::Symbol(std::string n, SymbolType t, unsigned int ln, int sl)
-    : name(n), type(t), line(ln), scopeLevel(sl), isActive(true), isArg(false), inFunc(false), blockNum(blockId) {}
+    : name(n), type(t), line(ln), scopeLevel(sl), isActive(true), isArg(false), inFunc(false), blockNum(blockId), aux_quad_val(0) {}
     
 Symbol::Symbol()
-    : name(""), type(SymbolType::GLOBAL_VAR), line(0), scopeLevel(0), isActive(true), isArg(false), inFunc(false), blockNum(blockId) {}
+    : name(""), type(SymbolType::GLOBAL_VAR), line(0), scopeLevel(0), isActive(true), isArg(false), inFunc(false), blockNum(blockId), aux_quad_val(0) {}
 
 Symbol::Symbol(std::string n, SymbolType t, unsigned int ln, int sl, bool arg)
-    : name(n), type(t), line(ln), scopeLevel(sl), isActive(true), isArg(arg), inFunc(false), blockNum(blockId) {}
+    : name(n), type(t), line(ln), scopeLevel(sl), isActive(true), isArg(arg), inFunc(false), blockNum(blockId), aux_quad_val(0) {}
 
 Symbol::Symbol(std::string n, SymbolType t, unsigned int ln, int sl, bool arg, bool inFunc)
-    : name(n), type(t), line(ln), scopeLevel(sl), isActive(true), isArg(arg), inFunc(inFunc), blockNum(blockId){}
+    : name(n), type(t), line(ln), scopeLevel(sl), isActive(true), isArg(arg), inFunc(inFunc), blockNum(blockId), aux_quad_val(0){}
 
 Symbol::Symbol(std::string n, SymbolType t, unsigned int ln, int sl, bool arg, bool inFunc, int blockNum)
-    : name(n), type(t), line(ln), scopeLevel(sl), isActive(true), isArg(arg), inFunc(inFunc), blockNum(blockNum) {}
+    : name(n), type(t), line(ln), scopeLevel(sl), isActive(true), isArg(arg), inFunc(inFunc), blockNum(blockNum), aux_quad_val(0) {}
     
 // SymbolTable constructor
 SymbolTable::SymbolTable(ContextTracker& ct) 

@@ -34,6 +34,7 @@ struct Symbol {
     int blockNum;
     scopespace_t space;
     unsigned offset;
+    unsigned int aux_quad_val;
     
     Symbol();
     Symbol(std::string n, SymbolType t, unsigned int ln, int sl);

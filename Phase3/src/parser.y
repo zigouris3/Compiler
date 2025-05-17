@@ -31,6 +31,7 @@ struct expr *savedL;
     struct Symbol* sym;
     struct expr* exprVal;
     unsigned int quad;  
+    
 }
 
 
@@ -47,6 +48,15 @@ struct expr *savedL;
 %type <exprVal> stmt stmt_list block ifstmt whilestmt forstmt returnstmt objectdef
 %type <quad> whilestart whilecond 
 %type <quad> M
+
+%type <exprVal> table_initializers      // For contents like [1, 2, 3]
+%type <exprVal> indexed_initializers  // For contents like [{key:val}, ...]
+%type <exprVal> single_indexed_init   // For one {key:val}
+%type <exprVal> expr_list
+%type <exprVal> elist
+%type <sym> funcdef_head_named;
+%type <sym> funcdef_head_anon;
+%type <exprVal> function_body;
 
 
 
@@ -196,7 +206,8 @@ expr
 
       /* 4) build the combined boolean expr */
       $$ = newexpr(boolexpr_e);
-      $$->truelist  = R->truelist;                            // only true if RHS is true
+      if (R->truelist) $$->truelist = new quad_list(*(R->truelist)); 
+      else $$->truelist = new quad_list(); // Or nullptr if that's valid
       $$->falselist = merge(savedL->falselist, R->falselist); // false if either side is false
     }
 
@@ -216,8 +227,13 @@ expr
 
       /* 4) combine into one boolean expr */
       $$ = newexpr(boolexpr_e);
-      $$->truelist  = merge(savedL->truelist,  R->truelist); // true if either side true
-      $$->falselist = R->falselist;                         // false only if both false
+      quad_list* merged_true = new quad_list();
+      if (savedL->truelist) merged_true->insert(merged_true->end(), savedL->truelist->begin(), savedL->truelist->end());
+      if (R->truelist)      merged_true->insert(merged_true->end(), R->truelist->begin(), R->truelist->end());
+      $$->truelist = merged_true;
+
+      if (R->falselist) $$->falselist = new quad_list(*(R->falselist));
+      else $$->falselist = new quad_list(); // Or nullptr
     }
   | MINUS expr %prec UMINUS {
     expr* res = isTemp($2) ? $2 : newtemp();
@@ -331,24 +347,23 @@ factor      : LP expr RP
 
 assignexpr
   : lvalue ASSIGN expr {
-      /* 1) Flatten RHS booleans if needed */
+      // 1) sanity‐check + flatten boolean RHS
+      if (!checkAssignable(symbolTable, $1->sym, yylineno)) YYERROR;
       expr* rhs = $3;
       if (rhs->type == boolexpr_e) rhs = emit_bool(rhs);
 
       if ($1->type == tableitem_e) {
-        /* 2a) Store into the table */
-          emit(tablesetelem,
-         $1->index,   // ARG1 = index
-         rhs,         // ARG2 = value
-         $1);         // RESULT = table
-        /* 2b) Chain‐get that element back as the value of the whole “lvalue=…” */
+        // 2a) write into table: (index, value → table)
+        emit(tablesetelem,
+             $1->index,  // ARG1 = index
+             rhs,        // ARG2 = value
+             $1);        // RESULT = table
+        // 2b) chain‐get the newly stored element
         $$ = emit_iftableitem($1);
-        $$->type = assignexpr_e;
       }
       else {
-        /* 3) Simple variable assignment */
+        // 3) simple variable assignment + chain‐temp
         emit(assign, rhs, nullptr, $1);
-        /* 4) Chain into a hidden temp for the value of the expression */
         expr* tmp = newexpr(assignexpr_e);
         tmp->sym = newtemp()->sym;
         emit(assign, $1, nullptr, tmp);
@@ -361,10 +376,10 @@ assignexpr
 
 
 primary
-  : lvalue { $$ = emit_iftableitem($1); }
+  : lvalue                { $$ = $1; }
   | normal_call           { $$ = $1; }
   | method_call           { $$ = $1; }
-  | /*objectdef*/         { /* table literals TBD */ }
+  | objectdef             { $$ = $1; }
   | LP funcdef RP         { $$ = $2; }
   | const                 { $$ = $1; }
   ;
@@ -395,38 +410,56 @@ lvalue
 
 // member: build tableitem_e chain
 member
-  : lvalue DOT IDENTIFIER {
-      $$ = member_item($1, *$3);
-    }
-  | member DOT IDENTIFIER {
-      $$ = member_item($1, *$3);
-    }
-  | lvalue LB expr RB {
-      expr* base = emit_iftableitem($1);
-      $$ = newexpr(tableitem_e);
-      $$->sym   = base->sym;
-      $$->index = $3;
-    }
-  | member LB expr RB {
-      expr* base = emit_iftableitem($1);
-      $$ = newexpr(tableitem_e);
-      $$->sym   = base->sym;
-      $$->index = $3;
-    }
-;  
-
+ : lvalue DOT IDENTIFIER {
+     // flatten any prior table‐lookup
+     expr* obj = flattenTableChain($1);
+     // now build the “.IDENTIFIER” lookup
+     $$ = newexpr(tableitem_e);
+     $$->sym   = obj->sym;
+     $$->index = newexpr_conststring(*$3);
+   }
+ | member DOT IDENTIFIER {
+     expr* obj = flattenTableChain($1);
+     $$ = newexpr(tableitem_e);
+     $$->sym   = obj->sym;
+     $$->index = newexpr_conststring(*$3);
+   }
+ | lvalue LB expr RB {
+     expr* obj = flattenTableChain($1);
+     $$ = newexpr(tableitem_e);
+     $$->sym   = obj->sym;
+     $$->index = $3;
+   }
+ | member LB expr RB {
+     expr* obj = flattenTableChain($1);
+     $$ = newexpr(tableitem_e);
+     $$->sym   = obj->sym;
+     $$->index = $3;
+   }
+ ;
 /*-------------------------*/
 /* 2) normal function call */
 /*-------------------------*/
 normal_call
   : primary LP elist RP
     {
-      /* primary→function address */
-           // flatten any chained table lookups
       expr* funcAddr = flattenTableChain($1);
-     emit(call, funcAddr, nullptr, nullptr);
+      if (!funcAddr || !checkCallable(symbolTable, funcAddr->sym, yylineno)) YYERROR; // Added null check for funcAddr
+
+      // $3 is expr* elist_head = $3; (head of the argument list)
+      std::vector<expr*> args_to_emit_in_reverse;
+      expr* current_arg = $3;
+      while(current_arg) {
+         args_to_emit_in_reverse.push_back(current_arg);
+         current_arg = (expr*)current_arg->nextlist; // Iterate using nextlist cast to expr*
+      }
+      for (auto it = args_to_emit_in_reverse.rbegin(); it != args_to_emit_in_reverse.rend(); ++it) {
+          emit(param, *it, nullptr, nullptr);
+      }
+      // if ($3) { /* TODO: recursively delete the expr nodes in the elist if they were temp and only for this list */ }
 
 
+      emit(call, funcAddr, nullptr, nullptr);
       expr* result = newtemp();
       emit(getretval, nullptr, nullptr, result);
       $$ = result;
@@ -437,72 +470,161 @@ normal_call
 /* 3) method call (obj.method(...)) */
 /*-------------------------*/
 method_call
-  : primary DD IDENTIFIER LP elist RP
-    {
-      /* build tableitem_e for obj.method */
-      expr* meth = newexpr(tableitem_e);
-      meth->sym   = $1->sym;
-      meth->index = newexpr_conststring(*$3);
+ : primary DD IDENTIFIER LP elist RP
+     {
+     expr* obj = flattenTableChain($1);
+     expr* meth = newexpr(tableitem_e);
+     meth->sym   = obj ? obj->sym : nullptr; // Handle obj being null
+     meth->index = newexpr_conststring(*$3);
+     expr* funcAddr = emit_iftableitem(meth);
 
-      /* fetch the function address */
-      expr* funcAddr = emit_iftableitem(meth);
+     if (!funcAddr || !checkCallable(symbolTable, funcAddr->sym, yylineno)) YYERROR;
 
-      /* first arg = the object itself */
-      emit(param, $1, nullptr, nullptr);
-      /* elist has done the rest */
+     // Emit 'self' param first
+     if(obj) emit(param, obj, nullptr, nullptr); // Pass the original object instance
 
-      /* call + getretval */
-      emit(call, funcAddr, nullptr, nullptr);
-      expr* result = newtemp();
-      emit(getretval, nullptr, nullptr, result);
-      $$ = result;
-    }
-  ;
+     // Iterate over the argument list from elist ($5) and emit params
+     std::vector<expr*> args_to_emit_in_reverse;
+     expr* current_arg = $5; // $5 is the head of the arg list from elist
+     while(current_arg) {
+         args_to_emit_in_reverse.push_back(current_arg);
+         current_arg = (expr*)current_arg->nextlist; // Iterate using nextlist cast to expr*
+     }
+     for (auto it = args_to_emit_in_reverse.rbegin(); it != args_to_emit_in_reverse.rend(); ++it) {
+         emit(param, *it, nullptr, nullptr);
+     }
+     // if ($5) { /* TODO: cleanup elist expr nodes */ }
+
+
+     emit(call, funcAddr, nullptr, nullptr);
+     expr* result = newtemp();
+     emit(getretval, nullptr, nullptr, result);
+     $$ = result;
+     }
+ ;
 elist
   : /* empty */
     {
-      /* no args → nothing to emit */
+      $$ = nullptr;
     }
   | expr_list
-    { /* expr_list has already emitted all `param` quads */ }
+    { $$ = $1; }
   ;
 
-expr_list
-  : expr
-    {
-      /* push one arg */
-      emit(param, $1, nullptr, nullptr);
-    }
-  | expr_list COMMA expr
-    {
-      /* push next arg */
-      emit(param, $3, nullptr, nullptr);
-    }
-  ;
-objectdef: LB RB {
-    // Empty table
-    expr* t = newexpr(newtable_e);
-    t->sym = newtemp()->sym;
-    emit(tablecreate, nullptr, nullptr, t);
-    $$ = t;
-}
-| LB elist RB {
-    // Table with elements in numeric indices
-    expr* t = newexpr(newtable_e);
-    t->sym = newtemp()->sym;
-    emit(tablecreate, nullptr, nullptr, t);
-    // Elements already processed by elist
-    $$ = t;
-}
-| LB indexed RB {
-    // Table with indexed elements
-    expr* t = newexpr(newtable_e);
-    t->sym = newtemp()->sym;
-    emit(tablecreate, nullptr, nullptr, t);
-    // Elements already processed by indexed
-    $$ = t;
-}
+expr_list     : expr
+                {
+                    // This expr is the first (and only, for now) in the argument list.
+                    // Its 'nextlist' field (interpreted as expr* next_in_arg_list) points to null.
+                    $$ = $1;
+                    if ($$) ((expr*)$$) ->nextlist = nullptr; // Cast nextlist to expr* for linking
+                }
+              | expr_list COMMA expr
+                {
+                    // $1 is the list built so far. $3 is the new expression argument.
+                    // Append $3 to the list headed by $1.
+                    if ($1) {
+                        expr* head = $1;
+                        // Traverse using nextlist, casting it to expr*
+                        while( ((expr*)head)->nextlist != nullptr) {
+                            head = (expr*)((expr*)head)->nextlist;
+                        }
+                        ((expr*)head)->nextlist = (quad_list*)$3; // Link: store $3 (expr*) into nextlist (quad_list*)
+                    }
+                    if ($3) ((expr*)$3)->nextlist = nullptr; // New tail
+                    $$ = $1; // Return the head of the (now extended) list
+                }
+              ;
+objectdef     : LB RB { // Empty table: []
+                    expr* t = newexpr(newtable_e);
+                    t->sym = newtemp()->sym;
+                    emit(tablecreate, nullptr, nullptr, t);
+                    $$ = t;
+                }
+                | LB table_initializers RB { // For [elem1, elem2, ...]
+                    expr* t = newexpr(newtable_e);
+                    t->sym = newtemp()->sym;
+                    emit(tablecreate, nullptr, nullptr, t);
 
+                    expr* current_element_expr = $2; // $2 is head from table_initializers
+                    unsigned int table_idx = 0;
+                    while (current_element_expr) {
+                        expr* value_to_set = current_element_expr;
+                        if (value_to_set && value_to_set->type == boolexpr_e) {
+                            value_to_set = emit_bool(value_to_set);
+                        }
+                        expr* index_expr = newexpr_constnum(static_cast<double>(table_idx++));
+                        emit(tablesetelem, index_expr, value_to_set, t);
+                        current_element_expr = (expr*)current_element_expr->nextlist; // Use nextlist (cast)
+                    }
+                    // if ($2) { /* TODO: cleanup table_initializers expr nodes if temporary */ }
+                    $$ = t;
+                }
+                | LB indexed_initializers RB { // For [{key:val}, {key:val}, ...]
+                    expr* t = newexpr(newtable_e);
+                    t->sym = newtemp()->sym;
+                    emit(tablecreate, nullptr, nullptr, t);
+
+                    expr* current_item_expr = $2; // $2 is head from indexed_initializers
+                    while (current_item_expr) {
+                        expr* key_to_set = current_item_expr->index;
+                        expr* value_to_set = current_item_expr;
+
+                        if (key_to_set && key_to_set->type == boolexpr_e) key_to_set = emit_bool(key_to_set);
+                        if (value_to_set && value_to_set->type == boolexpr_e) value_to_set = emit_bool(value_to_set);
+
+                        emit(tablesetelem, key_to_set, value_to_set, t);
+                        current_item_expr = (expr*)current_item_expr->nextlist; // Use nextlist (cast)
+                    }
+                    // if ($2) { /* TODO: cleanup indexed_initializers expr nodes if temporary */ }
+                    $$ = t;
+                }
+                ;
+
+table_initializers
+              : expr {
+                    $$ = $1;
+                    if ($$) ((expr*)$$) ->nextlist = nullptr; // Cast to expr* to access nextlist as expr* link
+                }
+              | table_initializers COMMA expr {
+                    if ($1) {
+                        expr* head = $1;
+                        while( ((expr*)head)->nextlist != nullptr) {       // Cast
+                            head = (expr*)((expr*)head)->nextlist;      // Cast
+                        }
+                        ((expr*)head)->nextlist = (quad_list*)$3;          // Cast: store expr* in quad_list* field
+                    }
+                    if ($3) ((expr*)$3)->nextlist = nullptr;              // Cast
+                    $$ = $1;
+                }
+              ;
+
+indexed_initializers
+              : single_indexed_init {
+                    $$ = $1;
+                    if ($$) ((expr*)$$) ->nextlist = nullptr; // Cast
+                }
+              | indexed_initializers COMMA single_indexed_init {
+                    if ($1) {
+                        expr* head = $1;
+                        while( ((expr*)head)->nextlist != nullptr) {       // Cast
+                            head = (expr*)((expr*)head)->nextlist;      // Cast
+                        }
+                        ((expr*)head)->nextlist = (quad_list*)$3;          // Cast
+                    }
+                    if ($3) ((expr*)$3)->nextlist = nullptr;              // Cast
+                    $$ = $1;
+                }
+              ;
+
+// single_indexed_init remains the same as it doesn't deal with lists itself
+single_indexed_init
+              : LAB expr COLON expr RAB {
+                    $$ = $4;
+                    if ($$) {
+                        $$->index = $2;
+                    }
+                }
+              ;
 indexed       : indexedelem
               {
               }
@@ -529,55 +651,87 @@ block         : LAB
               }
               ;
 
-funcdef       : FUNCTION IDENTIFIER
-                {
-                /* create and enter the new function symbol */
-                Symbol* sym = handleFunctionDefinition(symbolTable, *$2, yylineno);
-                if (!sym) YYERROR;
-                contextTracker.enterFunction();
-                /* stash the Symbol* in the <sym> field of this production */
-                $<sym>1 = sym;
-                 emit(funcstart, nullptr, nullptr, newexpr_conststring(sym->name));
-                }
-                LP idlist RP function_body
-                {
-                /* exit function scope */
-                contextTracker.exitFunction();
-                symbolTable.exitScope(true);
-                emit(funcend, nullptr, nullptr, newexpr_conststring($<sym>1->name));
-                /* now wrap that Symbol* into an expr* */
-                expr* fe = newexpr(programfunc_e);
-                fe->sym = $<sym>1;
-                $$ = fe;
-                }
+funcdef       : funcdef_head_named LP idlist RP function_body
+                { // Final action for named function
+                    // $1 is the Symbol* from funcdef_head_named
+                    // $2 is the jump quad from funcdef_head_named (if we made funcdef_head_named return a struct)
+                    // Let's assume funcdef_head_named just sets $1 (Symbol*) and we retrieve jump from $1->aux_quad_val
 
-            /* anonymous function */
-            | FUNCTION
-                {
-                /* generate a unique name */
-                static int anonCount = 0;
-                char tmpname[32];
-                sprintf(tmpname, "$anon%d", anonCount++);
-                Symbol* sym = handleFunctionDefinition(symbolTable, tmpname, yylineno);
-                if (!sym) YYERROR;
-                contextTracker.enterFunction();
-                $<sym>1 = sym;
+                    Symbol* func_s = $1; // $1 is funcdef_head_named's $$
+
+                    contextTracker.exitFunction();
+                    symbolTable.exitScope(true);
+
+                    emit(funcend, nullptr, nullptr, newexpr_conststring(func_s->name));
+                    patchlabel(func_s->aux_quad_val, nextquad());
+
+                    expr* fe = newexpr(programfunc_e);
+                    fe->sym = func_s;
+                    $$ = fe;
                 }
-                LP idlist RP function_body
-                {
-                symbolTable.exitScope(true);
-                contextTracker.exitFunction();
+              | funcdef_head_anon LP idlist RP function_body
+                { // Final action for anonymous function
+                    Symbol* func_s = $1; // $1 is funcdef_head_anon's $$
 
-                expr* fe = newexpr(programfunc_e);
-                fe->sym = $<sym>1;
-                $$ = fe;
+                    contextTracker.exitFunction();
+                    symbolTable.exitScope(true);
+
+                    emit(funcend, nullptr, nullptr, newexpr_conststring(func_s->name));
+                    patchlabel(func_s->aux_quad_val, nextquad());
+
+                    expr* fe = newexpr(programfunc_e);
+                    fe->sym = func_s;
+                    $$ = fe;
                 }
-            ;
-
-
-              function_body : LAB stmt_list RAB
               ;
 
+// Intermediate rule for the head of a NAMED function definition
+funcdef_head_named : FUNCTION IDENTIFIER
+    {
+        unsigned int jump_over_body_quad = nextquad();
+        emit(jump, nullptr, nullptr, nullptr); // Placeholder jump
+
+        Symbol* func_sym = handleFunctionDefinition(symbolTable, *$2, yylineno);
+        if (!func_sym) YYERROR;
+        contextTracker.enterFunction();
+
+        func_sym->aux_quad_val = jump_over_body_quad; // Store jump quad in the symbol
+
+        emit(funcstart, nullptr, nullptr, newexpr_conststring(func_sym->name));
+        $$ = func_sym; // The semantic value of funcdef_head_named is the Symbol*
+    }
+    ;
+
+// Intermediate rule for the head of an ANONYMOUS function definition
+funcdef_head_anon : FUNCTION
+    {
+        unsigned int jump_over_body_quad = nextquad();
+        emit(jump, nullptr, nullptr, nullptr);
+
+        static int anonCount = 0;
+        char tmpname_buffer[32];
+        sprintf(tmpname_buffer, "$anon%d", anonCount++);
+        Symbol* func_sym = handleFunctionDefinition(symbolTable, std::string(tmpname_buffer), yylineno);
+        if (!func_sym) YYERROR;
+        contextTracker.enterFunction();
+
+        func_sym->aux_quad_val = jump_over_body_quad; // Store jump quad
+
+        emit(funcstart, nullptr, nullptr, newexpr_conststring(func_sym->name));
+        $$ = func_sym; // The semantic value of funcdef_head_anon is the Symbol*
+    }
+    ;
+
+function_body : LAB stmt_list RAB
+                {
+                    // $$ for function_body might be $2 (stmt_list's value) if needed,
+                    // but funcdef doesn't use function_body's value directly here.
+                    // For simplicity, if function_body doesn't need to return a value
+                    // that funcdef uses, you can omit $$ = ... or assign a dummy exprVal.
+                    // If stmt_list has type exprVal:
+                    $$ = $2;
+                }
+                ;
               
 const
   : INTEGER     { $$ = newexpr_constnum($1); }

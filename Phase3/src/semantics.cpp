@@ -219,21 +219,20 @@ bool checkAssignable(SymbolTable& symbolTable, Symbol* symbol, unsigned int line
 
 // Helper function for checking function callability
 bool checkCallable(SymbolTable& symbolTable, Symbol* symbol, unsigned int lineNumber) {
-    
-    // If symbol is nullptr, it means it's a member access or method call
-    if (!symbol) {
+    // Null symbol (e.g. a field lookup) is fine
+    if (!symbol) return true;
+
+    switch (symbol->type) {
+      case SymbolType::GLOBAL_VAR:
+      case SymbolType::LOCAL_VAR:
+      case SymbolType::FORMAL_ARG:
+      case SymbolType::USER_FUNC:
+      case SymbolType::LIB_FUNC:
+        // any variable or function can be called
         return true;
+      default:
+        std::cerr << "Error at line " << lineNumber 
+                  << ": '" << symbol->name << "' is not a function" << std::endl;
+        return false;
     }
-    
-    // In Alpha language, global variables and user-defined functions can be called
-    if (symbol->type == SymbolType::GLOBAL_VAR || 
-        symbol->type == SymbolType::USER_FUNC || 
-        symbol->type == SymbolType::LIB_FUNC) {
-        return true;
-    }
-    
-    // Other types (local variables, formal args) cannot be called
-    std::cerr << "Error at line " << lineNumber 
-              << ": '" << symbol->name << "' is not a function" << std::endl;
-    return false;
 }
