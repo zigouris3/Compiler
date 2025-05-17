@@ -44,9 +44,9 @@ struct expr *savedL;
 %token LAB RAB LB RB LP RP SEMI COMMA COLON NS DOT DD
 
 
-%type <exprVal> expr factor primary normal_call method_call lvalue assignexpr funcdef member const
+%type <exprVal> expr factor primary normal_call method_call lvalue assignexpr funcdef member const whilecond
 %type <exprVal> stmt stmt_list block ifstmt whilestmt forstmt returnstmt objectdef
-%type <quad> whilestart whilecond 
+%type <quad> whilestart 
 %type <quad> M
 
 %type <exprVal> table_initializers      // For contents like [1, 2, 3]
@@ -57,7 +57,7 @@ struct expr *savedL;
 %type <sym> funcdef_head_named;
 %type <sym> funcdef_head_anon;
 %type <exprVal> function_body;
-
+%type <exprVal> bool_operand // New type if needed, or use exprVal
 
 
 /* Operator precedence (highest to lowest) */
@@ -86,14 +86,17 @@ program       : stmt_list
               ;
 
 
-stmt_list     : stmt stmt_list
+stmt_list     : stmt M stmt_list // $1=prev_stmt, $2=M_quad (start of next_stmt_list), $3=next_stmt_list
               {
+                if ($1) backpatch($1->nextlist, $2); // Patch prev_stmt's fall-through/exits to start of next
                 $$ = newexpr(nil_e);
-                $$->nextlist = merge($1->nextlist, $2->nextlist);
+                if ($3) $$->nextlist = $3->nextlist; // Overall nextlist is from the tail
+                else $$->nextlist = nullptr;
               }
               | /* empty */
               {
-                 $$ = newexpr(nil_e);  // Empty statement list has empty nextlist
+                 $$ = newexpr(nil_e);
+                 $$->nextlist = nullptr;
               }
               ;
 
@@ -191,49 +194,79 @@ expr
   | expr GTE  expr { $$ = emit_relop($1, $3, if_greatereq); } // “>=”
   | expr EQUAL expr { $$ = emit_relop($1, $3, if_eq); }       // “==”
   | expr NEQUAL expr{ $$ = emit_relop($1, $3, if_noteq); }    // “!=”
-   | expr AND
-    { 
-      /* 1) as soon as you see “AND”, turn the LHS into a partial‐bool */
-      savedL = ($1->type==boolexpr_e ? $1 : make_bool($1));
-    }
-    M expr
+   | bool_operand AND M expr // $1 = processed LHS, $2=AND, $3=M_quad, $4=RHS_expr (raw)
     {
-      /* 2) backpatch all LHS‐true exits to the spot marked by M ($2) */
-      backpatch(savedL->truelist, $4);
+      expr* lhs_bexpr = $1;
+      expr* rhs_raw_expr = $4;
 
-      /* 3) ensure RHS is also in partial‐bool form */
-      expr *R = ($5->type==boolexpr_e ? $5 : make_bool($5));
+      std::cout << "\n--- AND RULE ACTION ---" << std::endl;
+      std::cout << "  LHS ($1 from bool_operand):" << std::endl;
+      if (lhs_bexpr) {
+          print_quad_list_for_debug("    lhs_bexpr->truelist: ", lhs_bexpr->truelist);
+          print_quad_list_for_debug("    lhs_bexpr->falselist: ", lhs_bexpr->falselist);
+      } else {
+          std::cout << "    lhs_bexpr is NULL" << std::endl;
+      }
+      std::cout << "  M_quad ($3): " << $3 << std::endl;
+      std::cout << "  RHS_raw ($4 from expr): type=" << (rhs_raw_expr ? std::to_string(rhs_raw_expr->type) : "null") << std::endl;
+      if (rhs_raw_expr && rhs_raw_expr->sym) std::cout << "    RHS_raw->sym->name: " << rhs_raw_expr->sym->name << std::endl;
 
-      /* 4) build the combined boolean expr */
+
+      expr* rhs_bexpr = (rhs_raw_expr && rhs_raw_expr->type == boolexpr_e ? rhs_raw_expr : make_bool(rhs_raw_expr));
+
+      std::cout << "  RHS_bexpr (after make_bool if needed):" << std::endl;
+      if (rhs_bexpr) {
+          print_quad_list_for_debug("    rhs_bexpr->truelist: ", rhs_bexpr->truelist);
+          print_quad_list_for_debug("    rhs_bexpr->falselist: ", rhs_bexpr->falselist);
+      } else {
+          std::cout << "    rhs_bexpr is NULL" << std::endl;
+      }
+
+      backpatch(lhs_bexpr->truelist, $3);
+      std::cout << "  After backpatch(lhs_bexpr->truelist, M_quad=" << $3 << ")" << std::endl;
+
+
       $$ = newexpr(boolexpr_e);
-      if (R->truelist) $$->truelist = new quad_list(*(R->truelist)); 
-      else $$->truelist = new quad_list(); // Or nullptr if that's valid
-      $$->falselist = merge(savedL->falselist, R->falselist); // false if either side is false
+      $$->truelist  = rhs_bexpr ? rhs_bexpr->truelist : new quad_list(); // Handle null rhs_bexpr
+      if (rhs_bexpr) rhs_bexpr->truelist = nullptr; // Take ownership
+
+      $$->falselist = merge(lhs_bexpr ? lhs_bexpr->falselist : new quad_list(),
+                            rhs_bexpr ? rhs_bexpr->falselist : new quad_list());
+
+      print_quad_list_for_debug("  Result ($$)->truelist: ", $$->truelist);
+      print_quad_list_for_debug("  Result ($$)->falselist: ", $$->falselist);
+      std::cout << "--- END AND RULE ---" << std::endl;
     }
 
-  /* OR */
-  | expr OR
+  | bool_operand OR M expr  // $1 = lhs_bexpr, $3 = M_quad, $4 = rhs_expr_raw
     {
-      /* 1) partial‐bool the LHS now */
-      savedL = ($1->type==boolexpr_e ? $1 : make_bool($1));
-    }
-    M expr
-    {
-      /* 2) backpatch all LHS‐false exits to here ($2) */
-      backpatch(savedL->falselist, $4);
+      expr* lhs_bexpr = $1;
+      expr* rhs_raw_expr = $4;
+      expr* rhs_bexpr = (rhs_raw_expr && rhs_raw_expr->type == boolexpr_e
+                         ? rhs_raw_expr
+                         : make_bool(rhs_raw_expr));
 
-      /* 3) partial‐bool the RHS */
-      expr *R = ($5->type==boolexpr_e ? $5 : make_bool($5));
+      backpatch(lhs_bexpr ? lhs_bexpr->falselist : nullptr, $3);
 
-      /* 4) combine into one boolean expr */
-      $$ = newexpr(boolexpr_e);
-      quad_list* merged_true = new quad_list();
-      if (savedL->truelist) merged_true->insert(merged_true->end(), savedL->truelist->begin(), savedL->truelist->end());
-      if (R->truelist)      merged_true->insert(merged_true->end(), R->truelist->begin(), R->truelist->end());
-      $$->truelist = merged_true;
+      $$ = newexpr(boolexpr_e); // $$ is the expr node for the OR result
+      std::cout << "OR Rule: $$ (OR result expr node) created at address: " << static_cast<void*>($$) << std::endl;
 
-      if (R->falselist) $$->falselist = new quad_list(*(R->falselist));
-      else $$->falselist = new quad_list(); // Or nullptr
+      quad_list* list1_for_merge = lhs_bexpr ? lhs_bexpr->truelist : nullptr;
+      quad_list* list2_for_merge = rhs_bexpr ? rhs_bexpr->truelist : nullptr;
+
+      std::cout << "OR Rule: Merging for truelist:" << std::endl;
+      print_quad_list_with_addr_for_debug("  lhs_bexpr->truelist (list1_for_merge): ", list1_for_merge);
+      print_quad_list_with_addr_for_debug("  rhs_bexpr->truelist (list2_for_merge): ", list2_for_merge);
+
+      $$->truelist  = merge(list1_for_merge, list2_for_merge);
+      print_quad_list_with_addr_for_debug("  $$->truelist (OR result) AFTER merge: ", $$->truelist);
+
+      $$->falselist = rhs_bexpr ? rhs_bexpr->falselist : new quad_list();
+      if (rhs_bexpr) rhs_bexpr->falselist = nullptr;
+
+      // DO NOT free/delete lhs_bexpr or rhs_bexpr here if they might be $1 or $4 from the rule,
+      // as Bison needs them. Only delete if they were uniquely created by make_bool AND $1/$4 were different.
+      // This memory management is tricky; for now, focus on the list values.
     }
   | MINUS expr %prec UMINUS {
     expr* res = isTemp($2) ? $2 : newtemp();
@@ -326,6 +359,32 @@ expr
 
   | factor               { $$ = $1; }
   ;
+
+ bool_operand  : expr
+    {
+        std::cout << "\n--- BOOL_OPERAND RULE ---" << std::endl;
+        std::cout << "  Input expr ($1): type=" << ($1 ? std::to_string($1->type) : "null") << std::endl;
+        if ($1 && $1->sym) std::cout << "    $1->sym->name: " << $1->sym->name << std::endl;
+        print_quad_list_for_debug("    $1->truelist (before make_bool): ", $1 ? $1->truelist : nullptr);
+        print_quad_list_for_debug("    $1->falselist (before make_bool): ", $1 ? $1->falselist : nullptr);
+
+        if ($1 && $1->type == boolexpr_e) {
+            $$ = $1;
+            std::cout << "  Used $1 directly as it's already boolexpr_e." << std::endl;
+        } else {
+            $$ = make_bool($1);
+            std::cout << "  Called make_bool($1)." << std::endl;
+        }
+
+        if ($$) {
+            print_quad_list_for_debug("  Result ($$)->truelist: ", $$->truelist);
+            print_quad_list_for_debug("  Result ($$)->falselist: ", $$->falselist);
+        } else {
+            std::cout << "  Result ($$) is NULL" << std::endl;
+        }
+        std::cout << "--- END BOOL_OPERAND RULE ---" << std::endl;
+    }
+    ;
 
 factor      : LP expr RP
             {
@@ -746,7 +805,7 @@ funcdef_head_anon : FUNCTION
 
         static int anonCount = 0;
         char tmpname_buffer[32];
-        sprintf(tmpname_buffer, "$anon%d", anonCount++);
+        sprintf(tmpname_buffer, "$%d", anonCount++);
         Symbol* func_sym = handleFunctionDefinition(symbolTable, std::string(tmpname_buffer), yylineno);
         if (!func_sym) YYERROR;
         contextTracker.enterFunction();
@@ -800,74 +859,160 @@ idlist        : /* empty id list*/
                   }
               }
               ;
-ifstmt : IF LP expr RP M stmt ELSE M stmt{
-          expr* bexpr = make_bool($3);
-          
-          // If expr is true, execute first stmt
-          backpatch(bexpr->truelist, $5);
-          
-          // If expr is false, execute second stmt
-          backpatch(bexpr->falselist, $8);
-          
-          // Create a jump to skip the else part when if-branch executes
-          quad_list* skipElse = newlist(nextquad());
-          emit(jump, nullptr, nullptr, nullptr);
-          
-          // Backpatch the skip jump after we know where to jump to
-          backpatch(skipElse, nextquad());
-          
-          // After either stmt, continue
-          $$ = newexpr(nil_e);
-          $$->nextlist = merge($6->nextlist, $9->nextlist);
-      }
-       | IF LP expr RP M stmt %prec LOWER_THAN_ELSE {
-           expr* bexpr = make_bool($3);
-            backpatch(bexpr->truelist, $5);
-            // If expr is false, skip stmt
-            // After stmt, continue with next statement
+// ifprefix (if you use it) or directly in ifstmt
+// OLD ifprefix:
+// ifprefix: IF LP expr RP { emit(if_eq, ..., make_bool($3), ...); ... }
+
+// NEW approach for ifstmt (without a separate ifprefix rule shown here for simplicity):
+ifstmt : IF LP expr RP M stmt %prec LOWER_THAN_ELSE { // if (expr) stmt
+            // $3 is condition_expr*
+            // $5 (M) is stmt_start_label
+            // $6 is stmt_expr*
+
+            backpatch($3->truelist, $5); // If condition true, jump to stmt start
             $$ = newexpr(nil_e);
-            $$->nextlist = merge(bexpr->falselist, $6->nextlist);
-        }
+            // Nextlist for if-stmt is merger of condition's falselist (skip stmt)
+            // and stmt's nextlist (fall through after stmt).
+            $$->nextlist = merge($3->falselist, $6->nextlist);
+         }
+       | IF LP expr RP M stmt ELSE M stmt { // if (expr) stmt1 else stmt2
+            // $3 is condition_expr*
+            // $5 (first M) is stmt1_start_label
+            // $6 is stmt1_expr*
+            // $8 (second M) is stmt2_start_label
+            // $9 is stmt2_expr*
+
+            backpatch($3->truelist, $5);  // If condition true, jump to stmt1 start
+            backpatch($3->falselist, $8); // If condition false, jump to stmt2 start
+
+            // After stmt1 executes, it needs to jump *past* stmt2.
+            // Create a jump quad after stmt1.
+            // This jump's target will be nextquad() *after* stmt2 has been processed.
+            // This requires $6->nextlist to be a jump to after stmt2.
+            // It's often easier: stmt1's natural nextlist should be empty for this structure,
+            // and we emit an explicit jump.
+            quad_list* jump_past_else = newlist(nextquad());
+            emit(jump, nullptr, nullptr, nullptr); // Placeholder jump after stmt1
+
+            // The overall nextlist for the if-else is the merger of:
+            //  1. The jump_past_else (which is stmt1's effective next)
+            //  2. stmt2's own nextlist
+            // This needs $6 to contribute its nextlist to jump_past_else if it has fall-through logic,
+            // or simply, backpatch($6->nextlist, $M_after_stmt2) then merge.
+
+            // Simpler:
+            // The nextlist for the if-else statement is formed by merging the
+            // nextlists of stmt1 and stmt2. We also need a jump from the end of stmt1
+            // to the end of the entire if-else statement.
+            $$ = newexpr(nil_e);
+            quad_list* stmt1_exit_jump = newlist(nextquad()); // placeholder after stmt1 if no explicit nextlist
+            emit(jump, nullptr, nullptr, nullptr);
+            backpatch($6->nextlist, stmt1_exit_jump->front()); // If stmt1 has next, make it this jump
+
+            $$->nextlist = merge(stmt1_exit_jump, $9->nextlist);
+            // The target for stmt1_exit_jump and any fall-through from stmt2 will be patched by the rule consuming the ifstmt.
+            // No, actually, the jump target for stmt1_exit_jump is nextquad() *after* the current if-else.
+            // And the nextlist from $9 is also this.
+            // So, they are merged and passed up.
+            // Let's be more explicit as per Dragon Book:
+            // S -> if E then M1 S1 N else M2 S2
+            // E.true = M1.quad
+            // E.false = M2.quad
+            // S.nextlist = merge(S1.nextlist, N.nextlist, S2.nextlist)
+            // N.nextlist = newlist(nextquad); emit(jump goto _)
+
+            // Your M rule: M: { $$ = nextquad(); };
+            // N rule (for jump after stmt1): N: { $$ = newlist(nextquad()); emit(jump,_,_,_); };
+            // You don't have an N rule. Let's inline it.
+
+            // After stmt1 ($6), we need to jump past stmt2.
+            // The target of this jump is whatever comes after the entire if-else.
+            // This jump instruction itself becomes part of the overall nextlist for the if-else.
+            backpatch($6->nextlist, nextquad()); // If stmt1 falls through, it falls to this jump
+            quad_list* skip_else_jump = newlist(nextquad());
+            emit(jump, nullptr, nullptr, nullptr); // This jump skips stmt2
+
+            // The nextlist for the entire if-else is the merge of:
+            // 1. The jump that skips the else part (skip_else_jump)
+            // 2. The nextlist from the else part (stmt2, $9->nextlist)
+            $$->nextlist = merge(skip_else_jump, $9->nextlist);
+       }
+       ;
        
-whilestart
-  : WHILE
+// whilestart remains the same:
+whilestart: WHILE { contextTracker.enterLoop(); $<quad>1 = nextquad(); /* This is loop_condition_start_label */ } ;
+
+// whilecond now does NOT emit_bool, it just passes the condition expr
+whilecond : LP expr RP
     {
-      contextTracker.enterLoop();
-      $<quad>1 = nextquad();    
+        // $2 is the expr* for the entire condition, which should be the $$ from the OR rule
+        std::cout << "\n--- WHILECOND RULE ---" << std::endl;
+        std::cout << "  Condition expr ($2) received at address: " << static_cast<void*>($2) << std::endl;
+        if ($2) {
+            print_quad_list_with_addr_for_debug("    $2->truelist: ", $2->truelist);
+            print_quad_list_with_addr_for_debug("    $2->falselist: ", $2->falselist);
+        } else {
+            std::cout << "    $2 (condition expr) is NULL" << std::endl;
+        }
+        $$ = $2; // Pass the condition expr through
+        std::cout << "--- END WHILECOND RULE ---" << std::endl;
     }
-  ;
+    ;
 
-/* 2) Build & flatten the condition into a temp + emit IF_EQ(tmp,TRUE) */
-whilecond
-  : LP expr RP
-    {
-      /* 1) Flatten into one temp (handle both boolexpr and non-bool) */
-      expr* tmp = emit_bool($2);
+whilestmt : whilestart whilecond M stmt {
+    // $1 = loop_condition_start_label
+    // $2 = condition_expr* from whilecond
+    // $3 = M_body_start_label
+    // $4 = stmt_expr*
 
-      /* 2) Test it to jump into the body on true */
-      $<quad>1 = nextquad();
-      emit(if_eq, tmp, newexpr_constbool(true), nullptr);
+    std::cout << "\n--- WHILESTMT RULE ---" << std::endl;
+    std::cout << "  whilestart_quad ($1): " << $1 << std::endl;
+    std::cout << "  Condition expr ($2) received at address: " << static_cast<void*>($2) << std::endl;
+
+    expr* cond_to_use = $2; // No need for make_bool here if bool_operand already did it.
+                            // If $2 comes directly from 'expr', then make_bool here is safer.
+                            // Given your whilecond is `LP expr RP`, $2 is the raw expr. So make_bool is needed.
+    if ($2 && $2->type != boolexpr_e) { // Check if $2 itself needs conversion
+        std::cout << "  WHILESTMT: $2 was not boolexpr_e, calling make_bool." << std::endl;
+        cond_to_use = make_bool($2);
+    } else if (!$2) {
+        std::cout << "  WHILESTMT: $2 (condition expr) is NULL. Creating dummy." << std::endl;
+        cond_to_use = newexpr(boolexpr_e); // Avoid crash, but this is an error state
+        cond_to_use->falselist = newlist(nextquad()); // Make it always false by default
+        emit(jump, nullptr, nullptr, nullptr);
     }
-  ;
 
-/* 3) Patch the body‐entry, loop‐back & exit‐list */
-whilestmt
-  : whilestart whilecond M stmt
-    {
-      /* 1) Patch the if_eq (quad in $2) to land at the body start ($3) */
-      backpatch(newlist($2), $3);
 
-      /* 2) After the body ($4), jump back to the loop-back ($1) */
-      backpatch($4->nextlist, $1);
-      emit(jump, nullptr, nullptr, newexpr_constnum($1));
+    std::cout << "  Final condition expr (cond_to_use) to backpatch at address: " << static_cast<void*>(cond_to_use) << std::endl;
+    print_quad_list_with_addr_for_debug("    cond_to_use->truelist: ", cond_to_use ? cond_to_use->truelist : nullptr);
+    print_quad_list_with_addr_for_debug("    cond_to_use->falselist: ", cond_to_use ? cond_to_use->falselist : nullptr);
+    std::cout << "  M_body_start_quad ($3): " << $3 << std::endl;
 
-      /* 3) Build the exit list from any breaks in $4 */
-      $$ = newexpr(nil_e);
-      $$->nextlist = merge($4->breaklist, newlist(nextquad()));
 
-      contextTracker.exitLoop();
+    backpatch(cond_to_use ? cond_to_use->truelist : nullptr, $3);
+    // ... (rest of whilestmt as before) ...
+    backpatch($4 ? $4->nextlist : nullptr, $1);
+    backpatch($4 ? $4->continuelist : nullptr, $1);
+    emit(jump, nullptr, nullptr, newexpr_constnum($1));
+
+    $$ = newexpr(nil_e);
+    $$->nextlist = cond_to_use ? cond_to_use->falselist : new quad_list();
+    if(cond_to_use && cond_to_use != $2) { // If make_bool created a new expr
+        if(cond_to_use->falselist) cond_to_use->falselist = nullptr; // We took ownership
+        // delete cond_to_use->truelist; // It was patched, contents are "used"
+        // free_expr(cond_to_use); // Delete the temporary expr made by make_bool
+    } else if (cond_to_use) { // cond_to_use was $2
+        if(cond_to_use->falselist) cond_to_use->falselist = nullptr;
     }
-  ;
+
+
+    $$->nextlist = merge($$->nextlist, $4 ? $4->breaklist : nullptr);
+    print_quad_list_with_addr_for_debug("  WHILESTMT $$->nextlist (for exit): ", $$->nextlist);
+    std::cout << "--- END WHILESTMT RULE ---" << std::endl;
+
+    contextTracker.exitLoop();
+}
+;
 forstmt: FOR LP elist SEMI 
          M         /* Position 5 marker for condition */
          expr SEMI 

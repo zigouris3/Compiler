@@ -6,6 +6,7 @@
 #include "symTable.h"
 #include <cassert>
 #include <string.h>
+#include <iostream>
 
 // Define quad_list as a vector of unsigned integers
 typedef std::vector<unsigned> quad_list;
@@ -109,5 +110,30 @@ inline expr* member_item(expr* lv, const std::string& name) {
   ti->sym   = lv->sym;
   ti->index = newexpr_conststring(name);
   return ti;
+}
+
+inline void print_quad_list_with_addr_for_debug(const std::string& label, quad_list* list) {
+    std::cout << label;
+    if (!list) {
+        std::cout << "null (list addr: nullptr)" << std::endl;
+        return;
+    }
+    std::cout << "(size " << list->size() << ", list addr: " << static_cast<void*>(list) << "): ";
+    for (unsigned int q_idx : *list) {
+        std::cout << q_idx << " ";
+    }
+    std::cout << std::endl;
+}
+inline void print_quad_list_for_debug(const std::string& label, quad_list* list) {
+    std::cout << label;
+    if (!list) {
+        std::cout << "null" << std::endl;
+        return;
+    }
+    std::cout << "(size " << list->size() << "): ";
+    for (unsigned int q_idx : *list) {
+        std::cout << q_idx << " ";
+    }
+    std::cout << std::endl;
 }
 #endif

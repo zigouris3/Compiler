@@ -57,11 +57,25 @@ quad_list* newlist(unsigned quad) {
 }
 
 quad_list* merge(quad_list* list1, quad_list* list2) {
-    if (!list1) return list2;
-    if (!list2) return list1;
-    
-    quad_list* result = new quad_list(*list1);
-    result->insert(result->end(), list2->begin(), list2->end());
+    // Added prints from your output
+    std::cout << "merge: list1 (size " << list1->size() << "): "; for(int q: *list1) std::cout << q << " "; std::cout << std::endl;
+    std::cout << "merge: list2 (size " << list2->size() << "): "; for(int q: *list2) std::cout << q << " "; std::cout << std::endl;
+
+    if (!list1) { // If list1 is null
+        // My previous suggestion: return list2 ? new quad_list(*list2) : new quad_list();
+        // Let's simplify for now:
+        if (!list2) return new quad_list(); // Both null, return new empty
+        return new quad_list(*list2);       // list1 null, list2 not null, return copy of list2
+    }
+    if (!list2) { // list1 not null, list2 is null
+        return new quad_list(*list1);       // return copy of list1
+    }
+
+    // Both list1 and list2 are non-null
+    quad_list* result = new quad_list(*list1); // result gets a COPY of list1's elements
+    result->insert(result->end(), list2->begin(), list2->end()); // Appends elements of list2 to result
+
+    // std::cout << "merge: result (size " << result->size() << "): "; for(int q: *result) std::cout << q << " "; std::cout << std::endl;
     return result;
 }
 
@@ -74,12 +88,15 @@ void backpatch(quad_list* list, unsigned label) {
 }
 
 void patchlabel(unsigned quad_idx, unsigned label) {
-    if (quad_idx >= quads.size()) return;
-    
-    if (!quads[quad_idx].result) {
-        quads[quad_idx].result = newexpr_constnum(label);
+    if (quad_idx >= quads.size()) { // For quad 1, quads.size() should be >=2
+        std::cerr << "WARN: patchlabel: quad_idx " << quad_idx << " out of bounds (size " << quads.size() << ")" << std::endl;
+        return;
+    }
+    // When quad_idx is 1, label is 7
+    if (!quads[quad_idx].result) { // quads[1].result was initially nullptr for the jump
+        quads[quad_idx].result = newexpr_constnum(static_cast<double>(label));
     } else {
-        quads[quad_idx].result->numConst = label;
+        quads[quad_idx].result->numConst = static_cast<double>(label);
         quads[quad_idx].result->type = constnum_e;
     }
 }
