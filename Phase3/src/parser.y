@@ -232,38 +232,81 @@ expr
       $$->falselist = operand->truelist;
   }
 
-  | INC lvalue           {
-      if (!checkAssignable(symbolTable, $2->sym, yylineno)) YYERROR;
+  | INC lvalue {
+    // prefix 
+    if (!checkAssignable(symbolTable, $2->sym, yylineno)) YYERROR;
+    if ($2->type == tableitem_e) {
+      // tableMember: read old, add 1, store back, return new
+      expr* old = emit_iftableitem($2);
+      expr* one = newexpr_constnum(1);
+      expr* added = newtemp();
+      emit(add, old, one, added);
+      emit(tablesetelem, $2->index, added, $2);
+      $$ = emit_iftableitem($2);
+    } else {
       expr* one = newexpr_constnum(1);
       expr* tmp = newtemp();
       emit(add, $2, one, tmp);
       emit(assign, tmp, nullptr, $2);
       $$ = $2;
     }
-  | lvalue INC           {
-      if (!checkAssignable(symbolTable, $1->sym, yylineno)) YYERROR;
+  }
+| lvalue INC {
+    // postfix 
+    if (!checkAssignable(symbolTable, $1->sym, yylineno)) YYERROR;
+    if ($1->type == tableitem_e) {
+      expr* old = emit_iftableitem($1);
+      expr* one = newexpr_constnum(1);
+      expr* added = newtemp();
+      emit(add, old, one, added);
+      emit(tablesetelem, $1->index, added, $1);
+      $$ = old;
+    } else {
+      expr* old = newexpr(arithexpr_e); old->sym = $1->sym;
       expr* one = newexpr_constnum(1);
       expr* tmp = newtemp();
       emit(add, $1, one, tmp);
       emit(assign, tmp, nullptr, $1);
-      $$ = $1;
+      $$ = old;
     }
-  | DEC lvalue           {
-      if (!checkAssignable(symbolTable, $2->sym, yylineno)) YYERROR;
+  }
+| DEC lvalue {
+    // prefix --
+    if (!checkAssignable(symbolTable, $2->sym, yylineno)) YYERROR;
+    if ($2->type == tableitem_e) {
+      expr* old = emit_iftableitem($2);
+      expr* one = newexpr_constnum(1);
+      expr* subd = newtemp();
+      emit(sub, old, one, subd);
+      emit(tablesetelem, $2->index, subd, $2);
+      $$ = emit_iftableitem($2);
+    } else {
       expr* one = newexpr_constnum(1);
       expr* tmp = newtemp();
       emit(sub, $2, one, tmp);
       emit(assign, tmp, nullptr, $2);
       $$ = $2;
     }
-  | lvalue DEC           {
-      if (!checkAssignable(symbolTable, $1->sym, yylineno)) YYERROR;
+  }
+| lvalue DEC {
+    // postfix --
+    if (!checkAssignable(symbolTable, $1->sym, yylineno)) YYERROR;
+    if ($1->type == tableitem_e) {
+      expr* old = emit_iftableitem($1);
+      expr* one = newexpr_constnum(1);
+      expr* subd = newtemp();
+      emit(sub, old, one, subd);
+      emit(tablesetelem, $1->index, subd, $1);
+      $$ = old;
+    } else {
+      expr* old = newexpr(arithexpr_e); old->sym = $1->sym;
       expr* one = newexpr_constnum(1);
       expr* tmp = newtemp();
       emit(sub, $1, one, tmp);
       emit(assign, tmp, nullptr, $1);
-      $$ = $1;
+      $$ = old;
     }
+  }
 
   | factor               { $$ = $1; }
   ;
