@@ -45,7 +45,7 @@ struct expr *savedL;
 
 
 %type <exprVal> expr primary normal_call method_call lvalue funcdef const whilecond
-%type <exprVal> stmt stmt_list block ifstmt whilestmt forstmt returnstmt objectdef
+%type <exprVal> stmt stmt_list block ifstmt whilestmt forstmt returnstmt objectdef term
 %type <quad> whilestart 
 %type <quad> M
 
@@ -274,115 +274,213 @@ relational_expr : additive_expr               { $$ = $1; }
                 | relational_expr GTE additive_expr    { $$ = emit_relop($1, $3, if_greatereq); }
                 ;
 
-additive_expr : multiplicative_expr         { $$ = $1; }
-              | additive_expr PLUS multiplicative_expr
-                { // Your existing action for PLUS
-                    expr* res = isTemp($1) ? $1 : newtemp();
-                    emit(add,  $1, $3, res);
-                    $$ = newexpr(arithexpr_e); if(res) $$->sym = res->sym; else $$->sym = nullptr;
-                }
-              | additive_expr MINUS multiplicative_expr
-                { // Your existing action for MINUS
-                    expr* res = isTemp($1) ? $1 : newtemp();
-                    emit(sub,  $1, $3, res);
-                    $$ = newexpr(arithexpr_e); if(res) $$->sym = res->sym; else $$->sym = nullptr;
-                }
-              ;
+additive_expr
+  : multiplicative_expr
+      { $$ = $1; }
+  | additive_expr PLUS multiplicative_expr
+      {
+         expr* res;
+        if      (isTemp($1))   res = $1;
+        else if (isTemp($3))   res = $3;
+        else                   res = newtemp();
 
-multiplicative_expr : unary_expr { $$ = $1; }
-                    | multiplicative_expr MULTI unary_expr
-                      { // Your existing action for MULTI
-                          expr* res = isTemp($1) ? $1 : newtemp();
-                          emit(mul,  $1, $3, res);
-                          $$ = newexpr(arithexpr_e); if(res) $$->sym = res->sym; else $$->sym = nullptr;
-                      }
-                    | multiplicative_expr DIV unary_expr
-                      { // Your existing action for DIV
-                          expr* res = isTemp($1) ? $1 : newtemp();
-                          emit(divi, $1, $3, res);
-                          $$ = newexpr(arithexpr_e); if(res) $$->sym = res->sym; else $$->sym = nullptr;
-                      }
-                    | multiplicative_expr MOD unary_expr
-                      { // Your existing action for MOD
-                          expr* res = isTemp($1) ? $1 : newtemp();
-                          emit(mod,  $1, $3, res);
-                          $$ = newexpr(arithexpr_e); if(res) $$->sym = res->sym; else $$->sym = nullptr;
-                      }
-                    ;
+        emit(add, $1, $3, res);
 
-unary_expr    : primary         { 
-                                  if ($1 && $1->type == tableitem_e) {
-                                      // Ensure $1 itself is not null before accessing type
-                                      $$ = emit_iftableitem($1);
-                                  } else {
-                                      $$ = $1;
-                                  } }
-              | NOT unary_expr
-                { // Your existing action for NOT, ensure operand is boolean
-                    expr* operand_raw = $2;
-                    expr* operand_bool = (operand_raw && operand_raw->type == boolexpr_e) ? operand_raw : make_bool(operand_raw);
+        $$ = newexpr(arithexpr_e);
+        $$->sym = res->sym;
+      }
+  | additive_expr MINUS multiplicative_expr
+      {
+         expr* res;
+        if      (isTemp($1))   res = $1;
+        else if (isTemp($3))   res = $3;
+        else                   res = newtemp();
 
-                    if (!operand_bool) { yyerror("Invalid operand for NOT"); $$ = nullptr; }
-                    else {
-                        $$ = newexpr(boolexpr_e);
-                        $$->truelist  = operand_bool->falselist;
-                        $$->falselist = operand_bool->truelist;
-                        // Manage memory of operand_bool's lists and node if it was created by make_bool
-                        if (operand_bool != operand_raw && operand_bool) {
-                           if(operand_bool->truelist) delete operand_bool->truelist; operand_bool->truelist = nullptr;
-                           if(operand_bool->falselist) delete operand_bool->falselist; operand_bool->falselist = nullptr;
-                           delete operand_bool;
-                        } else if (operand_bool) { // operand_bool was operand_raw
-                           operand_bool->truelist = nullptr; operand_bool->falselist = nullptr; // $$ took ownership
-                        }
-                    }
-                }
-              | MINUS unary_expr %prec UMINUS
-                { // Your existing action for UMINUS
-                    expr* res = isTemp($2) ? $2 : newtemp();
-                    emit(uminus, $2, nullptr, res);
-                    $$ = newexpr(arithexpr_e); if(res) $$->sym = res->sym; else $$->sym = nullptr;
-                }
-              | INC lvalue
-                { // Your existing action for ++lvalue
-                    if (!checkAssignable(symbolTable, $2->sym, yylineno)) YYERROR;
-                    if ($2 && $2->type == tableitem_e) {
-                        expr* old = emit_iftableitem($2); expr* one = newexpr_constnum(1);
-                        expr* added = newtemp(); emit(add, old, one, added);
-                        if($2->index) emit(tablesetelem, $2->index, added, $2);
-                        $$ = emit_iftableitem($2);
-                    } else if ($2) {
-                        expr* one = newexpr_constnum(1); expr* tmp = newtemp();
-                        emit(add, $2, one, tmp); emit(assign, tmp, nullptr, $2);
-                        $$ = $2;
-                    } else { YYERROR; $$ = nullptr; }
-                }
-              | lvalue INC
-                { // Your existing action for lvalue++
-                    if (!checkAssignable(symbolTable, $1->sym, yylineno)) YYERROR;
-                    $$ = newexpr(var_e); // $$ will hold the original value
-                    if ($1 && $1->sym) $$->sym = newtemp()->sym; // Give $$ its own temporary storage symbol
-                    else { $$->sym = nullptr; YYERROR; }
+        emit(sub, $1, $3, res);
+
+        $$ = newexpr(arithexpr_e);
+        $$->sym = res->sym;
+      }
+  ;
+
+multiplicative_expr
+  : unary_expr
+      { $$ = $1; }
+  | multiplicative_expr MULTI unary_expr
+      {
+        expr* res;
+        if      (isTemp($1))   res = $1;
+        else if (isTemp($3))   res = $3;
+        else                   res = newtemp();
+
+        emit(mul, $1, $3, res);
+
+        $$ = newexpr(arithexpr_e);
+        $$->sym = res->sym;
+      }
+  | multiplicative_expr DIV unary_expr
+      {
+        expr* res;
+        if      (isTemp($1))   res = $1;
+        else if (isTemp($3))   res = $3;
+        else                   res = newtemp();
+
+        emit(divi, $1, $3, res);
+
+        $$ = newexpr(arithexpr_e);
+        $$->sym = res->sym;
+      }
+  | multiplicative_expr MOD unary_expr
+      {
+        expr* res;
+        if      (isTemp($1))   res = $1;
+        else if (isTemp($3))   res = $3;
+        else                   res = newtemp();
+
+        emit(mod, $1, $3, res);
+
+        $$ = newexpr(arithexpr_e);
+        $$->sym = res->sym;
+      }
+  ;
+
+term
+  : primary
+    { $$ = $1; }
+
+  /* postfix x++ */
+  | term INC
+    {
+      if (!checkAssignable(symbolTable, $1->sym, yylineno)) YYERROR;
+
+      // 1) capture the old value
+      expr* old = newexpr(var_e);
+      old->sym = newtemp()->sym;
+      if ($1->type == tableitem_e) {
+        expr* cur = emit_iftableitem($1);
+        emit(assign, cur, nullptr, old);
+
+        // 2) in-place update
+        expr* one = newexpr_constnum(1);
+        emit(add, cur, one, cur);
+        emit(tablesetelem, $1->index, cur, $1);
+      }
+      else {
+        emit(assign, $1, nullptr, old);
+
+        // 2) in-place update
+        expr* one = newexpr_constnum(1);
+        emit(add, $1, one, $1);
+      }
+
+      // 3) yield the old value
+      $$ = old;
+    }
+
+  /* postfix x-- */
+  | term DEC
+    {
+      if (!checkAssignable(symbolTable, $1->sym, yylineno)) YYERROR;
+
+      expr* old = newexpr(var_e);
+      old->sym = newtemp()->sym;
+      if ($1->type == tableitem_e) {
+        expr* cur = emit_iftableitem($1);
+        emit(assign, cur, nullptr, old);
+
+        expr* one = newexpr_constnum(1);
+        emit(sub, cur, one, cur);
+        emit(tablesetelem, $1->index, cur, $1);
+      }
+      else {
+        emit(assign, $1, nullptr, old);
+
+        expr* one = newexpr_constnum(1);
+        emit(sub, $1, one, $1);
+      }
+
+      $$ = old;
+    }
+
+  /* prefix ++x */
+  | INC term
+    {
+      if (!checkAssignable(symbolTable, $2->sym, yylineno)) YYERROR;
+
+      if ($2->type == tableitem_e) {
+        // 1) get & update in-place
+        expr* cur = emit_iftableitem($2);
+        expr* one = newexpr_constnum(1);
+        emit(add, cur, one, cur);
+        emit(tablesetelem, $2->index, cur, $2);
+
+        // 2) return that same temp as the result
+        $$ = cur;
+      }
+      else {
+        // 1) in-place update
+        expr* one = newexpr_constnum(1);
+        emit(add, $2, one, $2);
+
+        // 2) capture the new value
+        expr* tmp = newexpr(var_e);
+        tmp->sym = newtemp()->sym;
+        emit(assign, $2, nullptr, tmp);
+        $$ = tmp;
+      }
+    }
+
+  /* prefix --x */
+  | DEC term
+    {
+      if (!checkAssignable(symbolTable, $2->sym, yylineno)) YYERROR;
+
+      if ($2->type == tableitem_e) {
+        // 1) get & update in-place
+        expr* cur = emit_iftableitem($2);
+        expr* one = newexpr_constnum(1);
+        emit(sub, cur, one, cur);
+        emit(tablesetelem, $2->index, cur, $2);
+
+        // 2) return that same temp as the result
+        $$ = cur;
+      }
+      else {
+        expr* one = newexpr_constnum(1);
+        emit(sub, $2, one, $2);
+
+        expr* tmp = newexpr(var_e);
+        tmp->sym = newtemp()->sym;
+        emit(assign, $2, nullptr, tmp);
+        $$ = tmp;
+      }
+    }
+  ;
 
 
-                    if ($1 && $1->type == tableitem_e) {
-                        expr* old_val_temp = emit_iftableitem($1); // Get current value of table item
-                        if ($$) emit(assign, old_val_temp, nullptr, $$); // Store original value in $$'s temp
+unary_expr
+  
+  : NOT unary_expr
+    {
+      expr* op = ($2->type == boolexpr_e ? $2 : make_bool($2));
+      $$ = newexpr(boolexpr_e);
+      $$->truelist  = op->falselist;
+      $$->falselist = op->truelist;
+    }
 
-                        expr* one = newexpr_constnum(1); expr* added = newtemp();
-                        emit(add, old_val_temp, one, added); // Increment
-                        if($1->index) emit(tablesetelem, $1->index, added, $1); // Store back
-                    } else if ($1) {
-                        if ($$) emit(assign, $1, nullptr, $$); // Store original value of $1 in $$'s temp
+  /* unary minus */
+  | MINUS unary_expr %prec UMINUS
+    {
+      expr* res = isTemp($2) ? $2 : newtemp();
+      emit(uminus, $2, nullptr, res);
+      $$ = newexpr(arithexpr_e);
+      $$->sym = res->sym;
+    }
 
-                        expr* one = newexpr_constnum(1); expr* tmp_incremented = newtemp();
-                        emit(add, $1, one, tmp_incremented); // Increment $1
-                        emit(assign, tmp_incremented, nullptr, $1); // Store back into $1
-                    } else { YYERROR; if($$)delete $$; $$ = nullptr; }
-                }
-              | DEC lvalue      { /* Your INC lvalue action, but with SUB */ }
-              | lvalue DEC      { /* Your lvalue INC action, but with SUB */ }
-              ;
+  /* everything else */
+  | term
+    { $$ = $1; }
+  ;
 
 // Primary is the highest precedence, forms the base of expressions
 primary       : lvalue                { $$ = $1; }
@@ -393,6 +491,7 @@ primary       : lvalue                { $$ = $1; }
               | LP funcdef RP         { $$ = $2; } // <<< ADD THIS RULE BACK
               | const                 { $$ = $1; }
               ;
+
 
 
  lvalue

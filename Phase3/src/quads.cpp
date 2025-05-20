@@ -20,6 +20,26 @@ const char* iopcodeToString[] = {
     "funcstart","funcend","tablecreate","tablegetelem","tablesetelem"
 };
 
+void check_arith(expr* e, const char* op) {
+    if (!e) {
+        std::cerr << "Error at line " << yylineno
+                  << ": null operand for '" << op << "'\n";
+        
+    }
+    switch (e->type) {
+      case constnum_e:
+      case arithexpr_e:
+      case var_e:
+      case tableitem_e:
+        // all OK
+        break;
+      default:
+        std::cerr << "Error at line " << yylineno
+                  << ": operator '" << op
+                  << "' applied to non-numeric operand\n";
+        
+    }
+}
 
 expr* ensureTemp(expr* e) {
   if (isTemp(e)) return e;

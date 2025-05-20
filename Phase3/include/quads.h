@@ -136,4 +136,7 @@ inline void print_quad_list_for_debug(const std::string& label, quad_list* list)
     }
     std::cout << std::endl;
 }
+
+void check_arith(expr* e, const char* op);
+
 #endif
