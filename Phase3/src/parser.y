@@ -167,38 +167,62 @@ expr          : assign_expr_val   { $$ = $1; }
               | logical_or_expr { $$ = $1; }
               ;
 
-assign_expr_val : lvalue ASSIGN expr // RHS is a full 'expr' for chaining x = y = z
-                { // Your full corrected assignexpr action
-                    if (!checkAssignable(symbolTable, $1->sym, yylineno)) YYERROR;
-                    expr* rhs_evaluated = $3;
-                    if (rhs_evaluated && rhs_evaluated->type == boolexpr_e) {
-                        rhs_evaluated = emit_bool(rhs_evaluated);
-                    }
+assign_expr_val
+  : lvalue ASSIGN expr
+    {
+      // 1. Ensure LHS is assignable
+      if (!checkAssignable(symbolTable, $1->sym, yylineno)) {
+        YYERROR;
+      }
 
-                    if (!$1) { yyerror("LHS of assignment is null"); $$ = nullptr; }
-                    else if ($1->type == tableitem_e) {
-                        if ($1->index && rhs_evaluated) emit(tablesetelem, $1->index, rhs_evaluated, $1);
-                        else if (!$1->index) yyerror("Table item assignment missing index");
-                        else if (!rhs_evaluated) yyerror("RHS of table item assignment is null");
+      // 2. Evaluate the RHS (and fold bools)
+      expr* rhs_evaluated = $3;
+      if (rhs_evaluated && rhs_evaluated->type == boolexpr_e) {
+        rhs_evaluated = emit_bool(rhs_evaluated);
+      }
 
-                        expr* chain_temp_for_table_assign = newtemp();
-                        if (rhs_evaluated && chain_temp_for_table_assign) {
-                            emit(assign, rhs_evaluated, nullptr, chain_temp_for_table_assign);
-                        } else if (!chain_temp_for_table_assign) { YYERROR; /* newtemp failed */ }
-                        $$ = chain_temp_for_table_assign;
+      // 3. Null‐lhs check
+      if (!$1) {
+        yyerror("LHS of assignment is null");
+        $$ = nullptr;
+      }
+      // 4. TABLE‐ITEM assignment: a[b] = value
+      else if ($1->type == tableitem_e) {
+        // 4a) Write into the table slot:
+        //     tablesetelem TABLEITEM INDEX VALUE
+        emit(tablesetelem,
+             $1->index,       // ARG1: the index
+             rhs_evaluated,   // ARG2: the RHS value
+             $1);             // RESULT: the table‐item expression
 
-                    } else { // Simple variable
-                        if (rhs_evaluated) emit(assign, rhs_evaluated, nullptr, $1);
-                        else yyerror("RHS of assignment is null");
+        // 4b) Read back exactly once for chaining:
+        expr* assign_expr = emit_iftableitem($1);
+        assign_expr->type = assignexpr_e;  // if you track that
+        $$ = assign_expr;
+      }
+      // 5. Simple variable assignment: x = value
+      else {
+        // 5a) Store value into the var
+        emit(assign,
+             rhs_evaluated,  // ARG1: the RHS
+             nullptr,
+             $1);            // RESULT: the variable
 
-                        expr* chain_temp = newtemp();
-                        if (chain_temp && $1) emit(assign, $1, nullptr, chain_temp);
-                        else if (!chain_temp) { YYERROR; /* newtemp failed */ }
-                        $$ = chain_temp;
-                    }
-                }
-              ;
-              // No "| logical_or_expr" here.
+        // 5b) Chain: copy the variable into a fresh temp
+        expr* assign_expr = newexpr(assignexpr_e);
+        expr* tmp         = newtemp();
+        assign_expr->sym  = tmp->sym;
+        emit(assign,
+             $1,             // ARG1: the variable
+             nullptr,
+             assign_expr);   // RESULT: the new temp
+        $$ = assign_expr;
+      }
+    }
+  ;
+
+
+        
 
 logical_or_expr : logical_and_expr             { $$ = $1; }
                 | logical_or_expr OR M logical_and_expr
@@ -369,39 +393,7 @@ primary       : lvalue                { $$ = $1; }
               | LP funcdef RP         { $$ = $2; } // <<< ADD THIS RULE BACK
               | const                 { $$ = $1; }
               ;
-/* 
-  | factor               { $$ = $1; }
-  ;
 
-factor      : LP expr RP
-            {
-                /* just unwrap the expr inside the () */
-                /* $$ = $2;
-                } */
-
-            /* everything else that can be a factor */
-           /* | primary
-                {
-                if ($1->type == tableitem_e) {
-                    $$ = emit_iftableitem($1);
-                } else {
-                    $$ = $1;
-                }
-                }
-            ;
- */
-
-
-/* 
-primary
-  : lvalue                { $$ = $1; }
-  | normal_call           { $$ = $1; }
-  | method_call           { $$ = $1; }
-  | objectdef             { $$ = $1; }
-  | LP funcdef RP         { $$ = $2; }
-  | const                 { $$ = $1; }
-  ;
- */
 
 lvalue
   : IDENTIFIER {
@@ -552,51 +544,48 @@ expr_list     : expr
                     $$ = $1; // Return the head of the (now extended) list
                 }
               ;
-objectdef     : LB RB { // Empty table: []
-                    expr* t = newexpr(newtable_e);
-                    t->sym = newtemp()->sym;
-                    emit(tablecreate, nullptr, nullptr, t);
-                    $$ = t;
-                }
-                | LB table_initializers RB { // For [elem1, elem2, ...]
-                    expr* t = newexpr(newtable_e);
-                    t->sym = newtemp()->sym;
-                    emit(tablecreate, nullptr, nullptr, t);
-
-                    expr* current_element_expr = $2; // $2 is head from table_initializers
-                    unsigned int table_idx = 0;
-                    while (current_element_expr) {
-                        expr* value_to_set = current_element_expr;
-                        if (value_to_set && value_to_set->type == boolexpr_e) {
-                            value_to_set = emit_bool(value_to_set);
-                        }
-                        expr* index_expr = newexpr_constnum(static_cast<double>(table_idx++));
-                        emit(tablesetelem, index_expr, value_to_set, t);
-                        current_element_expr = (expr*)current_element_expr->nextlist; // Use nextlist (cast)
-                    }
-                    // if ($2) { /* TODO: cleanup table_initializers expr nodes if temporary */ }
-                    $$ = t;
-                }
-                | LB indexed_initializers RB { // For [{key:val}, {key:val}, ...]
-                    expr* t = newexpr(newtable_e);
-                    t->sym = newtemp()->sym;
-                    emit(tablecreate, nullptr, nullptr, t);
-
-                    expr* current_item_expr = $2; // $2 is head from indexed_initializers
-                    while (current_item_expr) {
-                        expr* key_to_set = current_item_expr->index;
-                        expr* value_to_set = current_item_expr;
-
-                        if (key_to_set && key_to_set->type == boolexpr_e) key_to_set = emit_bool(key_to_set);
-                        if (value_to_set && value_to_set->type == boolexpr_e) value_to_set = emit_bool(value_to_set);
-
-                        emit(tablesetelem, key_to_set, value_to_set, t);
-                        current_item_expr = (expr*)current_item_expr->nextlist; // Use nextlist (cast)
-                    }
-                    // if ($2) { /* TODO: cleanup indexed_initializers expr nodes if temporary */ }
-                    $$ = t;
-                }
-                ;
+objectdef
+  : LB RB
+    {
+      expr* t = newexpr(newtable_e);
+      // allocate a temp and grab its symbol
+      expr* tmp   = newtemp(); t->sym = tmp->sym;
+      emit(tablecreate,    NULL,    NULL,     t);
+      // 4) Make it the value of this literal
+      $$ = t;
+    }
+  | LB table_initializers RB
+    {
+          expr* t = newexpr(newtable_e);
+        expr* tempExpr = newtemp();
+        t->sym = tempExpr->sym;
+        emit(tablecreate, NULL, NULL, t);
+      // populate:
+      expr* el = $2;
+      int idx = 0;
+      while (el) {
+          // literal index → tempnum
+          expr* idx_expr = newexpr_constnum(idx++);
+          emit(tablesetelem, idx_expr, el, t);
+          el = (expr*)el->nextlist;
+      }
+      $$ = t;
+    }
+    | LB indexed_initializers RB
+    {
+         expr* t = newexpr(newtable_e);
+    expr* tempExpr = newtemp();
+    t->sym = tempExpr->sym;
+    emit(tablecreate, NULL, NULL, t);
+     expr* item = $2;
+      while (item) {
+       // item->index and item itself are already set
+       emit(tablesetelem, item->index, item, t);
+       item = (expr*)item->nextlist;
+     }
+      $$ = t;
+    }
+  ;
 
 table_initializers
               : expr {
@@ -617,22 +606,22 @@ table_initializers
               ;
 
 indexed_initializers
-              : single_indexed_init {
-                    $$ = $1;
-                    if ($$) ((expr*)$$) ->nextlist = nullptr; // Cast
-                }
-              | indexed_initializers COMMA single_indexed_init {
-                    if ($1) {
-                        expr* head = $1;
-                        while( ((expr*)head)->nextlist != nullptr) {       // Cast
-                            head = (expr*)((expr*)head)->nextlist;      // Cast
-                        }
-                        ((expr*)head)->nextlist = (quad_list*)$3;          // Cast
-                    }
-                    if ($3) ((expr*)$3)->nextlist = nullptr;              // Cast
-                    $$ = $1;
-                }
-              ;
+             : single_indexed_init
+            {
+              // head of the list
+              $$ = $1;
+              ((expr*)$$)->nextlist = NULL;
+            }
+          | indexed_initializers COMMA single_indexed_init
+            {
+              expr* head = $1;
+              while (((expr*)head)->nextlist)
+                head = (expr*)((expr*)head)->nextlist;
+              ((expr*)head)->nextlist = (quad_list*) $3;
+              ((expr*)$3)->nextlist = NULL;
+              $$ = $1;
+            }
+          ;
 
 // single_indexed_init remains the same as it doesn't deal with lists itself
 single_indexed_init
@@ -769,9 +758,7 @@ idlist        : /* empty id list*/
                   }
               }
               ;
-// ifprefix (if you use it) or directly in ifstmt
-// OLD ifprefix:
-// ifprefix: IF LP expr RP { emit(if_eq, ..., make_bool($3), ...); ... }
+
 
 // NEW approach for ifstmt (without a separate ifprefix rule shown here for simplicity):
 ifstmt : IF LP expr RP M stmt %prec LOWER_THAN_ELSE { // if (expr) stmt
