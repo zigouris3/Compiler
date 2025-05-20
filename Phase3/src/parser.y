@@ -44,7 +44,7 @@ struct expr *savedL;
 %token LAB RAB LB RB LP RP SEMI COMMA COLON NS DOT DD
 
 
-%type <exprVal> expr primary normal_call method_call lvalue funcdef member const whilecond
+%type <exprVal> expr primary normal_call method_call lvalue funcdef const whilecond
 %type <exprVal> stmt stmt_list block ifstmt whilestmt forstmt returnstmt objectdef
 %type <quad> whilestart 
 %type <quad> M
@@ -395,58 +395,51 @@ primary       : lvalue                { $$ = $1; }
               ;
 
 
-lvalue
-  : IDENTIFIER {
-      Symbol* sym = handlePlainIdentifier(symbolTable, *$1, yylineno);
-      if (!sym) YYERROR;
-      $$ = newexpr(var_e);
-      $$->sym = sym;
-    }
-  | LOCAL IDENTIFIER {
-      Symbol* sym = handleLocalIdentifier(symbolTable, *$2, yylineno);
-      if (!sym) YYERROR;
-      $$ = newexpr(var_e);
-      $$->sym = sym;
-    }
-  | NS IDENTIFIER {
-      Symbol* sym = handleGlobalIdentifier(symbolTable, *$2, yylineno);
-      if (!sym) YYERROR;
-      $$ = newexpr(var_e);
-      $$->sym = sym;
-    }
-  | member             { $$ = $1; }
-  ;
+ lvalue
+   : IDENTIFIER
+     {
+       Symbol* sym = handlePlainIdentifier(symbolTable, *$1, yylineno);
+       if (!sym) YYERROR;
+       $$ = newexpr(var_e);
+       $$->sym = sym;
+     }
+   | LOCAL IDENTIFIER
+     {
+       Symbol* sym = handleLocalIdentifier(symbolTable, *$2, yylineno);
+       if (!sym) YYERROR;
+       $$ = newexpr(var_e);
+       $$->sym = sym;
+     }
+   | NS IDENTIFIER
+     {
+       Symbol* sym = handleGlobalIdentifier(symbolTable, *$2, yylineno);
+       if (!sym) YYERROR;
+       $$ = newexpr(var_e);
+       $$->sym = sym;
+     }
+
+   /* left-recursive for both . and [] */
+   | lvalue DOT IDENTIFIER
+     {
+       // flatten any prior table‐lookup
+       expr* obj = flattenTableChain($1);
+       // now build the “.IDENTIFIER” lookup
+       $$ = newexpr(tableitem_e);
+       $$->sym   = obj->sym;
+       $$->index = newexpr_conststring(*$3);
+     }
+   | lvalue LB expr RB
+     {
+       // flatten the base
+       expr* obj = flattenTableChain($1);
+       // build the “[expr]” lookup
+       $$ = newexpr(tableitem_e);
+       $$->sym   = obj->sym;
+       $$->index = $3;
+     }
+   ;
 
 
-// member: build tableitem_e chain
-member
- : lvalue DOT IDENTIFIER {
-     // flatten any prior table‐lookup
-     expr* obj = flattenTableChain($1);
-     // now build the “.IDENTIFIER” lookup
-     $$ = newexpr(tableitem_e);
-     $$->sym   = obj->sym;
-     $$->index = newexpr_conststring(*$3);
-   }
- | member DOT IDENTIFIER {
-     expr* obj = flattenTableChain($1);
-     $$ = newexpr(tableitem_e);
-     $$->sym   = obj->sym;
-     $$->index = newexpr_conststring(*$3);
-   }
- | lvalue LB expr RB {
-     expr* obj = flattenTableChain($1);
-     $$ = newexpr(tableitem_e);
-     $$->sym   = obj->sym;
-     $$->index = $3;
-   }
- | member LB expr RB {
-     expr* obj = flattenTableChain($1);
-     $$ = newexpr(tableitem_e);
-     $$->sym   = obj->sym;
-     $$->index = $3;
-   }
- ;
 /*-------------------------*/
 /* 2) normal function call */
 /*-------------------------*/
