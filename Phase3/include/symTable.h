@@ -35,6 +35,8 @@ struct Symbol {
     scopespace_t space;
     unsigned offset;
     unsigned int aux_quad_val;
+    unsigned totalLocals;
+    quad_list* returnExitList = nullptr;
     
     Symbol();
     Symbol(std::string n, SymbolType t, unsigned int ln, int sl);
@@ -55,7 +57,7 @@ void enterscopespace(void);
 void exitscopespace(void);
 void resetformalargoffset(void);
 void resetfunctionlocaloffset(void);
-void resetcurrscopeoffsett(unsigned n);
+void resetcurrscopeoffset(unsigned n);
 
 
 class SymbolTable {

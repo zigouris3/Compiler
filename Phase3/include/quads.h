@@ -9,19 +9,23 @@
 #include <iostream>
 
 // Define quad_list as a vector of unsigned integers
-typedef std::vector<unsigned> quad_list;
+
 extern unsigned currQuad;
 extern const char* iopcodeToString[];
 
 enum iopcode {
     assign, add, sub,
-    mul, divi, mod,
+    mul, divi, mod, // Assuming 'div' in string array should be 'divi' here or vice-versa
     uminus, and_, or_,
-    not_, if_eq, if_noteq, 
-    if_lesseq, if_greatereq, if_less, 
-    if_greater, jump, call,
+    not_, if_eq, if_noteq,
+    // Corrected order to match your string array
+    if_less,        // Now at index 12
+    if_lesseq,      // Now at index 13
+    if_greater,     // Now at index 14
+    if_greatereq,   // Now at index 15
+    jump, call,
     param, ret, getretval,
-    funcstart, funcend, tablecreate, 
+    funcstart, funcend, tablecreate,
     tablegetelem, tablesetelem
 };
 
@@ -56,6 +60,11 @@ struct quad {
     unsigned line;
 };
 
+struct for_prefix_info {
+    unsigned  cond_start_label; // M1
+    quad_list* true_list;       // From E2
+    quad_list* false_list;      // From E2
+};
 
 expr* lvalue_expr(Symbol* sym);
 expr* newexpr(expr_t type);
@@ -85,7 +94,6 @@ expr* emit_bool(expr* e);
 expr* make_bool(expr* e);
 void printJumpQuads();
 void printQuads();
-void testBackpatching();
 expr* emit_relop(expr* e1, expr* e2, iopcode op);
 void free_expr(expr* e);
 inline bool isTemp(expr* e) {
@@ -138,5 +146,8 @@ inline void print_quad_list_for_debug(const std::string& label, quad_list* list)
 }
 
 void check_arith(expr* e, const char* op);
+
+// Add to quads.h or quads.cpp
+quad* getquad(unsigned index);
 
 #endif

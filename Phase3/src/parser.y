@@ -8,7 +8,7 @@
 #include "context_tracker.h"
 #include "quads.h"
 
-
+static std::vector<unsigned> offsetStack;
 extern int yylineno;
 extern char* yytext;
 void yyerror(const char* msg);
@@ -44,10 +44,14 @@ struct expr *savedL;
 %token LAB RAB LB RB LP RP SEMI COMMA COLON NS DOT DD
 
 
-%type <exprVal> expr primary normal_call method_call lvalue funcdef const whilecond
+%type <exprVal> expr primary normal_call method_call lvalue funcdef const
 %type <exprVal> stmt stmt_list block ifstmt whilestmt forstmt returnstmt objectdef term
 %type <quad> whilestart 
 %type <quad> M
+%type <quad> ifprefix elseprefix
+%type <quad> while_condition_test
+
+%type <intval>   funcbody
 
 %type <exprVal> table_initializers      // For contents like [1, 2, 3]
 %type <exprVal> assign_expr_val
@@ -57,7 +61,6 @@ struct expr *savedL;
 %type <exprVal> elist
 %type <sym> funcdef_head_named;
 %type <sym> funcdef_head_anon;
-%type <exprVal> function_body;
 %type <exprVal> logical_or_expr
 %type <exprVal> logical_and_expr
 %type <exprVal> equality_expr
@@ -174,10 +177,13 @@ assign_expr_val
       if (!checkAssignable(symbolTable, $1->sym, yylineno)) {
         YYERROR;
       }
+      
 
       // 2. Evaluate the RHS (and fold bools)
       expr* rhs_evaluated = $3;
-      if (rhs_evaluated && rhs_evaluated->type == boolexpr_e) {
+       if (rhs_evaluated && rhs_evaluated->type == tableitem_e) {
+        rhs_evaluated = emit_iftableitem(rhs_evaluated); // <<< ADD THIS
+      }else if (rhs_evaluated && rhs_evaluated->type == boolexpr_e) {
         rhs_evaluated = emit_bool(rhs_evaluated);
       }
 
@@ -224,54 +230,133 @@ assign_expr_val
 
         
 
-logical_or_expr : logical_and_expr             { $$ = $1; }
-                | logical_or_expr OR M logical_and_expr
-                  {
-                      expr* lhs_eval = ($1 && $1->type == boolexpr_e ? $1 : make_bool($1));
-                      expr* rhs_eval = ($4 && $4->type == boolexpr_e ? $4 : make_bool($4));
+logical_or_expr : logical_and_expr { $$ = $1; } // Base case
+                | logical_or_expr OR logical_and_expr { // No M marker; $3 is logical_and_expr
+                      // 1. Fully evaluate LHS ($1) to a boolean value in a temporary.
+                      expr* lhs_bool_value = emit_bool($1);
 
-                      if (!lhs_eval || !rhs_eval) { yyerror("Invalid operands for OR"); $$ = nullptr; }
-                      else {
-                          backpatch(lhs_eval->falselist, $3);
-                          $$ = newexpr(boolexpr_e);
-                          $$->truelist  = merge(lhs_eval->truelist, rhs_eval->truelist);
-                          $$->falselist = rhs_eval->falselist;
-                          if (rhs_eval != $4 && rhs_eval) { if(rhs_eval->falselist) delete rhs_eval->falselist; /* free_expr(rhs_eval); */ }
-                          else if (rhs_eval) { rhs_eval->falselist = nullptr; }
-                          if (lhs_eval != $1 && lhs_eval) { /* if make_bool created new, manage its original lists/node */ }
-                      }
+                      // 2. Fully evaluate RHS ($3) to a boolean value in a temporary.
+                      expr* rhs_bool_value = emit_bool($3);
+
+                      // 3. Create a new temporary for the result of OR.
+                      $$ = newtemp(); // Result of the 'or_' operation.
+
+                      // 4. Emit the 'or_' operation.
+                      emit(or_, lhs_bool_value, rhs_bool_value, $$);
                   }
                 ;
 
-logical_and_expr: equality_expr              { $$ = $1; }
-                | logical_and_expr AND M equality_expr
-                  {
-                      expr* lhs_eval = ($1 && $1->type == boolexpr_e ? $1 : make_bool($1));
-                      expr* rhs_eval = ($4 && $4->type == boolexpr_e ? $4 : make_bool($4));
+logical_and_expr: equality_expr { $$ = $1; } // Base case
+                | logical_and_expr AND equality_expr { // No M marker
+                      // 1. Fully evaluate LHS ($1) to a boolean value in a temporary.
+                      expr* lhs_bool_value = emit_bool($1);
 
-                      if (!lhs_eval || !rhs_eval) { yyerror("Invalid operands for AND"); $$ = nullptr; }
-                      else {
-                          backpatch(lhs_eval->truelist, $3);
-                          $$ = newexpr(boolexpr_e);
-                          $$->truelist  = rhs_eval->truelist;
-                          $$->falselist = merge(lhs_eval->falselist, rhs_eval->falselist);
-                          if (rhs_eval != $4 && rhs_eval) { if(rhs_eval->truelist) delete rhs_eval->truelist; /* free_expr(rhs_eval); */ }
-                          else if (rhs_eval) { rhs_eval->truelist = nullptr; }
-                          if (lhs_eval != $1 && lhs_eval) { /* manage lhs_eval */ }
-                      }
+                      // 2. Fully evaluate RHS ($3) to a boolean value in a temporary.
+                      expr* rhs_bool_value = emit_bool($3);
+
+                      // 3. Create a new temporary for the result of AND.
+                      $$ = newtemp(); // Result of the 'and_' operation.
+
+                      // 4. Emit the 'and_' operation.
+                      //    emit(opcode, result, arg1, arg2) - C style
+                      //    Your emit: emit(opcode, arg1_for_quad, arg2_for_quad, result_for_quad)
+                      emit(and_, lhs_bool_value, rhs_bool_value, $$);
                   }
                 ;
 
 equality_expr : relational_expr             { $$ = $1; }
-              | equality_expr EQUAL relational_expr    { $$ = emit_relop($1, $3, if_eq); }
-              | equality_expr NEQUAL relational_expr   { $$ = emit_relop($1, $3, if_noteq); }
+               | equality_expr EQUAL relational_expr    { // $1 == $3
+                    expr* temp_res = newtemp();
+                    // If $1 == $3 is true, jump to L_true (3 quads ahead: assignF, jump, assignT)
+                    emit(if_eq, $1, $3, newexpr_constnum(nextquad() + 3));
+
+                    // If false (fall through): temp_res = false
+                    emit(assign, nullptr, nullptr, temp_res);
+                    getquad(currQuad - 1)->arg1 = newexpr_constbool(false);
+
+                    // Jump to L_end (2 quads ahead: assignT, L_end itself)
+                    emit(jump, nullptr, nullptr, newexpr_constnum(nextquad() + 2));
+
+                    // L_true: temp_res = true
+                    emit(assign, nullptr, nullptr, temp_res);
+                    getquad(currQuad - 1)->arg1 = newexpr_constbool(true);
+
+                    // L_end: (next instruction after the if-else-like structure)
+                    $$ = temp_res;
+                }
+              | equality_expr NEQUAL relational_expr   {  
+                    expr* temp_res = newtemp();
+                    // If $1 != $3 is true, jump to L_true
+                    emit(if_noteq, $1, $3, newexpr_constnum(nextquad() + 3));
+
+                    // If false (fall through): temp_res = false
+                    emit(assign, nullptr, nullptr, temp_res);
+                    getquad(currQuad - 1)->arg1 = newexpr_constbool(false);
+
+                    // Jump to L_end
+                    emit(jump, nullptr, nullptr, newexpr_constnum(nextquad() + 2));
+
+                    // L_true: temp_res = true
+                    emit(assign, nullptr, nullptr, temp_res);
+                    getquad(currQuad - 1)->arg1 = newexpr_constbool(true);
+
+                    // L_end:
+                    $$ = temp_res; }
               ;
 
 relational_expr : additive_expr               { $$ = $1; }
-                | relational_expr LT additive_expr     { $$ = emit_relop($1, $3, if_less); }
-                | relational_expr LTE additive_expr    { $$ = emit_relop($1, $3, if_lesseq); }
-                | relational_expr GT additive_expr     { $$ = emit_relop($1, $3, if_greater); }
-                | relational_expr GTE additive_expr    { $$ = emit_relop($1, $3, if_greatereq); }
+                | relational_expr LT additive_expr     { 
+                    expr* temp_res = newtemp();
+                    // If $1 < $3 is true, jump to L_true
+                    emit(if_less, $1, $3, newexpr_constnum(nextquad() + 3));
+
+                    emit(assign, nullptr, nullptr, temp_res); // temp_res = false
+                    getquad(currQuad - 1)->arg1 = newexpr_constbool(false);
+                    emit(jump, nullptr, nullptr, newexpr_constnum(nextquad() + 2)); // Jump to L_end
+
+                    emit(assign, nullptr, nullptr, temp_res); // L_true: temp_res = true
+                    getquad(currQuad - 1)->arg1 = newexpr_constbool(true);
+                    // L_end:
+                    $$ = temp_res; }
+                | relational_expr LTE additive_expr    {  
+                    expr* temp_res = newtemp();
+                    // If $1 <= $3 is true, jump to L_true
+                    emit(if_lesseq, $1, $3, newexpr_constnum(nextquad() + 3));
+
+                    emit(assign, nullptr, nullptr, temp_res); // temp_res = false
+                    getquad(currQuad - 1)->arg1 = newexpr_constbool(false);
+                    emit(jump, nullptr, nullptr, newexpr_constnum(nextquad() + 2)); // Jump to L_end
+
+                    emit(assign, nullptr, nullptr, temp_res); // L_true: temp_res = true
+                    getquad(currQuad - 1)->arg1 = newexpr_constbool(true);
+                    // L_end:
+                    $$ = temp_res; }
+                | relational_expr GT additive_expr     { 
+                    expr* temp_res = newtemp();
+                    // If $1 > $3 is true, jump to L_true
+                    emit(if_greater, $1, $3, newexpr_constnum(nextquad() + 3));
+
+                    emit(assign, nullptr, nullptr, temp_res); // temp_res = false
+                    getquad(currQuad - 1)->arg1 = newexpr_constbool(false);
+                    emit(jump, nullptr, nullptr, newexpr_constnum(nextquad() + 2)); // Jump to L_end
+
+                    emit(assign, nullptr, nullptr, temp_res); // L_true: temp_res = true
+                    getquad(currQuad - 1)->arg1 = newexpr_constbool(true);
+                    // L_end:
+                    $$ = temp_res; }
+                | relational_expr GTE additive_expr    {  
+                    expr* temp_res = newtemp();
+                    // If $1 >= $3 is true, jump to L_true
+                    emit(if_greatereq, $1, $3, newexpr_constnum(nextquad() + 3));
+
+                    emit(assign, nullptr, nullptr, temp_res); // temp_res = false
+                    getquad(currQuad - 1)->arg1 = newexpr_constbool(false);
+                    emit(jump, nullptr, nullptr, newexpr_constnum(nextquad() + 2)); // Jump to L_end
+
+                    emit(assign, nullptr, nullptr, temp_res); // L_true: temp_res = true
+                    getquad(currQuad - 1)->arg1 = newexpr_constbool(true);
+                    // L_end:
+                    $$ = temp_res; }
                 ;
 
 additive_expr
@@ -279,6 +364,9 @@ additive_expr
       { $$ = $1; }
   | additive_expr PLUS multiplicative_expr
       {
+         fprintf(stderr, "[DBG] add: $1=%p, $3=%p\n", (void*)$1, (void*)$3);
+         if ($1) fprintf(stderr, "     $1->type=%d, $1->sym=%p\n", $1->type, (void*)($1->sym));
+         if ($3) fprintf(stderr, "     $3->type=%d, $3->sym=%p\n", $3->type, (void*)($3->sym));
          expr* res;
         if      (isTemp($1))   res = $1;
         else if (isTemp($3))   res = $3;
@@ -462,10 +550,18 @@ unary_expr
   
   : NOT unary_expr
     {
-      expr* op = ($2->type == boolexpr_e ? $2 : make_bool($2));
-      $$ = newexpr(boolexpr_e);
-      $$->truelist  = op->falselist;
-      $$->falselist = op->truelist;
+      // 1. Fully evaluate the operand ($2) to a boolean value in a temporary.
+      expr* operand_bool_value = emit_bool($2);
+
+      // 2. Create a new temporary for the result of NOT.
+      $$ = newtemp(); // This will be var_e, result of the 'not_' operation.
+                      // Lectures sometimes show boolexpr_e even for full eval,
+                      // but a simple var_e holding true/false is fine.
+
+      // 3. Emit the 'not_' operation.
+      //    emit(opcode, result, arg1, arg2)
+      //    Your emit: emit(opcode, arg1_for_quad, arg2_for_quad, result_for_quad)
+      emit(not_, operand_bool_value, nullptr, $$);
     }
 
   /* unary minus */
@@ -546,25 +642,26 @@ normal_call
   : primary LP elist RP
     {
       expr* funcAddr = flattenTableChain($1);
-      if (!funcAddr || !checkCallable(symbolTable, funcAddr->sym, yylineno)) YYERROR; // Added null check for funcAddr
+      if (!funcAddr || !checkCallable(symbolTable, funcAddr->sym, yylineno)) YYERROR;
 
-      // $3 is expr* elist_head = $3; (head of the argument list)
       std::vector<expr*> args_to_emit_in_reverse;
-      expr* current_arg = $3;
+      expr* current_arg = $3; // $3 is elist
       while(current_arg) {
          args_to_emit_in_reverse.push_back(current_arg);
-         current_arg = (expr*)current_arg->nextlist; // Iterate using nextlist cast to expr*
+         current_arg = (expr*)current_arg->nextlist;
       }
-      for (auto it = args_to_emit_in_reverse.rbegin(); it != args_to_emit_in_reverse.rend(); ++it) {
-          emit(param, *it, nullptr, nullptr);
+      for (auto it_arg = args_to_emit_in_reverse.rbegin(); it_arg != args_to_emit_in_reverse.rend(); ++it_arg) {
+          // MODIFIED LINE:
+          emit(param, nullptr, nullptr, *it_arg); // *it_arg (param value) now goes to quad.result
       }
-      // if ($3) { /* TODO: recursively delete the expr nodes in the elist if they were temp and only for this list */ }
 
+      // emit(call, funcAddr, nullptr, nullptr); // OLD way for call
+      emit(call, nullptr, nullptr, funcAddr);    // NEW way for call (funcAddr to quad.result)
 
-      emit(call, funcAddr, nullptr, nullptr);
-      expr* result = newtemp();
-      emit(getretval, nullptr, nullptr, result);
-      $$ = result;
+      expr* result_temp = newtemp();
+      // emit(getretval, nullptr, nullptr, result); // OLD: result (temp) to quad.result - This was already correct
+      emit(getretval, nullptr, nullptr, result_temp); // result_temp (dest) still goes to quad.result
+      $$ = result_temp;
     }
   ;
 
@@ -576,34 +673,37 @@ method_call
      {
      expr* obj = flattenTableChain($1);
      expr* meth = newexpr(tableitem_e);
-     meth->sym   = obj ? obj->sym : nullptr; // Handle obj being null
+     meth->sym   = obj ? obj->sym : nullptr;
      meth->index = newexpr_conststring(*$3);
      expr* funcAddr = emit_iftableitem(meth);
 
      if (!funcAddr || !checkCallable(symbolTable, funcAddr->sym, yylineno)) YYERROR;
 
      // Emit 'self' param first
-     if(obj) emit(param, obj, nullptr, nullptr); // Pass the original object instance
+     if(obj) emit(param, nullptr, nullptr, obj); // MODIFIED: 'self' param, obj now goes to quad.result
 
-     // Iterate over the argument list from elist ($5) and emit params
      std::vector<expr*> args_to_emit_in_reverse;
-     expr* current_arg = $5; // $5 is the head of the arg list from elist
+     expr* current_arg = $5; // $5 is elist
      while(current_arg) {
          args_to_emit_in_reverse.push_back(current_arg);
-         current_arg = (expr*)current_arg->nextlist; // Iterate using nextlist cast to expr*
+         current_arg = (expr*)current_arg->nextlist;
      }
-     for (auto it = args_to_emit_in_reverse.rbegin(); it != args_to_emit_in_reverse.rend(); ++it) {
-         emit(param, *it, nullptr, nullptr);
+     for (auto it_arg = args_to_emit_in_reverse.rbegin(); it_arg != args_to_emit_in_reverse.rend(); ++it_arg) {
+         // MODIFIED LINE:
+         emit(param, nullptr, nullptr, *it_arg); // *it_arg (param value) now goes to quad.result
      }
-     // if ($5) { /* TODO: cleanup elist expr nodes */ }
 
+     // emit(call, funcAddr, nullptr, nullptr); // OLD way for call
+     emit(call, nullptr, nullptr, funcAddr);    // NEW way for call (funcAddr to quad.result)
 
-     emit(call, funcAddr, nullptr, nullptr);
-     expr* result = newtemp();
-     emit(getretval, nullptr, nullptr, result);
-     $$ = result;
+     expr* result_temp = newtemp();
+     // emit(getretval, nullptr, nullptr, result); // OLD: result (temp) to quad.result - This was already correct
+     emit(getretval, nullptr, nullptr, result_temp); // result_temp (dest) still goes to quad.result
+     $$ = result_temp;
      }
  ;
+
+
 elist
   : /* empty */
     {
@@ -724,44 +824,88 @@ single_indexed_init
                     }
                 }
               ;
-block         : LAB
-              {
-                  // Enter a new non-function scope
-                  symbolTable.enterScope(false);
+block : LAB
+         {
+          std::cerr << "[DBG]  → block ENTER (new scope)  "
+                    << "currscopeoffset=" << currscopeoffset()
+                    << "  currscopespace=" << currscopespace()
+                    << "\n";
+           symbolTable.enterScope(false);
+           
+          std::cerr << "[DBG]  → block ENTERED  "
+                    << "currscopeoffset=" << currscopeoffset()
+                    << "  currscopespace=" << currscopespace()
+                    << "\n";
+         }
+       stmt_list RAB
+         {
+          std::cerr << "[DBG]  ← block EXIT before pop  "
+                    << "currscopeoffset=" << currscopeoffset()
+                    << "  currscopespace=" << currscopespace()
+                    << "\n";
+           symbolTable.exitScope();
+           
+          std::cerr << "[DBG]  ← block EXITED  "
+                    << "currscopeoffset=" << currscopeoffset()
+                    << "  currscopespace=" << currscopespace()
+                    << "\n";
+           $$ = $3; 
+         }
+       ;
+
+ funcdef : funcdef_head_named funcargs funcbody
+                { 
+                  Symbol* func_s = $1;
+            std::cerr << "[DBG] entering funcdef tail for " 
+             << func_s->name << "  currscopeoffset=" 
+            << currscopeoffset() 
+            << "  offsetStack.size=" << offsetStack.size()
+             << "  isInFunction=" << contextTracker.isInFunction()
+             << "\n";
+                  // 1) Leave the LOCAL space
+                  exitscopespace();
+
+                  // 2) Record #locals, restore quad-offset
+                  func_s->totalLocals = $3;
+                  unsigned prev = offsetStack.back();
+                  offsetStack.pop_back();
+                  resetcurrscopeoffset(prev);
+                  resetfunctionlocaloffset();
+                  exitscopespace();
+                  // 3) Pop the function symbol & its symbol-table scope
+                  contextTracker.exitFunction();
+                  symbolTable.exitScope(true);   // ← must match the enterScope(true)
+
+                  // 4) Now backpatch all those "skip-rest-of-body" jumps
+                  backpatch(func_s->returnExitList, nextquad());
+
+                  // 5) Finally emit the FUNCEND and patch the original jump-over
+                  emit(funcend, nullptr, nullptr, newexpr_conststring(func_s->name));
+                  patchlabel(func_s->aux_quad_val, nextquad());
+
+                  expr* fe = newexpr(programfunc_e);
+                  fe->sym = func_s;
+                  $$ = fe;
               }
-              stmt_list RAB
-              {
-                  // Exit the scope when leaving the block
-                  symbolTable.exitScope();
-                   $$ = $3; 
-              }
-              ;
-
-funcdef       : funcdef_head_named LP idlist RP function_body
-                { // Final action for named function
-                    // $1 is the Symbol* from funcdef_head_named
-                    // $2 is the jump quad from funcdef_head_named (if we made funcdef_head_named return a struct)
-                    // Let's assume funcdef_head_named just sets $1 (Symbol*) and we retrieve jump from $1->aux_quad_val
-
-                    Symbol* func_s = $1; // $1 is funcdef_head_named's $$
-
-                    contextTracker.exitFunction();
-                    symbolTable.exitScope(true);
-
-                    emit(funcend, nullptr, nullptr, newexpr_conststring(func_s->name));
-                    patchlabel(func_s->aux_quad_val, nextquad());
-
-                    expr* fe = newexpr(programfunc_e);
-                    fe->sym = func_s;
-                    $$ = fe;
-                }
-              | funcdef_head_anon LP idlist RP function_body
+              | funcdef_head_anon  funcargs funcbody
                 { // Final action for anonymous function
                     Symbol* func_s = $1; // $1 is funcdef_head_anon's $$
+                    exitscopespace();  
 
+                    // 2. record how many locals we saw
+                    func_s->totalLocals = $3;  
+
+                    // 3. restore outer offset
+                    unsigned prevOffset = offsetStack.back();  // assumes you pushed it earlier
+                    offsetStack.pop_back();
+                    // 2) Reset the current-scope offset to that value:
+                    resetcurrscopeoffset(prevOffset);         // matches quads.cpp API :contentReference[oaicite:0]{index=0}
+                    // 3) When you next re-enter LOCAL space, zero its counter:
+                    resetfunctionlocaloffset();  
+                    exitscopespace();
                     contextTracker.exitFunction();
                     symbolTable.exitScope(true);
-
+                     backpatch(func_s->returnExitList, nextquad());
                     emit(funcend, nullptr, nullptr, newexpr_conststring(func_s->name));
                     patchlabel(func_s->aux_quad_val, nextquad());
 
@@ -774,14 +918,29 @@ funcdef       : funcdef_head_named LP idlist RP function_body
 // Intermediate rule for the head of a NAMED function definition
 funcdef_head_named : FUNCTION IDENTIFIER
     {
-        unsigned int jump_over_body_quad = nextquad();
-        emit(jump, nullptr, nullptr, nullptr); // Placeholder jump
+        unsigned jump_over_body = nextquad();
+        emit(jump, nullptr, nullptr, nullptr);
 
+        // 2. Register the function symbol & enter its scope
         Symbol* func_sym = handleFunctionDefinition(symbolTable, *$2, yylineno);
+        std::cerr << "[DBG] right before HEAD enterscopespace: "
+              << "currscopespace=" << currscopespace()
+             << "\n";
         if (!func_sym) YYERROR;
-        contextTracker.enterFunction();
+            std::cerr << "[DBG] entered named head for <" << *$2
+              << ">  currscopeoffset=" << currscopeoffset()
+              << "  offsetStack.size=" << offsetStack.size()
+              << "\n";
+        func_sym->returnExitList = nullptr; 
+        contextTracker.enterFunction(func_sym);
+        offsetStack.push_back(currscopeoffset());
+        enterscopespace();            /* now in formal‐arg space */
+        resetformalargoffset(); 
+           std::cerr << "[DBG] after head: currscopeoffset=" << currscopeoffset()
+              << "  offsetStack.top=" << offsetStack.back()
+              << "\n";
 
-        func_sym->aux_quad_val = jump_over_body_quad; // Store jump quad in the symbol
+        func_sym->aux_quad_val = jump_over_body;
 
         emit(funcstart, nullptr, nullptr, newexpr_conststring(func_sym->name));
         $$ = func_sym; // The semantic value of funcdef_head_named is the Symbol*
@@ -791,7 +950,7 @@ funcdef_head_named : FUNCTION IDENTIFIER
 // Intermediate rule for the head of an ANONYMOUS function definition
 funcdef_head_anon : FUNCTION
     {
-        unsigned int jump_over_body_quad = nextquad();
+        unsigned jump_over_body = nextquad();
         emit(jump, nullptr, nullptr, nullptr);
 
         static int anonCount = 0;
@@ -799,25 +958,44 @@ funcdef_head_anon : FUNCTION
         sprintf(tmpname_buffer, "$%d", anonCount++);
         Symbol* func_sym = handleFunctionDefinition(symbolTable, std::string(tmpname_buffer), yylineno);
         if (!func_sym) YYERROR;
-        contextTracker.enterFunction();
+        func_sym->returnExitList = nullptr;
+        contextTracker.enterFunction(func_sym);
+                // — same formal‐arg setup as named head —
+        offsetStack.push_back(currscopeoffset());
+        enterscopespace();            /* now in FORMAL‐ARG space */
+       resetformalargoffset();
 
-        func_sym->aux_quad_val = jump_over_body_quad; // Store jump quad
+        func_sym->aux_quad_val = jump_over_body; // Store jump quad
 
         emit(funcstart, nullptr, nullptr, newexpr_conststring(func_sym->name));
         $$ = func_sym; // The semantic value of funcdef_head_anon is the Symbol*
     }
     ;
 
-function_body : LAB stmt_list RAB
-                {
-                    // $$ for function_body might be $2 (stmt_list's value) if needed,
-                    // but funcdef doesn't use function_body's value directly here.
-                    // For simplicity, if function_body doesn't need to return a value
-                    // that funcdef uses, you can omit $$ = ... or assign a dummy exprVal.
-                    // If stmt_list has type exprVal:
-                    $$ = $2;
-                }
-                ;
+    funcargs
+  : LP idlist RP
+    {
+          std::cerr << "[DBG] in funcargs: before enterscopespace, currscopeoffset="
+            << currscopeoffset() << "\n";
+      enterscopespace();           /* now in LOCAL space for locals */
+      resetfunctionlocaloffset(); /* start locals offset at 0 */
+          std::cerr << "[DBG] in funcargs: after enterscopespace, currscopeoffset="
+              << currscopeoffset() << "\n";
+    }
+  ;
+
+funcbody
+   : block
+     {
+          std::cerr << "[DBG] in funcbody: currscopeoffset=" 
+            << currscopeoffset() << "\n"
+              << "  currscopespace=" << currscopespace()
+                << "\n";
+        unsigned totalLocals = currscopeoffset();   /* lecture: $funcbody */
+        exitscopespace();                           /* leave locals space */
+        $$ = totalLocals;                           /* pass up #locals */
+     }
+   ;
               
 const
   : INTEGER     { $$ = newexpr_constnum($1); }
@@ -853,155 +1031,117 @@ idlist        : /* empty id list*/
 
 
 // NEW approach for ifstmt (without a separate ifprefix rule shown here for simplicity):
-ifstmt : IF LP expr RP M stmt %prec LOWER_THAN_ELSE { // if (expr) stmt
-            // $3 is condition_expr*
-            // $5 (M) is stmt_start_label
-            // $6 is stmt_expr*
+// You might need these helper non-terminals, similar to C parser.txt
+ifprefix : IF LP expr RP {
+             expr* condition_value = emit_bool($3); // $3 is the condition expr
+             // Emit: if_eq condition_value, true, (target for THEN part)
+             // Target for THEN part is nextquad() + 2 (to skip the JUMP for the FALSE case)
+             emit(if_eq, condition_value, newexpr_constbool(true), newexpr_constnum(nextquad() + 2));
 
-            backpatch($3->truelist, $5); // If condition true, jump to stmt start
-            $$ = newexpr(nil_e);
-            // Nextlist for if-stmt is merger of condition's falselist (skip stmt)
-            // and stmt's nextlist (fall through after stmt).
-            $$->nextlist = merge($3->falselist, $6->nextlist);
+             // Emit: jump ??? (this is the jump if condition is FALSE)
+             // Store the quad number of THIS jump instruction. This is the semantic value of ifprefix.
+             $$ = nextquad(); // $$ is now unsigned int
+             emit(jump, nullptr, nullptr, nullptr); // Placeholder target, will be patched
          }
-       | IF LP expr RP M stmt ELSE M stmt { // if (expr) stmt1 else stmt2
-            // $3 is condition_expr*
-            // $5 (first M) is stmt1_start_label
-            // $6 is stmt1_expr*
-            // $8 (second M) is stmt2_start_label
-            // $9 is stmt2_expr*
+         ;
 
-            backpatch($3->truelist, $5);  // If condition true, jump to stmt1 start
-            backpatch($3->falselist, $8); // If condition false, jump to stmt2 start
+elseprefix : ELSE {
+              // This jump is for skipping the ELSE block if the THEN block was executed.
+              // No, this jump is executed AFTER the THEN block, to skip over the ELSE block.
+              // Store the quad number of THIS jump instruction.
+              $$ = nextquad(); // $$ is now unsigned int
+              emit(jump, nullptr, nullptr, nullptr); // Placeholder target, will be patched
+          }
+          ;
 
-            // After stmt1 executes, it needs to jump *past* stmt2.
-            // Create a jump quad after stmt1.
-            // This jump's target will be nextquad() *after* stmt2 has been processed.
-            // This requires $6->nextlist to be a jump to after stmt2.
-            // It's often easier: stmt1's natural nextlist should be empty for this structure,
-            // and we emit an explicit jump.
-            // quad_list* jump_past_else = newlist(nextquad());
-            emit(jump, nullptr, nullptr, nullptr); // Placeholder jump after stmt1
+ifstmt: ifprefix stmt { // if (expr) stmt1
+          // $1 is the 'unsigned int' quad number of the "false_case_jump" from ifprefix.
+          // $2 is stmt1 (the "then" part, an exprVal).
 
-            // The overall nextlist for the if-else is the merger of:
-            //  1. The jump_past_else (which is stmt1's effective next)
-            //  2. stmt2's own nextlist
-            // This needs $6 to contribute its nextlist to jump_past_else if it has fall-through logic,
-            // or simply, backpatch($6->nextlist, $M_after_stmt2) then merge.
+          // Patch the "false_case_jump" to jump to the instruction AFTER stmt1.
+          patchlabel($1, nextquad());
 
-            // Simpler:
-            // The nextlist for the if-else statement is formed by merging the
-            // nextlists of stmt1 and stmt2. We also need a jump from the end of stmt1
-            // to the end of the entire if-else statement.
-            $$ = newexpr(nil_e);
-            quad_list* stmt1_exit_jump = newlist(nextquad()); // placeholder after stmt1 if no explicit nextlist
-            emit(jump, nullptr, nullptr, nullptr);
-            backpatch($6->nextlist, stmt1_exit_jump->front()); // If stmt1 has next, make it this jump
-
-            $$->nextlist = merge(stmt1_exit_jump, $9->nextlist);
-            // The target for stmt1_exit_jump and any fall-through from stmt2 will be patched by the rule consuming the ifstmt.
-            // No, actually, the jump target for stmt1_exit_jump is nextquad() *after* the current if-else.
-            // And the nextlist from $9 is also this.
-            // So, they are merged and passed up.
-            // Let's be more explicit as per Dragon Book:
-            // S -> if E then M1 S1 N else M2 S2
-            // E.true = M1.quad
-            // E.false = M2.quad
-            // S.nextlist = merge(S1.nextlist, N.nextlist, S2.nextlist)
-            // N.nextlist = newlist(nextquad); emit(jump goto _)
-
-            // Your M rule: M: { $$ = nextquad(); };
-            // N rule (for jump after stmt1): N: { $$ = newlist(nextquad()); emit(jump,_,_,_); };
-            // You don't have an N rule. Let's inline it.
-
-            // After stmt1 ($6), we need to jump past stmt2.
-            // The target of this jump is whatever comes after the entire if-else.
-            // This jump instruction itself becomes part of the overall nextlist for the if-else.
-            backpatch($6->nextlist, nextquad()); // If stmt1 falls through, it falls to this jump
-            quad_list* skip_else_jump = newlist(nextquad());
-            emit(jump, nullptr, nullptr, nullptr); // This jump skips stmt2
-
-            // The nextlist for the entire if-else is the merge of:
-            // 1. The jump that skips the else part (skip_else_jump)
-            // 2. The nextlist from the else part (stmt2, $9->nextlist)
-            $$->nextlist = merge(skip_else_jump, $9->nextlist);
-       }
-       ;
-       
-// whilestart remains the same:
-whilestart: WHILE { contextTracker.enterLoop(); $<quad>1 = nextquad(); /* This is loop_condition_start_label */ } ;
-
-// whilecond now does NOT emit_bool, it just passes the condition expr
-whilecond : LP expr RP
-    {
-        // $2 is the expr* for the entire condition, which should be the $$ from the OR rule
-        std::cout << "\n--- WHILECOND RULE ---" << std::endl;
-        std::cout << "  Condition expr ($2) received at address: " << static_cast<void*>($2) << std::endl;
-        if ($2) {
-            print_quad_list_with_addr_for_debug("    $2->truelist: ", $2->truelist);
-            print_quad_list_with_addr_for_debug("    $2->falselist: ", $2->falselist);
-        } else {
-            std::cout << "    $2 (condition expr) is NULL" << std::endl;
+          // If 'ifstmt' needs to propagate a nextlist (e.g. from $2):
+          $$ = $2; // Pass through stmt's properties (like nextlist)
+                  // If $2 (stmt) correctly sets its nextlist to nullptr when it's self-contained.
+                  // Or, if ifstmt has no further role in control flow lists:
+          // $$ = newexpr(nil_e);
+          // $$->nextlist = nullptr;
         }
-        $$ = $2; // Pass the condition expr through
-        std::cout << "--- END WHILECOND RULE ---" << std::endl;
+      | ifprefix stmt elseprefix stmt { // if (expr) stmt1 else stmt2
+          // $1 is the 'unsigned int' "false_case_jump_quad" from ifprefix.
+          // $2 is stmt1 (the "then" part, an exprVal).
+          // $3 is the 'unsigned int' "skip_else_block_jump_quad" from elseprefix.
+          // $4 is stmt2 (the "else" part, an exprVal).
+
+          // Patch "false_case_jump" ($1) to target the start of the ELSE part.
+          // The ELSE part (stmt2) starts immediately after the skip_else_block_jump_quad ($3).
+          patchlabel($1, $3 + 1);
+
+          // Patch "skip_else_block_jump_quad" ($3) to target instruction AFTER stmt2.
+          patchlabel($3, nextquad());
+
+          // Determine the nextlist for the entire if-else.
+          // For full evaluation, typically the jumps are resolved.
+          // If stmt1 or stmt2 could break/return, those are handled internally.
+          // Fall-through from stmt2 is the natural continuation.
+          $$ = $4; // Pass through stmt2's properties.
+                   // Or more simply if no complex list propagation:
+          // $$ = newexpr(nil_e);
+          // $$->nextlist = nullptr;
+        }
+      ;
+whilestart: WHILE {
+              contextTracker.enterLoop();
+              $$ = nextquad(); // $$ ($1) = L_COND_START: Quad address BEFORE condition evaluation
+            }
+            ;
+
+while_condition_test : LP expr RP {
+                           // $2 is the condition expr
+                           expr* condition_value = emit_bool($2); // Fully evaluate condition to _tX
+
+                           // If condition_value is true, we fall through to the body.
+                           // If condition_value is false, we jump past the body.
+                           // Emit: IF_EQ condition_value, false, JUMP L_LOOP_END
+                           // (or IF_NEQ condition_value, true, JUMP L_LOOP_END)
+                           $$ = nextquad(); // This will be the quad of the JUMP if condition is false
+                           emit(if_eq, condition_value, newexpr_constbool(false), /* Target unknown yet */ nullptr);
+                       }
+                       ;
+
+whilestmt   : whilestart          // $1 = L_COND_START
+              while_condition_test // $2 = quad of "JUMP if condition is FALSE"
+              M                   // $3 = L_BODY_START (target if condition was true / fall-through)
+              stmt                // $4 = body
+    {
+        // $1 = Label to jump to for re-evaluating condition (start of while_condition_test's expr)
+        // $2 = Quad number of the "if_eq condition_val, false, JUMP L_LOOP_END"
+        // $3 = Label for the start of the body. The 'if_eq' implicitly falls through to here if cond true.
+        // $4 = The body statement structure
+
+        // After body ($4), jump back to the start of the condition ($1)
+        emit(jump, nullptr, nullptr, newexpr_constnum($1));
+
+        // Now, patch the forward jump from while_condition_test ($2).
+        // Its target is L_LOOP_END, which is the current nextquad().
+        unsigned loop_exit_label = nextquad();
+        patchlabel($2, loop_exit_label); // Patch the JUMP_IF_FALSE from $2
+
+        // Patch break and continue from the body ($4)
+        if ($4) { // stmt might be empty or just a semicolon
+            backpatch($4->breaklist, loop_exit_label);    // Breaks go to after the loop
+            backpatch($4->continuelist, $1);              // Continues go to start of condition
+        }
+
+        $$ = newexpr(nil_e);
+        $$->nextlist = nullptr; // While loop handles its own exits.
+                                // The "exit list" was the jump from $2, which is now patched.
+
+        contextTracker.exitLoop();
     }
     ;
-
-whilestmt : whilestart whilecond M stmt {
-    // $1 = loop_condition_start_label
-    // $2 = condition_expr* from whilecond
-    // $3 = M_body_start_label
-    // $4 = stmt_expr*
-
-    std::cout << "\n--- WHILESTMT RULE ---" << std::endl;
-    std::cout << "  whilestart_quad ($1): " << $1 << std::endl;
-    std::cout << "  Condition expr ($2) received at address: " << static_cast<void*>($2) << std::endl;
-
-    expr* cond_to_use = $2; // No need for make_bool here if bool_operand already did it.
-                            // If $2 comes directly from 'expr', then make_bool here is safer.
-                            // Given your whilecond is `LP expr RP`, $2 is the raw expr. So make_bool is needed.
-    if ($2 && $2->type != boolexpr_e) { // Check if $2 itself needs conversion
-        std::cout << "  WHILESTMT: $2 was not boolexpr_e, calling make_bool." << std::endl;
-        cond_to_use = make_bool($2);
-    } else if (!$2) {
-        std::cout << "  WHILESTMT: $2 (condition expr) is NULL. Creating dummy." << std::endl;
-        cond_to_use = newexpr(boolexpr_e); // Avoid crash, but this is an error state
-        cond_to_use->falselist = newlist(nextquad()); // Make it always false by default
-        emit(jump, nullptr, nullptr, nullptr);
-    }
-
-
-    std::cout << "  Final condition expr (cond_to_use) to backpatch at address: " << static_cast<void*>(cond_to_use) << std::endl;
-    print_quad_list_with_addr_for_debug("    cond_to_use->truelist: ", cond_to_use ? cond_to_use->truelist : nullptr);
-    print_quad_list_with_addr_for_debug("    cond_to_use->falselist: ", cond_to_use ? cond_to_use->falselist : nullptr);
-    std::cout << "  M_body_start_quad ($3): " << $3 << std::endl;
-
-
-    backpatch(cond_to_use ? cond_to_use->truelist : nullptr, $3);
-    // ... (rest of whilestmt as before) ...
-    backpatch($4 ? $4->nextlist : nullptr, $1);
-    backpatch($4 ? $4->continuelist : nullptr, $1);
-    emit(jump, nullptr, nullptr, newexpr_constnum($1));
-
-    $$ = newexpr(nil_e);
-    $$->nextlist = cond_to_use ? cond_to_use->falselist : new quad_list();
-    if(cond_to_use && cond_to_use != $2) { // If make_bool created a new expr
-        if(cond_to_use->falselist) cond_to_use->falselist = nullptr; // We took ownership
-        // delete cond_to_use->truelist; // It was patched, contents are "used"
-        // free_expr(cond_to_use); // Delete the temporary expr made by make_bool
-    } else if (cond_to_use) { // cond_to_use was $2
-        if(cond_to_use->falselist) cond_to_use->falselist = nullptr;
-    }
-
-
-    $$->nextlist = merge($$->nextlist, $4 ? $4->breaklist : nullptr);
-    print_quad_list_with_addr_for_debug("  WHILESTMT $$->nextlist (for exit): ", $$->nextlist);
-    std::cout << "--- END WHILESTMT RULE ---" << std::endl;
-
-    contextTracker.exitLoop();
-}
-;
+    
 forstmt: FOR LP elist SEMI 
          M         /* Position 5 marker for condition */
          expr SEMI 
@@ -1047,30 +1187,49 @@ forstmt: FOR LP elist SEMI
     contextTracker.exitLoop();  // Exit loop context AFTER processing stmt
 }
 
-returnstmt    : RETURN expr SEMI
-              {
-                  // Check if return is used inside a function
-                  if (!contextTracker.isInFunction()) {
-                      std::cerr << "Error at line " << yylineno 
-                                << ": 'return' statement must be inside a function" << std::endl;
-                      YYERROR;
-                  }
-                   emit(ret, $2, nullptr, nullptr);
+ // In your .y file
 
-                  $$ = newexpr(nil_e);
-              }
-              | RETURN SEMI
-              {
-                  // Check if return is used inside a function
-                  if (!contextTracker.isInFunction()) {
-                      std::cerr << "Error at line " << yylineno 
-                                << ": 'return' statement must be inside a function" << std::endl;
-                      YYERROR;
-                  }
-                    emit(ret, nullptr, nullptr, nullptr);
-    
-                    $$ = newexpr(nil_e);
-              }
+returnstmt
+  : RETURN expr SEMI
+    {
+      if (!contextTracker.isInFunction()) {
+        yyerror("Return statement outside of function"); // Simplified error
+        YYERROR;
+      }
+
+      // Evaluate the expression. If it's boolean, it might have true/false lists.
+      // For a return statement, we need its actual value.
+      expr* return_value_expr = $2;
+      if (return_value_expr && return_value_expr->type == boolexpr_e) {
+          // If it's a boolean expression from short-circuiting,
+          // resolve it to true/false value in a temp.
+          return_value_expr = emit_bool(return_value_expr);
+      }
+      // ensureTemp can also be used if you want to guarantee it's in a temp
+      // or handle constants appropriately.
+      // For now, let's assume return_value_expr (or emit_bool's result) is suitable.
+
+
+      // Emit the return instruction.
+      // The return value expression should be passed as the 'result_param'
+      // to your emit function if you want it to appear in the 'RESULT' column.
+      emit(ret, nullptr, nullptr, return_value_expr);
+
+      $$ = newexpr(nil_e); // returnstmt itself doesn't have a 'nextlist' for fall-through
+    }
+  | RETURN SEMI
+    {
+      if (!contextTracker.isInFunction()) {
+        yyerror("Return statement outside of function");
+        YYERROR;
+      }
+
+      // Emit return with no value (nullptr for the result expression)
+      emit(ret, nullptr, nullptr, nullptr);
+
+      $$ = newexpr(nil_e);
+    }
+  ;
               
 M:
   {

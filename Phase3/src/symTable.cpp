@@ -10,19 +10,19 @@ unsigned scopeSpaceCounter = 1;
 
 // Symbol constructor implementation
 Symbol::Symbol(std::string n, SymbolType t, unsigned int ln, int sl)
-    : name(n), type(t), line(ln), scopeLevel(sl), isActive(true), isArg(false), inFunc(false), blockNum(blockId), aux_quad_val(0) {}
+    : name(n), type(t), line(ln), scopeLevel(sl), isActive(true), isArg(false), inFunc(false), blockNum(blockId), aux_quad_val(0),returnExitList(nullptr) {}
     
 Symbol::Symbol()
-    : name(""), type(SymbolType::GLOBAL_VAR), line(0), scopeLevel(0), isActive(true), isArg(false), inFunc(false), blockNum(blockId), aux_quad_val(0) {}
+    : name(""), type(SymbolType::GLOBAL_VAR), line(0), scopeLevel(0), isActive(true), isArg(false), inFunc(false), blockNum(blockId), aux_quad_val(0),returnExitList(nullptr) {}
 
 Symbol::Symbol(std::string n, SymbolType t, unsigned int ln, int sl, bool arg)
-    : name(n), type(t), line(ln), scopeLevel(sl), isActive(true), isArg(arg), inFunc(false), blockNum(blockId), aux_quad_val(0) {}
+    : name(n), type(t), line(ln), scopeLevel(sl), isActive(true), isArg(arg), inFunc(false), blockNum(blockId), aux_quad_val(0),returnExitList(nullptr) {}
 
 Symbol::Symbol(std::string n, SymbolType t, unsigned int ln, int sl, bool arg, bool inFunc)
-    : name(n), type(t), line(ln), scopeLevel(sl), isActive(true), isArg(arg), inFunc(inFunc), blockNum(blockId), aux_quad_val(0){}
+    : name(n), type(t), line(ln), scopeLevel(sl), isActive(true), isArg(arg), inFunc(inFunc), blockNum(blockId), aux_quad_val(0),returnExitList(nullptr){}
 
 Symbol::Symbol(std::string n, SymbolType t, unsigned int ln, int sl, bool arg, bool inFunc, int blockNum)
-    : name(n), type(t), line(ln), scopeLevel(sl), isActive(true), isArg(arg), inFunc(inFunc), blockNum(blockNum), aux_quad_val(0) {}
+    : name(n), type(t), line(ln), scopeLevel(sl), isActive(true), isArg(arg), inFunc(inFunc), blockNum(blockNum), aux_quad_val(0),returnExitList(nullptr) {}
     
 // SymbolTable constructor
 SymbolTable::SymbolTable(ContextTracker& ct) 
@@ -462,7 +462,7 @@ void resetfunctionlocaloffset(void) {
     functionLocalOffset = 0;
 }
 
-void resetcurrscopeoffsett(unsigned n) {
+void resetcurrscopeoffset(unsigned n) {
     switch (currscopespace()) {
         case programvar:
             programVarOffset = n;

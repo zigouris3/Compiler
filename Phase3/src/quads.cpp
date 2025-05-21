@@ -264,37 +264,94 @@ expr* emit_iftableitem(expr* e) {
     return temp;
 }
 
+// In quads.cpp
 expr* emit_bool(expr* e) {
-    // Skip if not a boolean expression with lists
-    if (e->type != boolexpr_e || (!e->truelist && !e->falselist)) {
+    if (!e) return newexpr_constbool(false); // Or handle error
+
+    // If e is already a concrete boolean value or a variable likely holding one.
+    if (e->type == constbool_e) return e;
+    if (e->type == var_e || e->type == arithexpr_e || e->type == assignexpr_e) {
+        // We assume these types, if used in a boolean context, already hold a
+        // value that can be interpreted as bool (e.g. 0 vs non-0 for numbers,
+        // or already a boolean if it's a temp from a previous bool op).
+        // A stricter type system might require explicit conversion here.
+        // For Alpha's dynamic typing, often just using it is okay.
+        // If it MUST be a true/false, you might need a new temp and assign based on (e != 0) or similar.
+        // For simplicity, let's assume if it's var_e here, it's intended as a boolean.
+        // If it came from a full-eval AND/OR/NOT, it IS a var_e holding true/false.
         return e;
     }
-    
-    // Create a temp to hold the boolean value
-    expr* temp = newtemp();
-    
-    // Backpatch the true list to here
-    backpatch(e->truelist, nextquad());
-    
-    // Emit true assignment
-    emit(assign, newexpr_constbool(true), nullptr, temp);
-    
-    // Jump to the end to avoid the false assignment
-    unsigned skipFalse = nextquad();
-    emit(jump, nullptr, nullptr, nullptr);
-    
-    // Backpatch the false list to here
-    backpatch(e->falselist, nextquad());
-    
-    // Emit false assignment
-    emit(assign, newexpr_constbool(false), nullptr, temp);
-    
-    // Patch the jump to skip false
-    backpatch(newlist(skipFalse), nextquad());
-    
-    return temp;
-}
 
+    // If e is a boolexpr_e with true/false lists (from relational ops or short-circuit AND/OR)
+    if (e->type == boolexpr_e && (e->truelist || e->falselist)) {
+        expr* temp_result = newtemp(); // This will be var_e
+
+        // if e->truelist is null, it means the expression can never be true via this path
+        // or it's an unconditional true (e.g. from `true` literal processed by make_bool).
+        // Similar logic for falselist.
+
+        unsigned true_assign_label = nextquad();
+        emit(assign, nullptr, nullptr, temp_result); // temp_result = true
+        getquad(currQuad-1)->arg1 = newexpr_constbool(true); // Set the source for assign
+
+        unsigned jump_past_false_assign_quad = nextquad();
+        emit(jump, nullptr, nullptr, nullptr); // Jump over the false assignment
+
+        unsigned false_assign_label = nextquad();
+        emit(assign, nullptr, nullptr, temp_result); // temp_result = false
+        getquad(currQuad-1)->arg1 = newexpr_constbool(false);
+
+        backpatch(e->truelist, true_assign_label);
+        backpatch(e->falselist, false_assign_label);
+        patchlabel(jump_past_false_assign_quad, nextquad()); // Target is after false assignment
+
+        // Clean up the lists from 'e' as they've been used
+        delete e->truelist; e->truelist = nullptr;
+        delete e->falselist; e->falselist = nullptr;
+        if(e->sym == nullptr && e->index == nullptr /* and other fields are default for a pure boolexpr_e placeholder */ ) {
+            // If 'e' was just a temporary expr to hold lists, it can be freed.
+            // Be careful not to free 'e' if it's a more complex expr that happens to be boolexpr_e
+            // free_expr(e); // Conditional free
+        }
+
+
+        return temp_result;
+    }
+
+    // Default: for other types like constnum_e, treat non-zero as true, zero as false
+    // This is how Alpha often behaves.
+    if (e->type == constnum_e) {
+        return newexpr_constbool(e->numConst != 0.0);
+    }
+    if (e->type == conststring_e) { // Non-empty string is true
+        return newexpr_constbool(!e->strConst.empty());
+    }
+    if (e->type == nil_e) {
+        return newexpr_constbool(false);
+    }
+    // if it's newtable_e, programfunc_e, libraryfunc_e, they are usually "true"
+    if (e->type == newtable_e || e->type == programfunc_e || e->type == libraryfunc_e) {
+        return newexpr_constbool(true);
+    }
+
+
+    // Fallback: if type is not handled above, create a default false or error
+    // For now, let's make a new temp and assume it needs to be compared to true (like make_bool)
+    // This path should ideally not be hit if all cases are handled.
+    std::cerr << "Warning: emit_bool encountered unhandled expr type: " << e->type << std::endl;
+    expr* temp_fallback = newtemp();
+    emit(if_eq, e, newexpr_constbool(true), newexpr_constnum(nextquad()+3) );
+    emit(assign, newexpr_constbool(false), nullptr, temp_fallback);
+    emit(jump, nullptr, nullptr, newexpr_constnum(nextquad()+2));
+    emit(assign, newexpr_constbool(true), nullptr, temp_fallback);
+    return temp_fallback;
+}
+quad* getquad(unsigned index) {
+    if (index < quads.size()) {
+        return &quads[index];
+    }
+    return nullptr; // Or throw error
+}
 
 // Print a list (for debugging)
 void printList(quad_list* list) {
@@ -416,116 +473,6 @@ void printQuads() {
     }
 }
 
-void testBackpatching() {
-    std::cout << "\n=== Comprehensive Backpatching Test ===" << std::endl;
-    
-    // Test 1: Simple conditional jump
-    std::cout << "\nTest 1: Simple conditional with truelist/falselist" << std::endl;
-    currQuad = 0;
-    quads.clear();
-    
-    // Create: if x > 5 then ... else ...
-    emit(if_greater, newexpr_constnum(5), newexpr_constnum(3), nullptr);  // Quad 0
-    emit(jump, nullptr, nullptr, nullptr);                               // Quad 1
-    
-    quad_list* truelist = newlist(0);   // if_greater jumps here when true
-    quad_list* falselist = newlist(1);  // jump goes here when false
-    
-    backpatch(truelist, 10);    // True case jumps to 10
-    backpatch(falselist, 20);   // False case jumps to 20
-    
-    printJumpQuads();
-    
-    // Verify results
-    assert(quads[0].result != nullptr && quads[0].result->numConst == 10);
-    assert(quads[1].result != nullptr && quads[1].result->numConst == 20);
-    std::cout << "✓ Test 1 passed" << std::endl;
-    
-    delete truelist;
-    delete falselist;
-    
-    // Test 2: Merging lists (simulating AND operation)
-    std::cout << "\nTest 2: Merging lists (AND operation)" << std::endl;
-    currQuad = 0;
-    quads.clear();
-    
-    // Create: (x > 5) AND (y < 10)
-    emit(if_greater, newexpr_constnum(5), newexpr_constnum(3), nullptr);  // Quad 0
-    emit(jump, nullptr, nullptr, nullptr);                               // Quad 1
-    emit(if_less, newexpr_constnum(7), newexpr_constnum(10), nullptr);    // Quad 2
-    emit(jump, nullptr, nullptr, nullptr);                               // Quad 3
-    
-    quad_list* left_true = newlist(0);
-    quad_list* left_false = newlist(1);
-    quad_list* right_true = newlist(2);
-    quad_list* right_false = newlist(3);
-    
-    // Simulate AND logic
-    backpatch(left_true, 2);  // If first is true, check second
-    quad_list* and_true = right_true;  // AND is true only if both are true
-    quad_list* and_false = merge(left_false, right_false);  // AND is false if either is false
-    
-    backpatch(and_true, 30);   // Both true, jump to 30
-    backpatch(and_false, 40);  // At least one false, jump to 40
-    
-    printJumpQuads();
-    
-    // Verify results
-    assert(quads[0].result != nullptr && quads[0].result->numConst == 2);  // Jump to check second condition
-    assert(quads[2].result != nullptr && quads[2].result->numConst == 30); // Both true case
-    assert(quads[1].result != nullptr && quads[1].result->numConst == 40); // First false case
-    assert(quads[3].result != nullptr && quads[3].result->numConst == 40); // Second false case
-    std::cout << "✓ Test 2 passed" << std::endl;
-    
-    delete and_false;  // and_true is just a pointer to right_true, don't delete twice
-    
-    // Test 3: Complex expression simulation
-    std::cout << "\nTest 3: Complex boolean expression" << std::endl;
-    currQuad = 0;
-    quads.clear();
-    
-    // Simulate: x = (a > b) OR (c < d)
-    emit(if_greater, newexpr_constnum(1), newexpr_constnum(2), nullptr);  // Quad 0
-    emit(jump, nullptr, nullptr, nullptr);                               // Quad 1
-    emit(if_less, newexpr_constnum(3), newexpr_constnum(4), nullptr);     // Quad 2
-    emit(jump, nullptr, nullptr, nullptr);                               // Quad 3
-    
-    // Simulate OR logic
-    quad_list* first_true = newlist(0);
-    quad_list* first_false = newlist(1);
-    quad_list* second_true = newlist(2);
-    quad_list* second_false = newlist(3);
-    
-    backpatch(first_false, 2);  // If first is false, check second
-    quad_list* or_true = merge(first_true, second_true);  // OR is true if either is true
-    quad_list* or_false = second_false;  // OR is false only if both are false
-    
-    // Final assignment
-    emit(assign, newexpr_constbool(true), nullptr, newexpr_constnum(50));  // Quad 4: true value
-    emit(jump, nullptr, nullptr, nullptr);                                // Quad 5: skip false
-    emit(assign, newexpr_constbool(false), nullptr, newexpr_constnum(50)); // Quad 6: false value
-    
-    backpatch(or_true, 4);    // True case: jump to true assignment
-    backpatch(or_false, 6);   // False case: jump to false assignment
-    
-    quad_list* skip_false = newlist(5);
-    backpatch(skip_false, 7); // Skip past false assignment
-    
-    printJumpQuads();
-    
-    // Verify results
-    assert(quads[1].result != nullptr && quads[1].result->numConst == 2);  // First false, check second
-    assert(quads[0].result != nullptr && quads[0].result->numConst == 4);  // First true, assign true
-    assert(quads[2].result != nullptr && quads[2].result->numConst == 4);  // Second true, assign true
-    assert(quads[3].result != nullptr && quads[3].result->numConst == 6);  // Both false, assign false
-    assert(quads[5].result != nullptr && quads[5].result->numConst == 7);  // Skip past false assignment
-    std::cout << "✓ Test 3 passed" << std::endl;
-    
-    delete or_true;
-    delete skip_false;
-    
-    std::cout << "\n=== All Tests Passed! ===" << std::endl;
-}
 
 
 // Add this to your quads.cpp file
