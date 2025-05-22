@@ -101,39 +101,59 @@ program       : stmt_list
               ;
 
 
-stmt_list     : stmt M stmt_list // $1=prev_stmt, $2=M_quad (start of next_stmt_list), $3=next_stmt_list
+stmt_list     : stmt M stmt_list 
               {
-                if ($1) backpatch($1->nextlist, $2); // Patch prev_stmt's fall-through/exits to start of next
+                if ($1) backpatch($1->nextlist, $2);
                 $$ = newexpr(nil_e);
-                if ($3) $$->nextlist = $3->nextlist; // Overall nextlist is from the tail
-                else $$->nextlist = nullptr;
+                if ($3) {
+                    $$->nextlist = $3->nextlist;
+                    // Merge break/continue lists
+                    $$->breaklist = merge($1 ? $1->breaklist : nullptr, $3->breaklist);
+                    $$->continuelist = merge($1 ? $1->continuelist : nullptr, $3->continuelist);
+                } else {
+                    $$->nextlist = nullptr;
+                    $$->breaklist = $1 ? $1->breaklist : nullptr;
+                    $$->continuelist = $1 ? $1->continuelist : nullptr;
+                }
               }
               | /* empty */
               {
                  $$ = newexpr(nil_e);
                  $$->nextlist = nullptr;
+                 $$->breaklist = nullptr;
+                 $$->continuelist = nullptr;
               }
               ;
 
 stmt          : expr SEMI {
                   resettemp();
                   $$ = newexpr(nil_e);
+                  $$->breaklist = nullptr;
+                  $$->continuelist = nullptr;
                   // No nextlist needs to be added here
                 }
                 | ifstmt {
                   resettemp();
                   $$ = $1;  // Pass through the nextlist from ifstmt
+                  if (!$$->breaklist) $$->breaklist = nullptr;
+                  if (!$$->continuelist) $$->continuelist = nullptr;
                 }
                 | whilestmt {
                   resettemp();
                   $$ = $1;  // Pass through the nextlist from whilestmt
+                  if (!$$->breaklist) $$->breaklist = nullptr;
+                  if (!$$->continuelist) $$->continuelist = nullptr;
                 }
                 | forstmt {
                   resettemp();
                   $$ = $1;  // Pass through the nextlist from forstmt
+                  if (!$$->breaklist) $$->breaklist = nullptr;
+                  if (!$$->continuelist) $$->continuelist = nullptr;
                 }
                 | returnstmt {
                   $$ = newexpr(nil_e);  // No nextlist needed for return
+                  if (!$$->breaklist) $$->breaklist = nullptr;
+                  if (!$$->continuelist) $$->continuelist = nullptr;
                 }
               | BREAK SEMI
               {
@@ -143,6 +163,7 @@ stmt          : expr SEMI {
                       YYERROR;
                   }
                    $$ = newexpr(nil_e);
+                  if (!$$->continuelist) $$->continuelist = nullptr;
                   $$->breaklist = newlist(nextquad());
                   emit(jump, nullptr, nullptr, nullptr);
               }
@@ -155,19 +176,26 @@ stmt          : expr SEMI {
                   }
                   $$ = newexpr(nil_e);
                   $$->continuelist = newlist(nextquad());
+                  if (!$$->breaklist) $$->breaklist = nullptr;
                   emit(jump, nullptr, nullptr, nullptr);
               }
                | block {
                 resettemp();
                 $$ = $1;  // Pass through the nextlist from block
+                if (!$$->breaklist) $$->breaklist = nullptr;
+                  if (!$$->continuelist) $$->continuelist = nullptr;
               }
               | funcdef {
                 resettemp();
                 $$ = newexpr(nil_e);  // Function definitions don't need a nextlist
+                if (!$$->breaklist) $$->breaklist = nullptr;
+                  if (!$$->continuelist) $$->continuelist = nullptr;
               }
               | SEMI {
                 resettemp();
                 $$ = newexpr(nil_e);  // Empty statements don't need a nextlist
+                if (!$$->breaklist) $$->breaklist = nullptr;
+                  if (!$$->continuelist) $$->continuelist = nullptr;
               }
               ;
 expr          : assign_expr_val   { $$ = $1; }
@@ -828,34 +856,14 @@ single_indexed_init
                     }
                 }
               ;
-block : LAB
-         {
-          std::cerr << "[DBG]  → block ENTER (new scope)  "
-                    << "currscopeoffset=" << currscopeoffset()
-                    << "  currscopespace=" << currscopespace()
-                    << "\n";
-           symbolTable.enterScope(false);
-           
-          std::cerr << "[DBG]  → block ENTERED  "
-                    << "currscopeoffset=" << currscopeoffset()
-                    << "  currscopespace=" << currscopespace()
-                    << "\n";
-         }
-       stmt_list RAB
-         {
-          std::cerr << "[DBG]  ← block EXIT before pop  "
-                    << "currscopeoffset=" << currscopeoffset()
-                    << "  currscopespace=" << currscopespace()
-                    << "\n";
-           symbolTable.exitScope();
-           
-          std::cerr << "[DBG]  ← block EXITED  "
-                    << "currscopeoffset=" << currscopeoffset()
-                    << "  currscopespace=" << currscopespace()
-                    << "\n";
-           $$ = $3; 
-         }
-       ;
+block : LAB 
+        { symbolTable.enterScope(false); }
+        stmt_list RAB
+        {
+          symbolTable.exitScope();
+          $$ = $3;  // Pass through the lists from stmt_list
+        }
+      ;
 
  funcdef : funcdef_head_named funcargs funcbody
                 { 
@@ -1131,6 +1139,7 @@ whilestmt: whilestart whilecond stmt {
 forprefix
    : FOR LP elist SEMI M expr SEMI
      {
+       contextTracker.enterLoop();
        ForPrefixInfo* info = new ForPrefixInfo();
        info->cond_start_label = $5;
 
@@ -1144,8 +1153,8 @@ forprefix
        
        $$ = info;
      }
-
-/* forstmt: N1=false-exit, N2=loop-back, N3=closure */
+;
+/*  : N1=false-exit, N2=loop-back, N3=closure */
  forstmt
    : forprefix 
      N           /* N1: placeholder for "false‐exit" - but not needed with make_bool */
@@ -1179,14 +1188,16 @@ forprefix
        /* 5) break/continue inside the body */
        if ($6) {
          backpatch($6->breaklist,    nextquad());
-         backpatch($6->continuelist, N1 + 1);
+          backpatch($6->continuelist, N1 + 1);
+        delete $6->breaklist; $6->breaklist = nullptr;
+        delete $6->continuelist; $6->continuelist = nullptr;
        }
 
        /* clean up */
        delete prefix->true_list;
        delete prefix->false_list;
        delete prefix;
-
+      contextTracker.exitLoop();
        $$ = newexpr(nil_e);
        $$->nextlist = nullptr;
      }

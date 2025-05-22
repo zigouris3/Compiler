@@ -96,6 +96,7 @@ void printJumpQuads();
 void printQuads();
 expr* emit_relop(expr* e1, expr* e2, iopcode op);
 void free_expr(expr* e);
+void init_stmt_lists(expr* e);
 inline bool isTemp(expr* e) {
   return e && e->sym && e->sym->name.rfind("_t",0)==0;
 }
