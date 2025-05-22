@@ -83,22 +83,8 @@ void init_stmt_lists(expr* e) {
 }
 
 quad_list* merge(quad_list* list1, quad_list* list2) {
-    // Safe debug prints - check for null first
-    if (list1) {
-        std::cout << "merge: list1 (size " << list1->size() << "): ";
-        for(int q: *list1) std::cout << q << " ";
-        std::cout << std::endl;
-    } else {
-        std::cout << "merge: list1 is null" << std::endl;
-    }
+
     
-    if (list2) {
-        std::cout << "merge: list2 (size " << list2->size() << "): ";
-        for(int q: *list2) std::cout << q << " ";
-        std::cout << std::endl;
-    } else {
-        std::cout << "merge: list2 is null" << std::endl;
-    }
 
     // Your existing merge logic (which handles nulls correctly)
     if (!list1) {
@@ -123,18 +109,14 @@ void backpatch(quad_list* list, unsigned label) {
 }
 
 void patchlabel(unsigned quad_idx, unsigned label) {
-    if (quad_idx >= quads.size()) { // For quad 1, quads.size() should be >=2
+    if (quad_idx >= quads.size()) {
         std::cerr << "WARN: patchlabel: quad_idx " << quad_idx << " out of bounds (size " << quads.size() << ")" << std::endl;
         return;
     }
-    // When quad_idx is 1, label is 7
-    if (!quads[quad_idx].result) { // quads[1].result was initially nullptr for the jump
-        quads[quad_idx].result = newexpr_constnum(static_cast<double>(label));
-    } else {
-        quads[quad_idx].result->numConst = static_cast<double>(label);
-        quads[quad_idx].result->type = constnum_e;
-    }
+    // NEW: Store target in label field instead of result field
+    quads[quad_idx].label = label;
 }
+
 
 expr* lvalue_expr(Symbol* sym) {
     expr* e = new expr();
@@ -271,6 +253,20 @@ void emit(iopcode op, expr* arg1, expr* arg2, expr* result) {
     currQuad++;
 }
 
+
+void emit_jump(iopcode op, expr* arg1, expr* arg2, unsigned target) {
+    quad q;
+    q.op = op;
+    q.arg1 = arg1;
+    q.arg2 = arg2;  
+    q.result = nullptr;  // No result for jumps
+    q.label = target;    // Target goes in label field
+    q.line = yylineno;
+    
+    quads.push_back(q);
+    currQuad++;
+}
+
 // If e is a tableitem, generate a TABLEGETELEM quad
 expr* emit_iftableitem(expr* e) {
     if (!e || e->type != tableitem_e) return e;
@@ -278,6 +274,7 @@ expr* emit_iftableitem(expr* e) {
     emit(tablegetelem, e, e->index, temp);
     return temp;
 }
+
 
 // In quads.cpp
 expr* emit_bool(expr* e) {
@@ -384,7 +381,7 @@ void printList(quad_list* list) {
 
 static void printOperand(expr* e, std::ostream& out) {
     if (!e) {
-        out << "_";
+        out << "";
         return;
     }
     
@@ -403,7 +400,7 @@ static void printOperand(expr* e, std::ostream& out) {
         break;
         
       case conststring_e:
-        out << "\"" << e->strConst << "\"";
+        out << "\"" << e->strConst << "\"";  // Should produce "x", not ""x""
         break;
         
       case nil_e:
@@ -414,78 +411,73 @@ static void printOperand(expr* e, std::ostream& out) {
         if (e->sym)
             out << e->sym->name;
         else
-            out << "_";
+            out << "";
     }
 }
 
-void printJumpQuads() {
-    std::cout << "DEBUG: Dump of all jump quads after backpatching:" << std::endl;
-    for (unsigned i = 0; i < quads.size(); ++i) {
-        auto& q = quads[i];
-        if (q.op == jump || q.op == if_eq || q.op == if_noteq || q.op == if_greater || 
-            q.op == if_greatereq || q.op == if_less || q.op == if_lesseq) {
-            
-            std::cout << "#" << i+1 << " " << iopcodeToString[q.op] << " ";
-            
-            if (q.result) {
-                std::cout << "result type=" << q.result->type;
-                if (q.result->type == constnum_e) {
-                    std::cout << " value=" << q.result->numConst;
-                }
-            } else {
-                std::cout << "result=null";
-            }
-            
-            std::cout << std::endl;
-        }
-    }
-}
+
+
 void printQuads() {
     std::ofstream out("quads.txt");
+    if (!out.is_open()) {
+        std::cerr << "Error: could not open quads.txt for writing\n";
+        return;
+    }
+
+    const int W_QNUM   =  8;
+    const int W_OPCODE = 16;
+    const int W_RES    = 16;
+    const int W_A1     = 16;
+    const int W_A2     = 16;
+    const int W_LABEL  = 12;
+
+    // Header row
     out << std::left
-        << std::setw(5)  << "NO."
-        << std::setw(16) << "OPCODE"
-        << std::setw(12) << "RESULT"
-        << std::setw(12) << "ARG1"
-        << std::setw(12) << "ARG2"
-        << "LABEL" << std::endl;
+        << std::setw(W_QNUM)   << "quad#"
+        << std::setw(W_OPCODE) << "opcode"
+        << std::setw(W_RES)    << "result"
+        << std::setw(W_A1)     << "arg1"
+        << std::setw(W_A2)     << "arg2"
+        << std::setw(W_LABEL)  << "label"
+        << "line\n";
 
     for (unsigned i = 0; i < currQuad; ++i) {
         auto& q = quads[i];
 
-        // Print the quad number as “#1, #2, …”
-        out << "#" << std::left << std::setw(4) << (i + 1)
-            << std::setw(16) << iopcodeToString[q.op];
+        out << std::left << std::setw(W_QNUM) << (std::to_string(i + 1) + ":")
+        << std::setw(W_OPCODE) << iopcodeToString[q.op];
 
-        // Build each column
-        std::ostringstream result, arg1, arg2;
+        std::ostringstream rs, a1s, a2s, ls;
+        printOperand(q.arg1, a1s);
+        printOperand(q.arg2, a2s);
 
-        // —— RESULT column: bump jump‐targets to 1-based
-        if (q.op == jump
+        bool isJump =
+            q.op == jump
          || q.op == if_eq   || q.op == if_noteq
          || q.op == if_less || q.op == if_lesseq
-         || q.op == if_greater || q.op == if_greatereq) {
-            if (q.result) {
-                long tgt = static_cast<long>(q.result->numConst) + 1;
-                result << tgt;
-            } else {
-                result << "_";
+         || q.op == if_greater || q.op == if_greatereq;
+
+        if (isJump) {
+            // NEW: Check label field instead of result field
+            if (q.label != 0) {  // Assuming 0 means unpatched
+                ls << (q.label + 1);
             }
+            // Result field stays empty for jumps
         } else {
-            printOperand(q.result, result);
+            // Normal operations use result field
+            printOperand(q.result, rs);
         }
 
-        // ARG1 and ARG2 are unchanged
-        printOperand(q.arg1, arg1);
-        printOperand(q.arg2, arg2);
-
-        // Finally emit the row
-        out << std::setw(12) << result.str()
-            << std::setw(12) << arg1.str()
-            << std::setw(12) << arg2.str()
-            << "[line " << q.line << "]"
-            << std::endl;
+        out 
+          << std::setw(W_RES)   << rs.str()
+          << std::setw(W_A1)    << a1s.str()
+          << std::setw(W_A2)    << a2s.str()
+          << std::setw(W_LABEL) << ls.str()
+          << "line " << q.line
+          << "\n";
     }
+
+    out.close();
 }
 
 

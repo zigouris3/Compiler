@@ -165,7 +165,7 @@ stmt          : expr SEMI {
                    $$ = newexpr(nil_e);
                   if (!$$->continuelist) $$->continuelist = nullptr;
                   $$->breaklist = newlist(nextquad());
-                  emit(jump, nullptr, nullptr, nullptr);
+                  emit_jump(jump, nullptr, nullptr, 0);
               }
               | CONTINUE SEMI
               {
@@ -177,7 +177,7 @@ stmt          : expr SEMI {
                   $$ = newexpr(nil_e);
                   $$->continuelist = newlist(nextquad());
                   if (!$$->breaklist) $$->breaklist = nullptr;
-                  emit(jump, nullptr, nullptr, nullptr);
+                  emit_jump(jump, nullptr, nullptr, 0);
               }
                | block {
                 resettemp();
@@ -300,14 +300,14 @@ equality_expr : relational_expr             { $$ = $1; }
                | equality_expr EQUAL relational_expr    { // $1 == $3
                     expr* temp_res = newtemp();
                     // If $1 == $3 is true, jump to L_true (3 quads ahead: assignF, jump, assignT)
-                    emit(if_eq, $1, $3, newexpr_constnum(nextquad() + 3));
+                    emit_jump(if_eq, $1, $3, nextquad() + 3);
 
                     // If false (fall through): temp_res = false
                     emit(assign, nullptr, nullptr, temp_res);
                     getquad(currQuad - 1)->arg1 = newexpr_constbool(false);
 
                     // Jump to L_end (2 quads ahead: assignT, L_end itself)
-                    emit(jump, nullptr, nullptr, newexpr_constnum(nextquad() + 2));
+                    emit_jump(jump, nullptr, nullptr, nextquad() + 2);
 
                     // L_true: temp_res = true
                     emit(assign, nullptr, nullptr, temp_res);
@@ -319,14 +319,14 @@ equality_expr : relational_expr             { $$ = $1; }
               | equality_expr NEQUAL relational_expr   {  
                     expr* temp_res = newtemp();
                     // If $1 != $3 is true, jump to L_true
-                    emit(if_noteq, $1, $3, newexpr_constnum(nextquad() + 3));
+                    emit_jump(if_noteq, $1, $3, nextquad() + 3);
 
                     // If false (fall through): temp_res = false
                     emit(assign, nullptr, nullptr, temp_res);
                     getquad(currQuad - 1)->arg1 = newexpr_constbool(false);
 
                     // Jump to L_end
-                    emit(jump, nullptr, nullptr, newexpr_constnum(nextquad() + 2));
+                    emit_jump(jump, nullptr, nullptr, nextquad() + 2);
 
                     // L_true: temp_res = true
                     emit(assign, nullptr, nullptr, temp_res);
@@ -340,11 +340,11 @@ relational_expr : additive_expr               { $$ = $1; }
                 | relational_expr LT additive_expr     { 
                     expr* temp_res = newtemp();
                     // If $1 < $3 is true, jump to L_true
-                    emit(if_less, $1, $3, newexpr_constnum(nextquad() + 3));
+                    emit_jump(if_less, $1, $3, nextquad() + 3);
 
                     emit(assign, nullptr, nullptr, temp_res); // temp_res = false
                     getquad(currQuad - 1)->arg1 = newexpr_constbool(false);
-                    emit(jump, nullptr, nullptr, newexpr_constnum(nextquad() + 2)); // Jump to L_end
+                    emit_jump(jump, nullptr, nullptr, nextquad() + 2); // Jump to L_end
 
                     emit(assign, nullptr, nullptr, temp_res); // L_true: temp_res = true
                     getquad(currQuad - 1)->arg1 = newexpr_constbool(true);
@@ -353,11 +353,11 @@ relational_expr : additive_expr               { $$ = $1; }
                 | relational_expr LTE additive_expr    {  
                     expr* temp_res = newtemp();
                     // If $1 <= $3 is true, jump to L_true
-                    emit(if_lesseq, $1, $3, newexpr_constnum(nextquad() + 3));
+                   emit_jump(if_lesseq, $1, $3, nextquad() + 3);
 
                     emit(assign, nullptr, nullptr, temp_res); // temp_res = false
                     getquad(currQuad - 1)->arg1 = newexpr_constbool(false);
-                    emit(jump, nullptr, nullptr, newexpr_constnum(nextquad() + 2)); // Jump to L_end
+                    emit_jump(jump, nullptr, nullptr, nextquad() + 2); // Jump to L_end
 
                     emit(assign, nullptr, nullptr, temp_res); // L_true: temp_res = true
                     getquad(currQuad - 1)->arg1 = newexpr_constbool(true);
@@ -366,11 +366,11 @@ relational_expr : additive_expr               { $$ = $1; }
                 | relational_expr GT additive_expr     { 
                     expr* temp_res = newtemp();
                     // If $1 > $3 is true, jump to L_true
-                    emit(if_greater, $1, $3, newexpr_constnum(nextquad() + 3));
+                    emit_jump(if_greater, $1, $3, nextquad() + 3);
 
                     emit(assign, nullptr, nullptr, temp_res); // temp_res = false
                     getquad(currQuad - 1)->arg1 = newexpr_constbool(false);
-                    emit(jump, nullptr, nullptr, newexpr_constnum(nextquad() + 2)); // Jump to L_end
+                    emit_jump(jump, nullptr, nullptr, nextquad() + 2); // Jump to L_end
 
                     emit(assign, nullptr, nullptr, temp_res); // L_true: temp_res = true
                     getquad(currQuad - 1)->arg1 = newexpr_constbool(true);
@@ -379,11 +379,11 @@ relational_expr : additive_expr               { $$ = $1; }
                 | relational_expr GTE additive_expr    {  
                     expr* temp_res = newtemp();
                     // If $1 >= $3 is true, jump to L_true
-                    emit(if_greatereq, $1, $3, newexpr_constnum(nextquad() + 3));
+                    emit_jump(if_greatereq, $1, $3, nextquad() + 3);
 
                     emit(assign, nullptr, nullptr, temp_res); // temp_res = false
                     getquad(currQuad - 1)->arg1 = newexpr_constbool(false);
-                    emit(jump, nullptr, nullptr, newexpr_constnum(nextquad() + 2)); // Jump to L_end
+                    emit_jump(jump, nullptr, nullptr, nextquad() + 2); // Jump to L_end
 
                     emit(assign, nullptr, nullptr, temp_res); // L_true: temp_res = true
                     getquad(currQuad - 1)->arg1 = newexpr_constbool(true);
@@ -396,9 +396,8 @@ additive_expr
       { $$ = $1; }
   | additive_expr PLUS multiplicative_expr
       {
-         fprintf(stderr, "[DBG] add: $1=%p, $3=%p\n", (void*)$1, (void*)$3);
-         if ($1) fprintf(stderr, "     $1->type=%d, $1->sym=%p\n", $1->type, (void*)($1->sym));
-         if ($3) fprintf(stderr, "     $3->type=%d, $3->sym=%p\n", $3->type, (void*)($3->sym));
+         
+         
          expr* res;
         if      (isTemp($1))   res = $1;
         else if (isTemp($3))   res = $3;
@@ -599,10 +598,18 @@ unary_expr
   /* unary minus */
   | MINUS unary_expr %prec UMINUS
     {
-      expr* res = isTemp($2) ? $2 : newtemp();
-      emit(uminus, $2, nullptr, res);
-      $$ = newexpr(arithexpr_e);
-      $$->sym = res->sym;
+            expr* operand = $2;
+            if (operand && operand->type == tableitem_e) {
+                operand = emit_iftableitem(operand);
+            }
+
+            // 2) now do the unary minus on that temp
+            expr* res = isTemp(operand) ? operand : newtemp();
+            emit(uminus, operand, nullptr, res);
+
+            // 3) produce the arithmetic‐expr node
+            $$ = newexpr(arithexpr_e);
+            $$->sym = res->sym;
     }
 
   /* everything else */
@@ -684,17 +691,33 @@ normal_call
       }
       for (auto it_arg = args_to_emit_in_reverse.rbegin(); it_arg != args_to_emit_in_reverse.rend(); ++it_arg) {
           // MODIFIED LINE:
-          emit(param, nullptr, nullptr, *it_arg); // *it_arg (param value) now goes to quad.result
+          emit(param, *it_arg, nullptr, nullptr); // *it_arg (param value) now goes to quad.result
       }
 
       // emit(call, funcAddr, nullptr, nullptr); // OLD way for call
-      emit(call, nullptr, nullptr, funcAddr);    // NEW way for call (funcAddr to quad.result)
+      emit(call, funcAddr, nullptr, nullptr);    // NEW way for call (funcAddr to quad.result)
 
       expr* result_temp = newtemp();
       // emit(getretval, nullptr, nullptr, result); // OLD: result (temp) to quad.result - This was already correct
       emit(getretval, nullptr, nullptr, result_temp); // result_temp (dest) still goes to quad.result
       $$ = result_temp;
     }
+      | normal_call DOT IDENTIFIER
+        {
+          expr* obj = flattenTableChain($1);
+          $$ = newexpr(tableitem_e);
+          $$->sym   = obj->sym;
+          $$->index = newexpr_conststring(*$3);
+        }
+
+      | normal_call LB expr RB
+        {
+          expr* obj = flattenTableChain($1);
+          $$ = newexpr(tableitem_e);
+          $$->sym   = obj->sym;
+          $$->index = $3;
+        }
+ 
   ;
 
 /*-------------------------*/
@@ -875,7 +898,9 @@ block : LAB
              << "  isInFunction=" << contextTracker.isInFunction()
              << "\n";
                   // 1) Leave the LOCAL space
+                  std::cout << "1st scopespace in head named: " << currscopespace() << "\n";
                   exitscopespace();
+
 
                   // 2) Record #locals, restore quad-offset
                   func_s->totalLocals = $3;
@@ -883,6 +908,7 @@ block : LAB
                   offsetStack.pop_back();
                   resetcurrscopeoffset(prev);
                   resetfunctionlocaloffset();
+                  std::cout << "2nd scopespace in tail named: " << currscopespace() << "\n";
                   exitscopespace();
                   // 3) Pop the function symbol & its symbol-table scope
                   contextTracker.exitFunction();
@@ -902,6 +928,12 @@ block : LAB
               | funcdef_head_anon  funcargs funcbody
                 { // Final action for anonymous function
                     Symbol* func_s = $1; // $1 is funcdef_head_anon's $$
+                    std::cerr << "[DBG] entering funcdef tail for ANON " 
+                      << func_s->name << "  currscopeoffset=" 
+                      << currscopeoffset() 
+                      << "  offsetStack.size=" << offsetStack.size()
+                      << "  isInFunction=" << contextTracker.isInFunction()
+                      << "\n";
                     exitscopespace();  
 
                     // 2. record how many locals we saw
@@ -913,7 +945,8 @@ block : LAB
                     // 2) Reset the current-scope offset to that value:
                     resetcurrscopeoffset(prevOffset);         // matches quads.cpp API :contentReference[oaicite:0]{index=0}
                     // 3) When you next re-enter LOCAL space, zero its counter:
-                    resetfunctionlocaloffset();  
+                    resetfunctionlocaloffset();
+                    std::cout << "2nd scopespace in tail ANON: " << currscopespace() << "\n";  
                     exitscopespace();
                     contextTracker.exitFunction();
                     symbolTable.exitScope(true);
@@ -933,7 +966,7 @@ block : LAB
 funcdef_head_named : FUNCTION IDENTIFIER
     {
         unsigned jump_over_body = nextquad();
-        emit(jump, nullptr, nullptr, nullptr);
+        emit_jump(jump, nullptr, nullptr, 0);
 
         // 2. Register the function symbol & enter its scope
         Symbol* func_sym = handleFunctionDefinition(symbolTable, *$2, yylineno);
@@ -965,7 +998,7 @@ funcdef_head_named : FUNCTION IDENTIFIER
 funcdef_head_anon : FUNCTION
     {
         unsigned jump_over_body = nextquad();
-        emit(jump, nullptr, nullptr, nullptr);
+        emit_jump(jump, nullptr, nullptr, 0);
 
         static int anonCount = 0;
         char tmpname_buffer[32];
@@ -1006,6 +1039,7 @@ funcbody
               << "  currscopespace=" << currscopespace()
                 << "\n";
         unsigned totalLocals = currscopeoffset();   /* lecture: $funcbody */
+        std::cout << "scopespace in funcbody: " << currscopespace() << "\n";
         exitscopespace();                           /* leave locals space */
         $$ = totalLocals;                           /* pass up #locals */
      }
@@ -1050,12 +1084,12 @@ ifprefix : IF LP expr RP {
              expr* condition_value = emit_bool($3); // $3 is the condition expr
              // Emit: if_eq condition_value, true, (target for THEN part)
              // Target for THEN part is nextquad() + 2 (to skip the JUMP for the FALSE case)
-             emit(if_eq, condition_value, newexpr_constbool(true), newexpr_constnum(nextquad() + 2));
+             emit_jump(if_eq, condition_value, newexpr_constbool(true), nextquad() + 2);
 
              // Emit: jump ??? (this is the jump if condition is FALSE)
              // Store the quad number of THIS jump instruction. This is the semantic value of ifprefix.
              $$ = nextquad(); // $$ is now unsigned int
-             emit(jump, nullptr, nullptr, nullptr); // Placeholder target, will be patched
+            emit_jump(jump, nullptr, nullptr, 0); // Placeholder target, will be patched
          }
          ;
 
@@ -1064,11 +1098,11 @@ elseprefix : ELSE {
               // No, this jump is executed AFTER the THEN block, to skip over the ELSE block.
               // Store the quad number of THIS jump instruction.
               $$ = nextquad(); // $$ is now unsigned int
-              emit(jump, nullptr, nullptr, nullptr); // Placeholder target, will be patched
+             emit_jump(jump, nullptr, nullptr, 0); // Placeholder target, will be patched
           }
           ;
 
-ifstmt: ifprefix stmt { // if (expr) stmt1
+ifstmt: ifprefix stmt %prec LOWER_THAN_ELSE{ // if (expr) stmt1
           // $1 is the 'unsigned int' quad number of the "false_case_jump" from ifprefix.
           // $2 is stmt1 (the "then" part, an exprVal).
 
@@ -1112,14 +1146,14 @@ whilestart: WHILE {
 ;
 
 whilecond: LP expr RP {
-    emit(if_eq, $2, newexpr_constbool(true), newexpr_constnum(nextquad() + 2));
+    emit_jump(if_eq, $2, newexpr_constbool(true), nextquad() + 2);
     $$ = nextquad();
-    emit(jump, nullptr, nullptr, nullptr);
+    emit_jump(jump, nullptr, nullptr, 0);
 }
 ;
 
 whilestmt: whilestart whilecond stmt {
-    emit(jump, nullptr, nullptr, newexpr_constnum($1));
+    emit_jump(jump, nullptr, nullptr, $1);
     patchlabel($2, nextquad());
     
     if ($3) {
@@ -1145,7 +1179,7 @@ forprefix
 
        // Simple approach like the lecture - just emit one if_eq
        unsigned jump_if_true = nextquad();
-       emit(if_eq, $6, newexpr_constbool(true), nullptr);
+       emit_jump(if_eq, $6, newexpr_constbool(true), 0);
        
        // Create lists with just this one jump
        info->true_list = newlist(jump_if_true);
@@ -1213,7 +1247,7 @@ returnstmt
 
       // Emit jump to be patched to funcend
       unsigned jump_to_funcend_quad = nextquad();
-      emit(jump, nullptr, nullptr, nullptr); // Placeholder target
+     emit_jump(jump, nullptr, nullptr, 0); // Placeholder target
 
       Symbol* current_func = contextTracker.getCurrentFunctionSymbol();
       if (current_func) {
@@ -1228,7 +1262,7 @@ returnstmt
       emit(ret, nullptr, nullptr, nullptr);
 
       unsigned jump_to_funcend_quad = nextquad();
-      emit(jump, nullptr, nullptr, nullptr);
+      emit_jump(jump, nullptr, nullptr, 0);
 
       Symbol* current_func = contextTracker.getCurrentFunctionSymbol();
       if (current_func) {
@@ -1248,7 +1282,7 @@ M:
 N : /* empty */
     {
         $$ = nextquad(); // Quad number where this jump will be emitted
-        emit(jump, nullptr, nullptr, nullptr); // Emit placeholder jump
+        emit_jump(jump, nullptr, nullptr, 0); // Emit placeholder jump
     }
     ;
 
@@ -1286,7 +1320,6 @@ int main(int argc, char *argv[]) {
         if (result != 0) {
             std::cerr << "Parser encountered an error." << std::endl;
         }else {
-           printJumpQuads();
              printQuads();
         }
     } catch (const std::exception& e) {

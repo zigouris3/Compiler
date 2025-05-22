@@ -92,7 +92,6 @@ void emit(iopcode op, expr* arg1, expr* arg2, expr* result);
 expr* emit_iftableitem(expr* e);
 expr* emit_bool(expr* e);
 expr* make_bool(expr* e);
-void printJumpQuads();
 void printQuads();
 expr* emit_relop(expr* e1, expr* e2, iopcode op);
 void free_expr(expr* e);
@@ -101,7 +100,7 @@ inline bool isTemp(expr* e) {
   return e && e->sym && e->sym->name.rfind("_t",0)==0;
 }
 expr* ensureTemp(expr* e);
-
+void emit_jump(iopcode op, expr* arg1, expr* arg2, unsigned target);
 inline expr* flattenTableChain(expr* e) {
     expr* cur = e;
     // As long as we’re looking at a “table lookup” AST node...
