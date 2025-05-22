@@ -8,21 +8,20 @@
 #include <string.h>
 #include <iostream>
 
-// Define quad_list as a vector of unsigned integers
+
 
 extern unsigned currQuad;
 extern const char* iopcodeToString[];
 
 enum iopcode {
     assign, add, sub,
-    mul, divi, mod, // Assuming 'div' in string array should be 'divi' here or vice-versa
+    mul, divi, mod,
     uminus, and_, or_,
     not_, if_eq, if_noteq,
-    // Corrected order to match your string array
-    if_less,        // Now at index 12
-    if_lesseq,      // Now at index 13
-    if_greater,     // Now at index 14
-    if_greatereq,   // Now at index 15
+    if_less,        
+    if_lesseq,      
+    if_greater,     
+    if_greatereq,   
     jump, call,
     param, ret, getretval,
     funcstart, funcend, tablecreate,
@@ -85,8 +84,6 @@ void backpatch(quad_list* list, unsigned label);
 void patchlabel(unsigned quad, unsigned label);
 unsigned nextquad();
 
-// Print a list (for debugging)
-void printList(quad_list* list);
 
 void emit(iopcode op, expr* arg1, expr* arg2, expr* result);
 expr* emit_iftableitem(expr* e);
@@ -94,12 +91,9 @@ expr* emit_bool(expr* e);
 expr* make_bool(expr* e);
 void printQuads();
 expr* emit_relop(expr* e1, expr* e2, iopcode op);
-void free_expr(expr* e);
-void init_stmt_lists(expr* e);
 inline bool isTemp(expr* e) {
   return e && e->sym && e->sym->name.rfind("_t",0)==0;
 }
-expr* ensureTemp(expr* e);
 void emit_jump(iopcode op, expr* arg1, expr* arg2, unsigned target);
 inline expr* flattenTableChain(expr* e) {
     expr* cur = e;
@@ -110,40 +104,7 @@ inline expr* flattenTableChain(expr* e) {
     }
     return cur;
 }
-inline expr* member_item(expr* lv, const std::string& name) {
-  /* 1) if lv is already a table lookup, fetch its current value */
-  lv = emit_iftableitem(lv);
-  /* 2) package it up as a new tableitem_e with the string index */
-  expr* ti = newexpr(tableitem_e);
-  ti->sym   = lv->sym;
-  ti->index = newexpr_conststring(name);
-  return ti;
-}
 
-inline void print_quad_list_with_addr_for_debug(const std::string& label, quad_list* list) {
-    std::cout << label;
-    if (!list) {
-        std::cout << "null (list addr: nullptr)" << std::endl;
-        return;
-    }
-    std::cout << "(size " << list->size() << ", list addr: " << static_cast<void*>(list) << "): ";
-    for (unsigned int q_idx : *list) {
-        std::cout << q_idx << " ";
-    }
-    std::cout << std::endl;
-}
-inline void print_quad_list_for_debug(const std::string& label, quad_list* list) {
-    std::cout << label;
-    if (!list) {
-        std::cout << "null" << std::endl;
-        return;
-    }
-    std::cout << "(size " << list->size() << "): ";
-    for (unsigned int q_idx : *list) {
-        std::cout << q_idx << " ";
-    }
-    std::cout << std::endl;
-}
 
 void check_arith(expr* e, const char* op);
 

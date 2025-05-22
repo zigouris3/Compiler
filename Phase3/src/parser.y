@@ -19,7 +19,7 @@ extern FILE* yyin;
 // Global symbol table instance
 ContextTracker contextTracker;
 SymbolTable symbolTable(contextTracker);
-struct expr *savedL;
+
 
 
 %}
@@ -96,7 +96,7 @@ struct expr *savedL;
 
 program       : stmt_list
               {
-                 //symbolTable.print();
+                //symbolTable.print();
               }
               ;
 
@@ -289,9 +289,7 @@ logical_and_expr: equality_expr { $$ = $1; } // Base case
                       // 3. Create a new temporary for the result of AND.
                       $$ = newtemp(); // Result of the 'and_' operation.
 
-                      // 4. Emit the 'and_' operation.
-                      //    emit(opcode, result, arg1, arg2) - C style
-                      //    Your emit: emit(opcode, arg1_for_quad, arg2_for_quad, result_for_quad)
+                    
                       emit(and_, lhs_bool_value, rhs_bool_value, $$);
                   }
                 ;
@@ -586,12 +584,7 @@ unary_expr
 
       // 2. Create a new temporary for the result of NOT.
       $$ = newtemp(); // This will be var_e, result of the 'not_' operation.
-                      // Lectures sometimes show boolexpr_e even for full eval,
-                      // but a simple var_e holding true/false is fine.
-
-      // 3. Emit the 'not_' operation.
-      //    emit(opcode, result, arg1, arg2)
-      //    Your emit: emit(opcode, arg1_for_quad, arg2_for_quad, result_for_quad)
+                     
       emit(not_, operand_bool_value, nullptr, $$);
     }
 
@@ -623,7 +616,7 @@ primary       : lvalue                { $$ = $1; }
               | method_call           { $$ = $1; }
               | objectdef             { $$ = $1; }
               | LP expr RP            { $$ = $2; }
-              | LP funcdef RP         { $$ = $2; } // <<< ADD THIS RULE BACK
+              | LP funcdef RP         { $$ = $2; } 
               | const                 { $$ = $1; }
               ;
 
@@ -673,9 +666,6 @@ primary       : lvalue                { $$ = $1; }
      }
    ;
 
-
-/*-------------------------*/
-/* 2) normal function call */
 /*-------------------------*/
 normal_call
   : primary LP elist RP
@@ -690,16 +680,15 @@ normal_call
          current_arg = (expr*)current_arg->nextlist;
       }
       for (auto it_arg = args_to_emit_in_reverse.rbegin(); it_arg != args_to_emit_in_reverse.rend(); ++it_arg) {
-          // MODIFIED LINE:
-          emit(param, *it_arg, nullptr, nullptr); // *it_arg (param value) now goes to quad.result
+          
+          emit(param, *it_arg, nullptr, nullptr); 
       }
 
-      // emit(call, funcAddr, nullptr, nullptr); // OLD way for call
-      emit(call, funcAddr, nullptr, nullptr);    // NEW way for call (funcAddr to quad.result)
+      
+      emit(call, funcAddr, nullptr, nullptr);    
 
       expr* result_temp = newtemp();
-      // emit(getretval, nullptr, nullptr, result); // OLD: result (temp) to quad.result - This was already correct
-      emit(getretval, nullptr, nullptr, result_temp); // result_temp (dest) still goes to quad.result
+      emit(getretval, nullptr, nullptr, result_temp); 
       $$ = result_temp;
     }
       | normal_call DOT IDENTIFIER
@@ -720,9 +709,7 @@ normal_call
  
   ;
 
-/*-------------------------*/
-/* 3) method call (obj.method(...)) */
-/*-------------------------*/
+
 method_call
  : primary DD IDENTIFIER LP elist RP
      {
@@ -734,8 +721,8 @@ method_call
 
      if (!funcAddr || !checkCallable(symbolTable, funcAddr->sym, yylineno)) YYERROR;
 
-     // Emit 'self' param first
-     if(obj) emit(param, nullptr, nullptr, obj); // MODIFIED: 'self' param, obj now goes to quad.result
+     
+     if(obj) emit(param, nullptr, nullptr, obj); 
 
      std::vector<expr*> args_to_emit_in_reverse;
      expr* current_arg = $5; // $5 is elist
@@ -744,16 +731,14 @@ method_call
          current_arg = (expr*)current_arg->nextlist;
      }
      for (auto it_arg = args_to_emit_in_reverse.rbegin(); it_arg != args_to_emit_in_reverse.rend(); ++it_arg) {
-         // MODIFIED LINE:
-         emit(param, nullptr, nullptr, *it_arg); // *it_arg (param value) now goes to quad.result
+         
+         emit(param, nullptr, nullptr, *it_arg); 
      }
-
-     // emit(call, funcAddr, nullptr, nullptr); // OLD way for call
-     emit(call, nullptr, nullptr, funcAddr);    // NEW way for call (funcAddr to quad.result)
+     
+     emit(call, nullptr, nullptr, funcAddr);   
 
      expr* result_temp = newtemp();
-     // emit(getretval, nullptr, nullptr, result); // OLD: result (temp) to quad.result - This was already correct
-     emit(getretval, nullptr, nullptr, result_temp); // result_temp (dest) still goes to quad.result
+     emit(getretval, nullptr, nullptr, result_temp); 
      $$ = result_temp;
      }
  ;
@@ -943,7 +928,7 @@ block : LAB
                     unsigned prevOffset = offsetStack.back();  // assumes you pushed it earlier
                     offsetStack.pop_back();
                     // 2) Reset the current-scope offset to that value:
-                    resetcurrscopeoffset(prevOffset);         // matches quads.cpp API :contentReference[oaicite:0]{index=0}
+                    resetcurrscopeoffset(prevOffset);     
                     // 3) When you next re-enter LOCAL space, zero its counter:
                     resetfunctionlocaloffset();
                     std::cout << "2nd scopespace in tail ANON: " << currscopespace() << "\n";  
@@ -1078,65 +1063,46 @@ idlist        : /* empty id list*/
               ;
 
 
-// NEW approach for ifstmt (without a separate ifprefix rule shown here for simplicity):
-// You might need these helper non-terminals, similar to C parser.txt
+
 ifprefix : IF LP expr RP {
              expr* condition_value = emit_bool($3); // $3 is the condition expr
-             // Emit: if_eq condition_value, true, (target for THEN part)
-             // Target for THEN part is nextquad() + 2 (to skip the JUMP for the FALSE case)
+            
              emit_jump(if_eq, condition_value, newexpr_constbool(true), nextquad() + 2);
 
-             // Emit: jump ??? (this is the jump if condition is FALSE)
-             // Store the quad number of THIS jump instruction. This is the semantic value of ifprefix.
+          
              $$ = nextquad(); // $$ is now unsigned int
             emit_jump(jump, nullptr, nullptr, 0); // Placeholder target, will be patched
          }
          ;
 
 elseprefix : ELSE {
-              // This jump is for skipping the ELSE block if the THEN block was executed.
-              // No, this jump is executed AFTER the THEN block, to skip over the ELSE block.
-              // Store the quad number of THIS jump instruction.
+            
               $$ = nextquad(); // $$ is now unsigned int
              emit_jump(jump, nullptr, nullptr, 0); // Placeholder target, will be patched
           }
           ;
 
-ifstmt: ifprefix stmt %prec LOWER_THAN_ELSE{ // if (expr) stmt1
-          // $1 is the 'unsigned int' quad number of the "false_case_jump" from ifprefix.
-          // $2 is stmt1 (the "then" part, an exprVal).
+ifstmt: ifprefix stmt %prec LOWER_THAN_ELSE{ 
+      
 
           // Patch the "false_case_jump" to jump to the instruction AFTER stmt1.
           patchlabel($1, nextquad());
 
           // If 'ifstmt' needs to propagate a nextlist (e.g. from $2):
-          $$ = $2; // Pass through stmt's properties (like nextlist)
-                  // If $2 (stmt) correctly sets its nextlist to nullptr when it's self-contained.
-                  // Or, if ifstmt has no further role in control flow lists:
-          // $$ = newexpr(nil_e);
-          // $$->nextlist = nullptr;
+          $$ = $2; 
+          
         }
       | ifprefix stmt elseprefix stmt { // if (expr) stmt1 else stmt2
-          // $1 is the 'unsigned int' "false_case_jump_quad" from ifprefix.
-          // $2 is stmt1 (the "then" part, an exprVal).
-          // $3 is the 'unsigned int' "skip_else_block_jump_quad" from elseprefix.
-          // $4 is stmt2 (the "else" part, an exprVal).
+         
 
-          // Patch "false_case_jump" ($1) to target the start of the ELSE part.
-          // The ELSE part (stmt2) starts immediately after the skip_else_block_jump_quad ($3).
           patchlabel($1, $3 + 1);
 
           // Patch "skip_else_block_jump_quad" ($3) to target instruction AFTER stmt2.
           patchlabel($3, nextquad());
 
-          // Determine the nextlist for the entire if-else.
-          // For full evaluation, typically the jumps are resolved.
-          // If stmt1 or stmt2 could break/return, those are handled internally.
-          // Fall-through from stmt2 is the natural continuation.
+        
           $$ = $4; // Pass through stmt2's properties.
-                   // Or more simply if no complex list propagation:
-          // $$ = newexpr(nil_e);
-          // $$->nextlist = nullptr;
+                  
         }
       ;
 whilestart: WHILE {

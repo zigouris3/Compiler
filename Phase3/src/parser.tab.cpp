@@ -90,7 +90,7 @@ extern FILE* yyin;
 // Global symbol table instance
 ContextTracker contextTracker;
 SymbolTable symbolTable(contextTracker);
-struct expr *savedL;
+
 
 
 
@@ -1606,7 +1606,7 @@ yyreduce:
 /* Line 1455 of yacc.c  */
 #line 98 "parser.y"
     {
-                 //symbolTable.print();
+                 symbolTable.print();
               ;}
     break;
 

@@ -41,12 +41,7 @@ void check_arith(expr* e, const char* op) {
     }
 }
 
-expr* ensureTemp(expr* e) {
-  if (isTemp(e)) return e;
-  expr* tmp = newtemp();
-  emit(assign, e, nullptr, tmp);
-  return tmp;
-}
+
 // Create a fresh expression node
 expr* newexpr(expr_t type) {
     expr* e = new expr();
@@ -76,11 +71,7 @@ quad_list* newlist(unsigned quad) {
     return list;
 }
 
-void init_stmt_lists(expr* e) {
-    if (!e) return;
-    if (!e->breaklist) e->breaklist = nullptr;
-    if (!e->continuelist) e->continuelist = nullptr;
-}
+
 
 quad_list* merge(quad_list* list1, quad_list* list2) {
 
@@ -365,19 +356,7 @@ quad* getquad(unsigned index) {
     return nullptr; // Or throw error
 }
 
-// Print a list (for debugging)
-void printList(quad_list* list) {
-    if (!list) {
-        std::cout << "null list" << std::endl;
-        return;
-    }
-    
-    std::cout << "List: ";
-    for (unsigned quad_idx : *list) {
-        std::cout << quad_idx << " ";
-    }
-    std::cout << std::endl;
-}
+
 
 static void printOperand(expr* e, std::ostream& out) {
     if (!e) {
@@ -481,21 +460,3 @@ void printQuads() {
 }
 
 
-
-// Add this to your quads.cpp file
-void free_expr(expr* e) {
-    if (!e) return;
-    
-    // Free the lists
-    delete e->truelist;
-    delete e->falselist;
-    delete e->nextlist;
-    delete e->breaklist;
-    delete e->continuelist;
-    
-    // Don't delete e->sym or e->index as they might be shared
-    
-    delete e;
-}
-
-// Call this when done with an expression
