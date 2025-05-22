@@ -549,7 +549,7 @@ static const yytype_uint16 yyrline[] =
      715,   719,   726,   743,   752,   769,   786,   790,   804,   810,
      823,   831,   830,   859,   893,   924,   956,   981,   993,  1006,
     1007,  1008,  1009,  1010,  1011,  1015,  1017,  1026,  1040,  1053,
-    1062,  1076,  1099,  1118,  1164,  1190,  1232,  1252,  1270,  1276
+    1062,  1076,  1099,  1118,  1164,  1182,  1226,  1246,  1264,  1270
 };
 #endif
 
@@ -3035,24 +3035,17 @@ yyreduce:
 /* Line 1455 of yacc.c  */
 #line 1165 "parser.y"
     {
-       /* $5 = M marker (quad before evaluating expr) */
-       /* $6 = raw condition expr */
        ForPrefixInfo* info = new ForPrefixInfo();
        info->cond_start_label = (yyvsp[(5) - (7)].quad);
 
-       /* If it isn’t already a boolean‐expr, force it into one */
-       expr* cond = (yyvsp[(6) - (7)].exprVal);
-       if (cond->type != boolexpr_e
-           || !cond->truelist
-           || !cond->falselist) {
-         cond = make_bool(cond);
-       }
-       /* Grab its true/false lists */
-       info->true_list  = cond->truelist;
-       info->false_list = cond->falselist;
-       /* Null them out so cond won’t double‐free */
-       cond->truelist = cond->falselist = nullptr;
-
+       // Simple approach like the lecture - just emit one if_eq
+       unsigned jump_if_true = nextquad();
+       emit(if_eq, (yyvsp[(6) - (7)].exprVal), newexpr_constbool(true), nullptr);
+       
+       // Create lists with just this one jump
+       info->true_list = newlist(jump_if_true);
+       info->false_list = nullptr; // Will be handled by N1
+       
        (yyval.forPrefixInfoVal) = info;
      ;}
     break;
@@ -3060,7 +3053,7 @@ yyreduce:
   case 95:
 
 /* Line 1455 of yacc.c  */
-#line 1196 "parser.y"
+#line 1188 "parser.y"
     {
        unsigned N1 = (yyvsp[(2) - (7)].quad);
        unsigned N2 = (yyvsp[(5) - (7)].quad);
@@ -3071,6 +3064,11 @@ yyreduce:
        backpatch(prefix->true_list, N2 + 1);
 
        /* 2) false‐exit → nextquad() (fall‐through past loop) */
+       /* Add this missing line: */
+       backpatch(prefix->false_list, nextquad());
+       
+       /* The N1 jump is redundant when using make_bool, but we still need to patch it
+          to avoid unpatched jumps. Point it to the same place as false_list: */
        patchlabel(N1, nextquad());
 
        /* 3) loop‐back → re‐evaluate at cond_start_label (M) */
@@ -3090,7 +3088,6 @@ yyreduce:
        delete prefix->false_list;
        delete prefix;
 
-       /* produce a no‐op “nil” stmt */
        (yyval.exprVal) = newexpr(nil_e);
        (yyval.exprVal)->nextlist = nullptr;
      ;}
@@ -3099,7 +3096,7 @@ yyreduce:
   case 96:
 
 /* Line 1455 of yacc.c  */
-#line 1233 "parser.y"
+#line 1227 "parser.y"
     {
       if (!contextTracker.isInFunction()) { yyerror("Return outside function"); YYERROR; }
       expr* return_value_expr = (yyvsp[(2) - (3)].exprVal);
@@ -3124,7 +3121,7 @@ yyreduce:
   case 97:
 
 /* Line 1455 of yacc.c  */
-#line 1253 "parser.y"
+#line 1247 "parser.y"
     {
       if (!contextTracker.isInFunction()) { yyerror("Return outside function"); YYERROR; }
       emit(ret, nullptr, nullptr, nullptr);
@@ -3144,7 +3141,7 @@ yyreduce:
   case 98:
 
 /* Line 1455 of yacc.c  */
-#line 1270 "parser.y"
+#line 1264 "parser.y"
     {
     (yyval.quad) = nextquad();
   ;}
@@ -3153,7 +3150,7 @@ yyreduce:
   case 99:
 
 /* Line 1455 of yacc.c  */
-#line 1276 "parser.y"
+#line 1270 "parser.y"
     {
         (yyval.quad) = nextquad(); // Quad number where this jump will be emitted
         emit(jump, nullptr, nullptr, nullptr); // Emit placeholder jump
@@ -3163,7 +3160,7 @@ yyreduce:
 
 
 /* Line 1455 of yacc.c  */
-#line 3167 "parser.tab.cpp"
+#line 3164 "parser.tab.cpp"
       default: break;
     }
   YY_SYMBOL_PRINT ("-> $$ =", yyr1[yyn], &yyval, &yyloc);
@@ -3375,7 +3372,7 @@ yyreturn:
 
 
 /* Line 1675 of yacc.c  */
-#line 1283 "parser.y"
+#line 1277 "parser.y"
 
 
 void yyerror(const char* msg) {

@@ -1163,32 +1163,24 @@ whilestmt   : whilestart LP expr RP M stmt {
 forprefix
    : FOR LP elist SEMI M expr SEMI
      {
-       /* $5 = M marker (quad before evaluating expr) */
-       /* $6 = raw condition expr */
        ForPrefixInfo* info = new ForPrefixInfo();
        info->cond_start_label = $5;
 
-       /* If it isn’t already a boolean‐expr, force it into one */
-       expr* cond = $6;
-       if (cond->type != boolexpr_e
-           || !cond->truelist
-           || !cond->falselist) {
-         cond = make_bool(cond);
-       }
-       /* Grab its true/false lists */
-       info->true_list  = cond->truelist;
-       info->false_list = cond->falselist;
-       /* Null them out so cond won’t double‐free */
-       cond->truelist = cond->falselist = nullptr;
-
+       // Simple approach like the lecture - just emit one if_eq
+       unsigned jump_if_true = nextquad();
+       emit(if_eq, $6, newexpr_constbool(true), nullptr);
+       
+       // Create lists with just this one jump
+       info->true_list = newlist(jump_if_true);
+       info->false_list = nullptr; // Will be handled by N1
+       
        $$ = info;
      }
-   ;
 
 /* forstmt: N1=false-exit, N2=loop-back, N3=closure */
  forstmt
    : forprefix 
-     N           /* N1: placeholder for “false‐exit” */
+     N           /* N1: placeholder for "false‐exit" - but not needed with make_bool */
      elist RP
      N           /* N2: jump‐back into body */
      stmt
@@ -1203,6 +1195,11 @@ forprefix
        backpatch(prefix->true_list, N2 + 1);
 
        /* 2) false‐exit → nextquad() (fall‐through past loop) */
+       /* Add this missing line: */
+       backpatch(prefix->false_list, nextquad());
+       
+       /* The N1 jump is redundant when using make_bool, but we still need to patch it
+          to avoid unpatched jumps. Point it to the same place as false_list: */
        patchlabel(N1, nextquad());
 
        /* 3) loop‐back → re‐evaluate at cond_start_label (M) */
@@ -1222,12 +1219,9 @@ forprefix
        delete prefix->false_list;
        delete prefix;
 
-       /* produce a no‐op “nil” stmt */
        $$ = newexpr(nil_e);
        $$->nextlist = nullptr;
      }
-   ;
-
 returnstmt
   : RETURN expr SEMI
     {
