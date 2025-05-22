@@ -50,7 +50,8 @@ struct expr *savedL;
 %type <quad> whilestart 
 %type <quad> M N
 %type <quad> ifprefix elseprefix
-%type <quad> while_condition_test
+%type <quad> whilecond
+
 
 %type <intval>   funcbody
 
@@ -1097,67 +1098,34 @@ ifstmt: ifprefix stmt { // if (expr) stmt1
         }
       ;
 whilestart: WHILE {
-              contextTracker.enterLoop();
-              $$ = nextquad(); // $$ ($1) = L_COND_START: Quad address BEFORE condition evaluation
-            }
-            ;
+    contextTracker.enterLoop();
+    $$ = nextquad();
+}
+;
 
-while_condition_test : LP expr RP {
-                           // $2 is the condition expr
-                           expr* condition_value = emit_bool($2); // Fully evaluate condition to _tX
+whilecond: LP expr RP {
+    emit(if_eq, $2, newexpr_constbool(true), newexpr_constnum(nextquad() + 2));
+    $$ = nextquad();
+    emit(jump, nullptr, nullptr, nullptr);
+}
+;
 
-                           // If condition_value is true, we fall through to the body.
-                           // If condition_value is false, we jump past the body.
-                           // Emit: IF_EQ condition_value, false, JUMP L_LOOP_END
-                           // (or IF_NEQ condition_value, true, JUMP L_LOOP_END)
-                           $$ = nextquad(); // This will be the quad of the JUMP if condition is false
-                           emit(if_eq, condition_value, newexpr_constbool(false), /* Target unknown yet */ nullptr);
-                       }
-                       ;
-
-whilestmt   : whilestart LP expr RP M stmt {
-                unsigned condition_start_label = $1;
-                expr* condition_expr_raw = $3;
-                unsigned body_start_label = $5;
-                expr* body_stmt_details = $6;
-
-                expr* condition_as_boolexpr;
-                if (condition_expr_raw->type == boolexpr_e) { // Already has lists
-                    condition_as_boolexpr = condition_expr_raw;
-                } else { // Needs to be converted to short-circuit form
-                    condition_as_boolexpr = make_bool(condition_expr_raw);
-                }
-                // Quads for condition_as_boolexpr (e.g. its if_eq/jump from make_bool) are now emitted.
-
-                backpatch(condition_as_boolexpr->truelist, body_start_label);
-
-                emit(jump, nullptr, nullptr, newexpr_constnum(condition_start_label)); // Loop back
-
-                unsigned loop_exit_label = nextquad();
-                backpatch(condition_as_boolexpr->falselist, loop_exit_label);
-
-                if (body_stmt_details) {
-                    backpatch(body_stmt_details->breaklist, loop_exit_label);
-                    backpatch(body_stmt_details->continuelist, condition_start_label);
-                    // Important: Clean up lists from body_stmt_details if they are dynamically allocated
-                    // and not automatically handled by exprVal destructor (if any)
-                    delete body_stmt_details->breaklist; body_stmt_details->breaklist = nullptr;
-                    delete body_stmt_details->continuelist; body_stmt_details->continuelist = nullptr;
-                }
-                // Clean up lists from condition_as_boolexpr if make_bool created new ones
-                if (condition_as_boolexpr != condition_expr_raw) {
-                    delete condition_as_boolexpr->truelist;
-                    delete condition_as_boolexpr->falselist;
-                    // delete condition_as_boolexpr; // If make_bool always returns a new expr
-                }
-
-
-                $$ = newexpr(nil_e);
-                $$->nextlist = nullptr; // Loop has handled its own exit.
-                contextTracker.exitLoop();
-            }
-            ;
-
+whilestmt: whilestart whilecond stmt {
+    emit(jump, nullptr, nullptr, newexpr_constnum($1));
+    patchlabel($2, nextquad());
+    
+    if ($3) {
+        backpatch($3->breaklist, nextquad());
+        backpatch($3->continuelist, $1);
+        delete $3->breaklist; $3->breaklist = nullptr;
+        delete $3->continuelist; $3->continuelist = nullptr;
+    }
+    
+    contextTracker.exitLoop();
+    $$ = newexpr(nil_e);
+    $$->nextlist = nullptr;
+}
+;
             
 /* forprefix: record where the test lives, emit a single if_eq */
 forprefix
