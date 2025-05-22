@@ -31,6 +31,7 @@ struct expr *savedL;
     struct Symbol* sym;
     struct expr* exprVal;
     unsigned int quad;  
+    struct ForPrefixInfo* forPrefixInfoVal;
     
 }
 
@@ -47,7 +48,7 @@ struct expr *savedL;
 %type <exprVal> expr primary normal_call method_call lvalue funcdef const
 %type <exprVal> stmt stmt_list block ifstmt whilestmt forstmt returnstmt objectdef term
 %type <quad> whilestart 
-%type <quad> M
+%type <quad> M N
 %type <quad> ifprefix elseprefix
 %type <quad> while_condition_test
 
@@ -68,6 +69,8 @@ struct expr *savedL;
 %type <exprVal> additive_expr
 %type <exprVal> multiplicative_expr
 %type <exprVal> unary_expr
+%type <forPrefixInfoVal> forprefix
+
 
 
 
@@ -876,9 +879,9 @@ block : LAB
                   contextTracker.exitFunction();
                   symbolTable.exitScope(true);   // ← must match the enterScope(true)
 
-                  // 4) Now backpatch all those "skip-rest-of-body" jumps
-                  backpatch(func_s->returnExitList, nextquad());
-
+                  unsigned func_end_quad = nextquad(); // Quad where FUNCEND will be emitted
+                  backpatch(func_s->returnExitList, func_end_quad); // Patch all returns to jump HERE
+                  delete func_s->returnExitList; func_s->returnExitList = nullptr; // Clean up
                   // 5) Finally emit the FUNCEND and patch the original jump-over
                   emit(funcend, nullptr, nullptr, newexpr_conststring(func_s->name));
                   patchlabel(func_s->aux_quad_val, nextquad());
@@ -905,7 +908,9 @@ block : LAB
                     exitscopespace();
                     contextTracker.exitFunction();
                     symbolTable.exitScope(true);
-                     backpatch(func_s->returnExitList, nextquad());
+                    unsigned func_end_quad = nextquad(); // Quad where FUNCEND will be emitted
+                    backpatch(func_s->returnExitList, func_end_quad); // Patch all returns to jump HERE
+                    delete func_s->returnExitList; func_s->returnExitList = nullptr; // Clean up
                     emit(funcend, nullptr, nullptr, newexpr_conststring(func_s->name));
                     patchlabel(func_s->aux_quad_val, nextquad());
 
@@ -1110,123 +1115,153 @@ while_condition_test : LP expr RP {
                        }
                        ;
 
-whilestmt   : whilestart          // $1 = L_COND_START
-              while_condition_test // $2 = quad of "JUMP if condition is FALSE"
-              M                   // $3 = L_BODY_START (target if condition was true / fall-through)
-              stmt                // $4 = body
-    {
-        // $1 = Label to jump to for re-evaluating condition (start of while_condition_test's expr)
-        // $2 = Quad number of the "if_eq condition_val, false, JUMP L_LOOP_END"
-        // $3 = Label for the start of the body. The 'if_eq' implicitly falls through to here if cond true.
-        // $4 = The body statement structure
+whilestmt   : whilestart LP expr RP M stmt {
+                unsigned condition_start_label = $1;
+                expr* condition_expr_raw = $3;
+                unsigned body_start_label = $5;
+                expr* body_stmt_details = $6;
 
-        // After body ($4), jump back to the start of the condition ($1)
-        emit(jump, nullptr, nullptr, newexpr_constnum($1));
+                expr* condition_as_boolexpr;
+                if (condition_expr_raw->type == boolexpr_e) { // Already has lists
+                    condition_as_boolexpr = condition_expr_raw;
+                } else { // Needs to be converted to short-circuit form
+                    condition_as_boolexpr = make_bool(condition_expr_raw);
+                }
+                // Quads for condition_as_boolexpr (e.g. its if_eq/jump from make_bool) are now emitted.
 
-        // Now, patch the forward jump from while_condition_test ($2).
-        // Its target is L_LOOP_END, which is the current nextquad().
-        unsigned loop_exit_label = nextquad();
-        patchlabel($2, loop_exit_label); // Patch the JUMP_IF_FALSE from $2
+                backpatch(condition_as_boolexpr->truelist, body_start_label);
 
-        // Patch break and continue from the body ($4)
-        if ($4) { // stmt might be empty or just a semicolon
-            backpatch($4->breaklist, loop_exit_label);    // Breaks go to after the loop
-            backpatch($4->continuelist, $1);              // Continues go to start of condition
-        }
+                emit(jump, nullptr, nullptr, newexpr_constnum(condition_start_label)); // Loop back
 
-        $$ = newexpr(nil_e);
-        $$->nextlist = nullptr; // While loop handles its own exits.
-                                // The "exit list" was the jump from $2, which is now patched.
+                unsigned loop_exit_label = nextquad();
+                backpatch(condition_as_boolexpr->falselist, loop_exit_label);
 
-        contextTracker.exitLoop();
-    }
-    ;
-    
-forstmt: FOR LP elist SEMI 
-         M         /* Position 5 marker for condition */
-         expr SEMI 
-         {
-             // Make sure the condition is a boolean expression
-             if ($6->type != boolexpr_e) {
-                 $6 = make_bool($6);
-             }
-         }      /* This embedded action is position 8 */
-         M         /* Position 9 marker for update */
-         elist RP 
-         {
-            contextTracker.enterLoop();  // Enter loop context BEFORE processing stmt
-         }      /* This embedded action is position 12 */
-         M         /* Position 13 marker for stmt */
-         stmt {
-    // First elist is the initialization - already executed
-    
-    // M after initialization is the start of the condition ($5)
-    
-    // If expr is true, jump to stmt ($13 now)
-    backpatch($6->truelist, $13);
-    
-    // After stmt, jump to the update (elist2) ($9)
-    backpatch($14->nextlist, $9);  // $14 is the stmt
-    
-    // After update, jump back to condition
-    emit(jump, nullptr, nullptr, newexpr_constnum($5));
-    
-    // If expr is false, exit loop
-    $$ = newexpr(nil_e);
-    $$->nextlist = $6->falselist;
-    
-    // Handle break and continue
-    if ($14->breaklist && !$14->breaklist->empty()) {  // $14 is the stmt
-        $$->nextlist = merge($$->nextlist, $14->breaklist);
-    }
-    
-    if ($14->continuelist && !$14->continuelist->empty()) {  // $14 is the stmt
-        backpatch($14->continuelist, $9);
-    }
-    
-    contextTracker.exitLoop();  // Exit loop context AFTER processing stmt
-}
+                if (body_stmt_details) {
+                    backpatch(body_stmt_details->breaklist, loop_exit_label);
+                    backpatch(body_stmt_details->continuelist, condition_start_label);
+                    // Important: Clean up lists from body_stmt_details if they are dynamically allocated
+                    // and not automatically handled by exprVal destructor (if any)
+                    delete body_stmt_details->breaklist; body_stmt_details->breaklist = nullptr;
+                    delete body_stmt_details->continuelist; body_stmt_details->continuelist = nullptr;
+                }
+                // Clean up lists from condition_as_boolexpr if make_bool created new ones
+                if (condition_as_boolexpr != condition_expr_raw) {
+                    delete condition_as_boolexpr->truelist;
+                    delete condition_as_boolexpr->falselist;
+                    // delete condition_as_boolexpr; // If make_bool always returns a new expr
+                }
 
- // In your .y file
+
+                $$ = newexpr(nil_e);
+                $$->nextlist = nullptr; // Loop has handled its own exit.
+                contextTracker.exitLoop();
+            }
+            ;
+
+            
+/* forprefix: record where the test lives, emit a single if_eq */
+forprefix
+   : FOR LP elist SEMI M expr SEMI
+     {
+       /* $5 = M marker (quad before evaluating expr) */
+       /* $6 = raw condition expr */
+       ForPrefixInfo* info = new ForPrefixInfo();
+       info->cond_start_label = $5;
+
+       /* If it isn’t already a boolean‐expr, force it into one */
+       expr* cond = $6;
+       if (cond->type != boolexpr_e
+           || !cond->truelist
+           || !cond->falselist) {
+         cond = make_bool(cond);
+       }
+       /* Grab its true/false lists */
+       info->true_list  = cond->truelist;
+       info->false_list = cond->falselist;
+       /* Null them out so cond won’t double‐free */
+       cond->truelist = cond->falselist = nullptr;
+
+       $$ = info;
+     }
+   ;
+
+/* forstmt: N1=false-exit, N2=loop-back, N3=closure */
+ forstmt
+   : forprefix 
+     N           /* N1: placeholder for “false‐exit” */
+     elist RP
+     N           /* N2: jump‐back into body */
+     stmt
+     N           /* N3: closure jump back to update */
+     {
+       unsigned N1 = $2;
+       unsigned N2 = $5;
+       unsigned N3 = $7;
+       ForPrefixInfo* prefix = $1;
+
+       /* 1) true‐branch → start of body = (N2 + 1) */
+       backpatch(prefix->true_list, N2 + 1);
+
+       /* 2) false‐exit → nextquad() (fall‐through past loop) */
+       patchlabel(N1, nextquad());
+
+       /* 3) loop‐back → re‐evaluate at cond_start_label (M) */
+       patchlabel(N2, prefix->cond_start_label);
+
+       /* 4) closure → after the false‐exit quad (N1 + 1) */
+       patchlabel(N3, N1 + 1);
+
+       /* 5) break/continue inside the body */
+       if ($6) {
+         backpatch($6->breaklist,    nextquad());
+         backpatch($6->continuelist, N1 + 1);
+       }
+
+       /* clean up */
+       delete prefix->true_list;
+       delete prefix->false_list;
+       delete prefix;
+
+       /* produce a no‐op “nil” stmt */
+       $$ = newexpr(nil_e);
+       $$->nextlist = nullptr;
+     }
+   ;
 
 returnstmt
   : RETURN expr SEMI
     {
-      if (!contextTracker.isInFunction()) {
-        yyerror("Return statement outside of function"); // Simplified error
-        YYERROR;
-      }
-
-      // Evaluate the expression. If it's boolean, it might have true/false lists.
-      // For a return statement, we need its actual value.
+      if (!contextTracker.isInFunction()) { yyerror("Return outside function"); YYERROR; }
       expr* return_value_expr = $2;
       if (return_value_expr && return_value_expr->type == boolexpr_e) {
-          // If it's a boolean expression from short-circuiting,
-          // resolve it to true/false value in a temp.
           return_value_expr = emit_bool(return_value_expr);
       }
-      // ensureTemp can also be used if you want to guarantee it's in a temp
-      // or handle constants appropriately.
-      // For now, let's assume return_value_expr (or emit_bool's result) is suitable.
+      emit(ret, nullptr, nullptr, return_value_expr); // Return value in q.result
 
+      // Emit jump to be patched to funcend
+      unsigned jump_to_funcend_quad = nextquad();
+      emit(jump, nullptr, nullptr, nullptr); // Placeholder target
 
-      // Emit the return instruction.
-      // The return value expression should be passed as the 'result_param'
-      // to your emit function if you want it to appear in the 'RESULT' column.
-      emit(ret, nullptr, nullptr, return_value_expr);
-
-      $$ = newexpr(nil_e); // returnstmt itself doesn't have a 'nextlist' for fall-through
+      Symbol* current_func = contextTracker.getCurrentFunctionSymbol();
+      if (current_func) {
+          if (!current_func->returnExitList) current_func->returnExitList = new quad_list();
+          current_func->returnExitList->push_back(jump_to_funcend_quad);
+      } else { yyerror("Internal: No current function for return"); }
+      $$ = newexpr(nil_e);
     }
   | RETURN SEMI
     {
-      if (!contextTracker.isInFunction()) {
-        yyerror("Return statement outside of function");
-        YYERROR;
-      }
-
-      // Emit return with no value (nullptr for the result expression)
+      if (!contextTracker.isInFunction()) { yyerror("Return outside function"); YYERROR; }
       emit(ret, nullptr, nullptr, nullptr);
 
+      unsigned jump_to_funcend_quad = nextquad();
+      emit(jump, nullptr, nullptr, nullptr);
+
+      Symbol* current_func = contextTracker.getCurrentFunctionSymbol();
+      if (current_func) {
+          if (!current_func->returnExitList) current_func->returnExitList = new quad_list();
+          current_func->returnExitList->push_back(jump_to_funcend_quad);
+      } else { yyerror("Internal: No current function for return"); }
       $$ = newexpr(nil_e);
     }
   ;
@@ -1236,6 +1271,13 @@ M:
     $$ = nextquad();
   }
 ;
+
+N : /* empty */
+    {
+        $$ = nextquad(); // Quad number where this jump will be emitted
+        emit(jump, nullptr, nullptr, nullptr); // Emit placeholder jump
+    }
+    ;
 
 
 %%

@@ -60,10 +60,10 @@ struct quad {
     unsigned line;
 };
 
-struct for_prefix_info {
-    unsigned  cond_start_label; // M1
-    quad_list* true_list;       // From E2
-    quad_list* false_list;      // From E2
+struct ForPrefixInfo {
+    unsigned        cond_start_label; // M marker
+    quad_list*      true_list;        // cond‐true backpatch list
+    quad_list*      false_list;       // cond‐false backpatch list
 };
 
 expr* lvalue_expr(Symbol* sym);
