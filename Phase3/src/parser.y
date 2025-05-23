@@ -15,12 +15,32 @@ void yyerror(const char* msg);
 extern int yylex(void);
 extern int yyparse();
 extern FILE* yyin;
-
+static std::vector<std::vector<unsigned>> pendingJumpStack(1);
 // Global symbol table instance
 ContextTracker contextTracker;
 SymbolTable symbolTable(contextTracker);
 
+expr* context_convert_expr(expr* e, bool need_concrete_value) {
+    if (!e) return e;
+    
+    if (need_concrete_value && e->type == boolexpr_e && 
+        (e->truelist || e->falselist)) {
+        return emit_bool(e);
+    }
+    
+    return e;
+}
+inline void addPendingJump(unsigned q) {
+    pendingJumpStack.back().push_back(q);
+}
 
+inline void flushPendingFuncJumps() {
+    auto &v = pendingJumpStack.back();
+    if (v.empty()) return;
+    unsigned target = nextquad();
+    for (unsigned q : v) patchlabel(q, target);
+    v.clear();
+}
 
 %}
 
@@ -46,7 +66,7 @@ SymbolTable symbolTable(contextTracker);
 
 
 %type <exprVal> expr primary normal_call method_call lvalue funcdef const
-%type <exprVal> stmt stmt_list block ifstmt whilestmt forstmt returnstmt objectdef term
+%type <exprVal> stmt stmt_list block ifstmt whilestmt forstmt returnstmt objectdef term nonfunc_stmt
 %type <quad> whilestart 
 %type <quad> M N
 %type <quad> ifprefix elseprefix
@@ -79,6 +99,7 @@ SymbolTable symbolTable(contextTracker);
 %right ASSIGN 
 %left OR
 %left AND
+%right NOT 
 %nonassoc EQUAL NEQUAL
 %nonassoc GT GTE LT LTE
 %nonassoc LOWER_THAN_ELSE
@@ -125,7 +146,23 @@ stmt_list     : stmt M stmt_list
               }
               ;
 
-stmt          : expr SEMI {
+stmt
+  : nonfunc_stmt              { $$ = $1; }
+  | funcdef {
+                resettemp();
+                $$ = newexpr(nil_e);  // Function definitions don't need a nextlist
+                if (!$$->breaklist) $$->breaklist = nullptr;
+                  if (!$$->continuelist) $$->continuelist = nullptr;
+              }
+  ;
+
+nonfunc_stmt          :  
+                expr SEMI {
+                  expr* tmp = ensure_bool_expr($1);   /* creates lists if needed      */
+                  emit_bool(tmp);                     /* collapses lists into a temp  */
+
+                  /* 2) now patch the pending skips; nextquad() is already advanced */
+                  flushPendingFuncJumps();
                   resettemp();
                   $$ = newexpr(nil_e);
                   $$->breaklist = nullptr;
@@ -134,23 +171,27 @@ stmt          : expr SEMI {
                 }
                 | ifstmt {
                   resettemp();
+                   flushPendingFuncJumps();
                   $$ = $1;  // Pass through the nextlist from ifstmt
                   if (!$$->breaklist) $$->breaklist = nullptr;
                   if (!$$->continuelist) $$->continuelist = nullptr;
                 }
                 | whilestmt {
                   resettemp();
+                   flushPendingFuncJumps();
                   $$ = $1;  // Pass through the nextlist from whilestmt
                   if (!$$->breaklist) $$->breaklist = nullptr;
                   if (!$$->continuelist) $$->continuelist = nullptr;
                 }
                 | forstmt {
                   resettemp();
+                   flushPendingFuncJumps();
                   $$ = $1;  // Pass through the nextlist from forstmt
                   if (!$$->breaklist) $$->breaklist = nullptr;
                   if (!$$->continuelist) $$->continuelist = nullptr;
                 }
                 | returnstmt {
+                   flushPendingFuncJumps();
                   $$ = newexpr(nil_e);  // No nextlist needed for return
                   if (!$$->breaklist) $$->breaklist = nullptr;
                   if (!$$->continuelist) $$->continuelist = nullptr;
@@ -158,6 +199,7 @@ stmt          : expr SEMI {
               | BREAK SEMI
               {
                 resettemp();
+                 flushPendingFuncJumps();
                   if (!contextTracker.isInLoop()) {
                       std::cerr << "Error at line " << yylineno << ": 'break' statement must be inside a loop" << std::endl;
                       YYERROR;
@@ -170,6 +212,7 @@ stmt          : expr SEMI {
               | CONTINUE SEMI
               {
                 resettemp();
+                 flushPendingFuncJumps();
                   if (!contextTracker.isInLoop()) {
                       std::cerr << "Error at line " << yylineno << ": 'continue' statement must be inside a loop" << std::endl;
                       YYERROR;
@@ -181,18 +224,15 @@ stmt          : expr SEMI {
               }
                | block {
                 resettemp();
+                 flushPendingFuncJumps();
                 $$ = $1;  // Pass through the nextlist from block
                 if (!$$->breaklist) $$->breaklist = nullptr;
                   if (!$$->continuelist) $$->continuelist = nullptr;
               }
-              | funcdef {
-                resettemp();
-                $$ = newexpr(nil_e);  // Function definitions don't need a nextlist
-                if (!$$->breaklist) $$->breaklist = nullptr;
-                  if (!$$->continuelist) $$->continuelist = nullptr;
-              }
+              
               | SEMI {
                 resettemp();
+                 flushPendingFuncJumps();
                 $$ = newexpr(nil_e);  // Empty statements don't need a nextlist
                 if (!$$->breaklist) $$->breaklist = nullptr;
                   if (!$$->continuelist) $$->continuelist = nullptr;
@@ -205,188 +245,148 @@ expr          : assign_expr_val   { $$ = $1; }
 assign_expr_val
   : lvalue ASSIGN expr
     {
-      // 1. Ensure LHS is assignable
+       flushPendingFuncJumps();          /* ← add this line */
       if (!checkAssignable(symbolTable, $1->sym, yylineno)) {
         YYERROR;
       }
       
-
-      // 2. Evaluate the RHS (and fold bools)
+      // Convert boolean expressions with lists to concrete values
       expr* rhs_evaluated = $3;
-       if (rhs_evaluated && rhs_evaluated->type == tableitem_e) {
+      if (rhs_evaluated && rhs_evaluated->type == tableitem_e) {
         rhs_evaluated = emit_iftableitem(rhs_evaluated); 
-      }else if (rhs_evaluated && rhs_evaluated->type == boolexpr_e) {
-        rhs_evaluated = emit_bool(rhs_evaluated);
+      } else if (rhs_evaluated && rhs_evaluated->type == boolexpr_e && 
+                 (rhs_evaluated->truelist || rhs_evaluated->falselist)) {
+        rhs_evaluated = emit_bool(rhs_evaluated);  // Convert to concrete boolean value
       }
 
-      // 3. Null‐lhs check
+      // Rest of assignment logic remains the same...
       if (!$1) {
         yyerror("LHS of assignment is null");
         $$ = nullptr;
       }
-      // 4. TABLE‐ITEM assignment: a[b] = value
       else if ($1->type == tableitem_e) {
-        // 4a) Write into the table slot:
-        //     tablesetelem TABLEITEM INDEX VALUE
-        emit(tablesetelem,
-             $1->index,       // ARG1: the index
-             rhs_evaluated,   // ARG2: the RHS value
-             $1);             // RESULT: the table‐item expression
-
-        // 4b) Read back exactly once for chaining:
+        emit(tablesetelem, $1->index, rhs_evaluated, $1);
         expr* assign_expr = emit_iftableitem($1);
-        assign_expr->type = assignexpr_e;  // if you track that
+        assign_expr->type = assignexpr_e;
         $$ = assign_expr;
       }
-      // 5. Simple variable assignment: x = value
       else {
-        // 5a) Store value into the var
-        emit(assign,
-             rhs_evaluated,  // ARG1: the RHS
-             nullptr,
-             $1);            // RESULT: the variable
-
-        // 5b) Chain: copy the variable into a fresh temp
+        emit(assign, rhs_evaluated, nullptr, $1);
         expr* assign_expr = newexpr(assignexpr_e);
-        expr* tmp         = newtemp();
-        assign_expr->sym  = tmp->sym;
-        emit(assign,
-             $1,             // ARG1: the variable
-             nullptr,
-             assign_expr);   // RESULT: the new temp
+        expr* tmp = newtemp();
+        assign_expr->sym = tmp->sym;
+        emit(assign, $1, nullptr, assign_expr);
         $$ = assign_expr;
       }
     }
   ;
 
-
         
 
-logical_or_expr : logical_and_expr { $$ = $1; } // Base case
-                | logical_or_expr OR logical_and_expr { // No M marker; $3 is logical_and_expr
-                      // 1. Fully evaluate LHS ($1) to a boolean value in a temporary.
-                      expr* lhs_bool_value = emit_bool($1);
-
-                      // 2. Fully evaluate RHS ($3) to a boolean value in a temporary.
-                      expr* rhs_bool_value = emit_bool($3);
-
-                      // 3. Create a new temporary for the result of OR.
-                      $$ = newtemp(); // Result of the 'or_' operation.
-
-                      // 4. Emit the 'or_' operation.
-                      emit(or_, lhs_bool_value, rhs_bool_value, $$);
-                  }
-                ;
-
-logical_and_expr: equality_expr { $$ = $1; } // Base case
-                | logical_and_expr AND equality_expr { // No M marker
-                      // 1. Fully evaluate LHS ($1) to a boolean value in a temporary.
-                      expr* lhs_bool_value = emit_bool($1);
-
-                      // 2. Fully evaluate RHS ($3) to a boolean value in a temporary.
-                      expr* rhs_bool_value = emit_bool($3);
-
-                      // 3. Create a new temporary for the result of AND.
-                      $$ = newtemp(); // Result of the 'and_' operation.
-
+logical_or_expr : logical_and_expr { $$ = $1; }
+                | logical_or_expr OR 
+                  { 
+                    // Convert left operand and save state if needed
+                    $<exprVal>1 = ensure_bool_expr($1); 
+                  } 
+                  M logical_and_expr 
+                  { 
+                    // Now $1 has been converted in the mid-rule action
+                    expr* e1 = $<exprVal>1;  // Retrieve the converted left operand
+                    expr* e2 = ensure_bool_expr($5);
                     
-                      emit(and_, lhs_bool_value, rhs_bool_value, $$);
-                  }
+                    $$ = newexpr(boolexpr_e);
+                    
+                    // Create the merged lists
+                    $$->truelist = merge(e1->truelist, e2->truelist);
+                    $$->falselist = e2->falselist ? new quad_list(*e2->falselist) : nullptr;
+                    
+                    // Backpatch: if E1 is false, jump to M (start of E2 evaluation)
+                    backpatch(e1->falselist, $4);
+                    
+                    // Clean up E1's falselist since it's been consumed
+                    delete e1->falselist; 
+                    e1->falselist = nullptr;
+                }
                 ;
 
+
+
+logical_and_expr: equality_expr { $$ = $1; }
+                | logical_and_expr AND 
+                  { 
+                    // Convert left operand
+                    $<exprVal>1 = ensure_bool_expr($1); 
+                  } 
+                  M equality_expr 
+                  { 
+                    // Now $1 has been converted in the mid-rule action
+                    expr* e1 = $<exprVal>1;  // Retrieve the converted left operand
+                    expr* e2 = ensure_bool_expr($5);
+                    
+                    $$ = newexpr(boolexpr_e);
+                    
+                    // Apply short-circuit AND logic
+                    $$->truelist = e2->truelist ? new quad_list(*e2->truelist) : nullptr;
+                    $$->falselist = merge(e1->falselist, e2->falselist);
+                    
+                    // Backpatch: if E1 is true, jump to M (start of E2 evaluation)
+                    backpatch(e1->truelist, $4);
+                    
+                    // Clean up E1's truelist since it's been consumed
+                    delete e1->truelist; 
+                    e1->truelist = nullptr;
+                }
+                ;
+
+
+// Modify your relational expressions to create boolean expressions with lists
 equality_expr : relational_expr             { $$ = $1; }
-               | equality_expr EQUAL relational_expr    { // $1 == $3
-                    expr* temp_res = newtemp();
-                    // If $1 == $3 is true, jump to L_true (3 quads ahead: assignF, jump, assignT)
-                    emit_jump(if_eq, $1, $3, nextquad() + 3);
-
-                    // If false (fall through): temp_res = false
-                    emit(assign, nullptr, nullptr, temp_res);
-                    getquad(currQuad - 1)->arg1 = newexpr_constbool(false);
-
-                    // Jump to L_end (2 quads ahead: assignT, L_end itself)
-                    emit_jump(jump, nullptr, nullptr, nextquad() + 2);
-
-                    // L_true: temp_res = true
-                    emit(assign, nullptr, nullptr, temp_res);
-                    getquad(currQuad - 1)->arg1 = newexpr_constbool(true);
-
-                    // L_end: (next instruction after the if-else-like structure)
-                    $$ = temp_res;
+               | equality_expr EQUAL relational_expr    { 
+                    $$ = newexpr(boolexpr_e);
+                    $$->truelist = newlist(nextquad());
+                    $$->falselist = newlist(nextquad() + 1);
+                    emit_jump(if_eq, $1, $3, 0);     // Will be backpatched
+                    emit_jump(jump, nullptr, nullptr, 0);  // Will be backpatched
                 }
               | equality_expr NEQUAL relational_expr   {  
-                    expr* temp_res = newtemp();
-                    // If $1 != $3 is true, jump to L_true
-                    emit_jump(if_noteq, $1, $3, nextquad() + 3);
-
-                    // If false (fall through): temp_res = false
-                    emit(assign, nullptr, nullptr, temp_res);
-                    getquad(currQuad - 1)->arg1 = newexpr_constbool(false);
-
-                    // Jump to L_end
-                    emit_jump(jump, nullptr, nullptr, nextquad() + 2);
-
-                    // L_true: temp_res = true
-                    emit(assign, nullptr, nullptr, temp_res);
-                    getquad(currQuad - 1)->arg1 = newexpr_constbool(true);
-
-                    // L_end:
-                    $$ = temp_res; }
+                    $$ = newexpr(boolexpr_e);
+                    $$->truelist = newlist(nextquad());
+                    $$->falselist = newlist(nextquad() + 1);
+                    emit_jump(if_noteq, $1, $3, 0);  // Will be backpatched
+                    emit_jump(jump, nullptr, nullptr, 0);  // Will be backpatched
+                }
               ;
 
 relational_expr : additive_expr               { $$ = $1; }
                 | relational_expr LT additive_expr     { 
-                    expr* temp_res = newtemp();
-                    // If $1 < $3 is true, jump to L_true
-                    emit_jump(if_less, $1, $3, nextquad() + 3);
-
-                    emit(assign, nullptr, nullptr, temp_res); // temp_res = false
-                    getquad(currQuad - 1)->arg1 = newexpr_constbool(false);
-                    emit_jump(jump, nullptr, nullptr, nextquad() + 2); // Jump to L_end
-
-                    emit(assign, nullptr, nullptr, temp_res); // L_true: temp_res = true
-                    getquad(currQuad - 1)->arg1 = newexpr_constbool(true);
-                    // L_end:
-                    $$ = temp_res; }
+                    $$ = newexpr(boolexpr_e);
+                    $$->truelist = newlist(nextquad());
+                    $$->falselist = newlist(nextquad() + 1);
+                    emit_jump(if_less, $1, $3, 0);   // Will be backpatched
+                    emit_jump(jump, nullptr, nullptr, 0);  // Will be backpatched
+                }
                 | relational_expr LTE additive_expr    {  
-                    expr* temp_res = newtemp();
-                    // If $1 <= $3 is true, jump to L_true
-                   emit_jump(if_lesseq, $1, $3, nextquad() + 3);
-
-                    emit(assign, nullptr, nullptr, temp_res); // temp_res = false
-                    getquad(currQuad - 1)->arg1 = newexpr_constbool(false);
-                    emit_jump(jump, nullptr, nullptr, nextquad() + 2); // Jump to L_end
-
-                    emit(assign, nullptr, nullptr, temp_res); // L_true: temp_res = true
-                    getquad(currQuad - 1)->arg1 = newexpr_constbool(true);
-                    // L_end:
-                    $$ = temp_res; }
+                    $$ = newexpr(boolexpr_e);
+                    $$->truelist = newlist(nextquad());
+                    $$->falselist = newlist(nextquad() + 1);
+                    emit_jump(if_lesseq, $1, $3, 0); // Will be backpatched
+                    emit_jump(jump, nullptr, nullptr, 0);  // Will be backpatched
+                }
                 | relational_expr GT additive_expr     { 
-                    expr* temp_res = newtemp();
-                    // If $1 > $3 is true, jump to L_true
-                    emit_jump(if_greater, $1, $3, nextquad() + 3);
-
-                    emit(assign, nullptr, nullptr, temp_res); // temp_res = false
-                    getquad(currQuad - 1)->arg1 = newexpr_constbool(false);
-                    emit_jump(jump, nullptr, nullptr, nextquad() + 2); // Jump to L_end
-
-                    emit(assign, nullptr, nullptr, temp_res); // L_true: temp_res = true
-                    getquad(currQuad - 1)->arg1 = newexpr_constbool(true);
-                    // L_end:
-                    $$ = temp_res; }
+                    $$ = newexpr(boolexpr_e);
+                    $$->truelist = newlist(nextquad());
+                    $$->falselist = newlist(nextquad() + 1);
+                    emit_jump(if_greater, $1, $3, 0); // Will be backpatched
+                    emit_jump(jump, nullptr, nullptr, 0);  // Will be backpatched
+                }
                 | relational_expr GTE additive_expr    {  
-                    expr* temp_res = newtemp();
-                    // If $1 >= $3 is true, jump to L_true
-                    emit_jump(if_greatereq, $1, $3, nextquad() + 3);
-
-                    emit(assign, nullptr, nullptr, temp_res); // temp_res = false
-                    getquad(currQuad - 1)->arg1 = newexpr_constbool(false);
-                    emit_jump(jump, nullptr, nullptr, nextquad() + 2); // Jump to L_end
-
-                    emit(assign, nullptr, nullptr, temp_res); // L_true: temp_res = true
-                    getquad(currQuad - 1)->arg1 = newexpr_constbool(true);
-                    // L_end:
-                    $$ = temp_res; }
+                    $$ = newexpr(boolexpr_e);
+                    $$->truelist = newlist(nextquad());
+                    $$->falselist = newlist(nextquad() + 1);
+                    emit_jump(if_greatereq, $1, $3, 0); // Will be backpatched  
+                    emit_jump(jump, nullptr, nullptr, 0);  // Will be backpatched
+                }
                 ;
 
 additive_expr
@@ -575,37 +575,33 @@ term
   ;
 
 
-unary_expr
-  
-  : NOT unary_expr
+unary_expr : NOT unary_expr
     {
-      // 1. Fully evaluate the operand ($2) to a boolean value in a temporary.
-      expr* operand_bool_value = emit_bool($2);
-
-      // 2. Create a new temporary for the result of NOT.
-      $$ = newtemp(); // This will be var_e, result of the 'not_' operation.
-                     
-      emit(not_, operand_bool_value, nullptr, $$);
+      // First ensure the operand is a boolean expression with lists
+      expr* bool_expr = ensure_bool_expr($2);
+      
+      // For NOT, we simply swap truelist and falselist
+      $$ = newexpr(boolexpr_e);
+      $$->truelist = bool_expr->falselist;  // Swap
+      $$->falselist = bool_expr->truelist;  // Swap
+      
+      // Don't delete the lists since we're transferring ownership
+      bool_expr->truelist = nullptr;
+      bool_expr->falselist = nullptr;
     }
-
-  /* unary minus */
   | MINUS unary_expr %prec UMINUS
     {
-            expr* operand = $2;
-            if (operand && operand->type == tableitem_e) {
-                operand = emit_iftableitem(operand);
-            }
+        expr* operand = $2;
+        if (operand && operand->type == tableitem_e) {
+            operand = emit_iftableitem(operand);
+        }
 
-            // 2) now do the unary minus on that temp
-            expr* res = isTemp(operand) ? operand : newtemp();
-            emit(uminus, operand, nullptr, res);
+        expr* res = isTemp(operand) ? operand : newtemp();
+        emit(uminus, operand, nullptr, res);
 
-            // 3) produce the arithmetic‐expr node
-            $$ = newexpr(arithexpr_e);
-            $$->sym = res->sym;
+        $$ = newexpr(arithexpr_e);
+        $$->sym = res->sym;
     }
-
-  /* everything else */
   | term
     { $$ = $1; }
   ;
@@ -616,7 +612,8 @@ primary       : lvalue                { $$ = $1; }
               | method_call           { $$ = $1; }
               | objectdef             { $$ = $1; }
               | LP expr RP            { $$ = $2; }
-              | LP funcdef RP         { $$ = $2; } 
+              | LP funcdef RP         { $$ = $2;
+                                        flushPendingFuncJumps(); } 
               | const                 { $$ = $1; }
               ;
 
@@ -674,19 +671,23 @@ normal_call
       if (!funcAddr || !checkCallable(symbolTable, funcAddr->sym, yylineno)) YYERROR;
 
       std::vector<expr*> args_to_emit_in_reverse;
-      expr* current_arg = $3; // $3 is elist
+      expr* current_arg = $3;
       while(current_arg) {
+         // Convert boolean expressions to concrete values for parameters
+         if (current_arg->type == boolexpr_e && 
+            (current_arg->truelist || current_arg->falselist)) {
+            current_arg = emit_bool(current_arg);
+          }
          args_to_emit_in_reverse.push_back(current_arg);
          current_arg = (expr*)current_arg->nextlist;
       }
-      for (auto it_arg = args_to_emit_in_reverse.rbegin(); it_arg != args_to_emit_in_reverse.rend(); ++it_arg) {
-          
+      
+      for (auto it_arg = args_to_emit_in_reverse.rbegin(); 
+           it_arg != args_to_emit_in_reverse.rend(); ++it_arg) {
           emit(param, *it_arg, nullptr, nullptr); 
       }
 
-      
       emit(call, funcAddr, nullptr, nullptr);    
-
       expr* result_temp = newtemp();
       emit(getretval, nullptr, nullptr, result_temp); 
       $$ = result_temp;
@@ -870,6 +871,7 @@ block : LAB
         {
           symbolTable.exitScope();
           $$ = $3;  // Pass through the lists from stmt_list
+          
         }
       ;
 
@@ -898,12 +900,15 @@ block : LAB
                   backpatch(func_s->returnExitList, func_end_quad); // Patch all returns to jump HERE
                   delete func_s->returnExitList; func_s->returnExitList = nullptr; // Clean up
                   // 5) Finally emit the FUNCEND and patch the original jump-over
+                   flushPendingFuncJumps();   // patch jumps that belong to this function
                   emit(funcend, nullptr, nullptr, newexpr_conststring(func_s->name));
-                  patchlabel(func_s->aux_quad_val, nextquad());
+                  // patchlabel(func_s->aux_quad_val, nextquad());
 
                   expr* fe = newexpr(programfunc_e);
                   fe->sym = func_s;
                   $$ = fe;
+                 
+                  pendingJumpStack.pop_back();
               }
               | funcdef_head_anon  funcargs funcbody
                 { // Final action for anonymous function
@@ -928,12 +933,15 @@ block : LAB
                     unsigned func_end_quad = nextquad(); // Quad where FUNCEND will be emitted
                     backpatch(func_s->returnExitList, func_end_quad); // Patch all returns to jump HERE
                     delete func_s->returnExitList; func_s->returnExitList = nullptr; // Clean up
+                    flushPendingFuncJumps();
                     emit(funcend, nullptr, nullptr, newexpr_conststring(func_s->name));
-                    patchlabel(func_s->aux_quad_val, nextquad());
+                    // patchlabel(func_s->aux_quad_val, nextquad());
 
                     expr* fe = newexpr(programfunc_e);
                     fe->sym = func_s;
                     $$ = fe;
+                       // patch jumps that belong to this function
+                  pendingJumpStack.pop_back();
                 }
               ;
 
@@ -956,9 +964,12 @@ funcdef_head_named : FUNCTION IDENTIFIER
           
 
         func_sym->aux_quad_val = jump_over_body;
+        addPendingJump(jump_over_body);
 
         emit(funcstart, nullptr, nullptr, newexpr_conststring(func_sym->name));
+        pendingJumpStack.emplace_back();
         $$ = func_sym; // The semantic value of funcdef_head_named is the Symbol*
+      
     }
     ;
 
@@ -981,9 +992,12 @@ funcdef_head_anon : FUNCTION
        resetformalargoffset();
 
         func_sym->aux_quad_val = jump_over_body; // Store jump quad
+        addPendingJump(jump_over_body);
 
         emit(funcstart, nullptr, nullptr, newexpr_conststring(func_sym->name));
+        pendingJumpStack.emplace_back();
         $$ = func_sym; // The semantic value of funcdef_head_anon is the Symbol*
+        
     }
     ;
 
@@ -1040,15 +1054,14 @@ idlist        : /* empty id list*/
 
 
 ifprefix : IF LP expr RP {
-             expr* condition_value = emit_bool($3); // $3 is the condition expr
-            
-             emit_jump(if_eq, condition_value, newexpr_constbool(true), nextquad() + 2);
-
-          
-             $$ = nextquad(); // $$ is now unsigned int
-            emit_jump(jump, nullptr, nullptr, 0); // Placeholder target, will be patched
-         }
-         ;
+    // Convert expression to boolean form if needed
+    expr* condition = emit_bool($3);
+    // Now emit the if test on the concrete value
+    emit_jump(if_eq, condition, newexpr_constbool(true), nextquad() + 2);
+    $$ = nextquad();
+    emit_jump(jump, nullptr, nullptr, 0);  // Jump to else/end - will be patched
+}
+;
 
 elseprefix : ELSE {
             
@@ -1058,28 +1071,18 @@ elseprefix : ELSE {
           ;
 
 ifstmt: ifprefix stmt %prec LOWER_THAN_ELSE{ 
-      
-
-          // Patch the "false_case_jump" to jump to the instruction AFTER stmt1.
-          patchlabel($1, nextquad());
-
-          // If 'ifstmt' needs to propagate a nextlist (e.g. from $2):
-          $$ = $2; 
-          
-        }
-      | ifprefix stmt elseprefix stmt { // if (expr) stmt1 else stmt2
-         
-
-          patchlabel($1, $3 + 1);
-
-          // Patch "skip_else_block_jump_quad" ($3) to target instruction AFTER stmt2.
-          patchlabel($3, nextquad());
-
-        
-          $$ = $4; // Pass through stmt2's properties.
-                  
-        }
-      ;
+    // Patch the false jump to the end
+    patchlabel($1, nextquad());
+    $$ = $2;
+}
+| ifprefix stmt elseprefix stmt { 
+    // Patch the false jump to the else part
+    patchlabel($1, $3 + 1);
+    // Patch the else jump to the end
+    patchlabel($3, nextquad());
+    $$ = $4;
+}
+;
 whilestart: WHILE {
     contextTracker.enterLoop();
     $$ = nextquad();
@@ -1087,15 +1090,20 @@ whilestart: WHILE {
 ;
 
 whilecond: LP expr RP {
-    emit_jump(if_eq, $2, newexpr_constbool(true), nextquad() + 2);
+    // First ensure it's a boolean expression with lists
+    expr* bool_val = emit_bool($2);
+    
+    // Generate the actual while condition test
+    emit_jump(if_eq, bool_val, newexpr_constbool(true), nextquad() + 2);
     $$ = nextquad();
-    emit_jump(jump, nullptr, nullptr, 0);
+    emit_jump(jump, nullptr, nullptr, 0); // Will be patched to loop exit
 }
 ;
 
+
 whilestmt: whilestart whilecond stmt {
-    emit_jump(jump, nullptr, nullptr, $1);
-    patchlabel($2, nextquad());
+    emit_jump(jump, nullptr, nullptr, $1); // Jump back to loop start
+    patchlabel($2, nextquad()); // Patch the false exit
     
     if ($3) {
         backpatch($3->breaklist, nextquad());
@@ -1111,71 +1119,72 @@ whilestmt: whilestart whilecond stmt {
 ;
             
 /* forprefix: record where the test lives, emit a single if_eq */
-forprefix
-   : FOR LP elist SEMI M expr SEMI
-     {
-       contextTracker.enterLoop();
-       ForPrefixInfo* info = new ForPrefixInfo();
-       info->cond_start_label = $5;
-
-       // Simple approach like the lecture - just emit one if_eq
-       unsigned jump_if_true = nextquad();
-       emit_jump(if_eq, $6, newexpr_constbool(true), 0);
-       
-       // Create lists with just this one jump
-       info->true_list = newlist(jump_if_true);
-       info->false_list = nullptr; // Will be handled by N1
-       
-       $$ = info;
-     }
+forprefix : FOR LP elist SEMI M expr SEMI {
+    contextTracker.enterLoop();
+    ForPrefixInfo* info = new ForPrefixInfo();
+    info->cond_start_label = $5;
+    
+    expr* bool_val = emit_bool($6);
+    
+    // Now emit the actual test
+    emit_jump(if_eq, bool_val, newexpr_constbool(true), 0); // Will be backpatched
+    info->true_list = newlist(nextquad() - 1);
+    
+    info->false_list = newlist(nextquad());
+    emit_jump(jump, nullptr, nullptr, 0); // Will be backpatched
+    
+    $$ = info;
+}
 ;
+
+
 /*  : N1=false-exit, N2=loop-back, N3=closure */
  forstmt
    : forprefix 
-     N           /* N1: placeholder for "false‐exit" - but not needed with make_bool */
      elist RP
      N           /* N2: jump‐back into body */
      stmt
      N           /* N3: closure jump back to update */
      {
-       unsigned N1 = $2;
-       unsigned N2 = $5;
-       unsigned N3 = $7;
+       unsigned N2 = $4;
+       unsigned N3 = $6;
        ForPrefixInfo* prefix = $1;
 
        /* 1) true‐branch → start of body = (N2 + 1) */
        backpatch(prefix->true_list, N2 + 1);
 
        /* 2) false‐exit → nextquad() (fall‐through past loop) */
-       /* Add this missing line: */
        backpatch(prefix->false_list, nextquad());
-       
-       /* The N1 jump is redundant when using make_bool, but we still need to patch it
-          to avoid unpatched jumps. Point it to the same place as false_list: */
-       patchlabel(N1, nextquad());
 
        /* 3) loop‐back → re‐evaluate at cond_start_label (M) */
        patchlabel(N2, prefix->cond_start_label);
 
-       /* 4) closure → after the false‐exit quad (N1 + 1) */
-       patchlabel(N3, N1 + 1);
+       /* 4) closure → after the update expression (elist) */
+       patchlabel(N3, prefix->false_list->at(0) + 1);
 
        /* 5) break/continue inside the body */
-       if ($6) {
-         backpatch($6->breaklist,    nextquad());
-          backpatch($6->continuelist, N1 + 1);
-        delete $6->breaklist; $6->breaklist = nullptr;
-        delete $6->continuelist; $6->continuelist = nullptr;
+       if ($5) {  // $5 is stmt
+         backpatch($5->breaklist, nextquad());
+              unsigned cont_target =
+              ($2 != nullptr) ? prefix->false_list->at(0) + 1   // first quad of “14-0”
+                        : prefix->cond_start_label;       // no update-expr case
+    backpatch($5->continuelist, cont_target);
+         delete $5->breaklist; 
+         $5->breaklist = nullptr;
+         delete $5->continuelist; 
+         $5->continuelist = nullptr;
        }
 
        /* clean up */
        delete prefix->true_list;
        delete prefix->false_list;
        delete prefix;
-      contextTracker.exitLoop();
+       contextTracker.exitLoop();
        $$ = newexpr(nil_e);
        $$->nextlist = nullptr;
      }
+
+     
 returnstmt
   : RETURN expr SEMI
     {
@@ -1261,6 +1270,7 @@ int main(int argc, char *argv[]) {
         if (result != 0) {
             std::cerr << "Parser encountered an error." << std::endl;
         }else {
+          flushPendingFuncJumps();
              printQuads();
         }
     } catch (const std::exception& e) {

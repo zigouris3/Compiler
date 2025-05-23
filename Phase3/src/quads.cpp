@@ -11,6 +11,7 @@ unsigned tempCounter = 0;
 extern int yylineno;  
 extern SymbolTable symbolTable;
 
+
 // Definitions for opcode→string mapping (must match enum order)
 const char* iopcodeToString[] = {
     "assign", "add",    "sub",   "mul",      "div",       "mod",
@@ -74,17 +75,9 @@ quad_list* newlist(unsigned quad) {
 
 
 quad_list* merge(quad_list* list1, quad_list* list2) {
-
-    
-
-    // Your existing merge logic (which handles nulls correctly)
-    if (!list1) {
-        if (!list2) return new quad_list();
-        return new quad_list(*list2);
-    }
-    if (!list2) {
-        return new quad_list(*list1);
-    }
+    if (!list1 && !list2) return nullptr;
+    if (!list1) return list2 ? new quad_list(*list2) : nullptr;
+    if (!list2) return list1 ? new quad_list(*list1) : nullptr;
 
     quad_list* result = new quad_list(*list1);
     result->insert(result->end(), list2->begin(), list2->end());
@@ -147,22 +140,25 @@ expr* newexpr_constbool(bool b) {
 }
 
 expr* make_bool(expr* e) {
-  expr* r = newexpr(boolexpr_e);
-  r->truelist  = new quad_list();
-  r->falselist = new quad_list();
-
-  unsigned t = nextquad();
-  emit(if_eq, e, newexpr_constbool(true), nullptr);
-  r->truelist->push_back(t);
-
-  unsigned f = nextquad();
-  emit(jump, nullptr, nullptr, nullptr);
-  r->falselist->push_back(f);
-
-  return r;
+    if (!e) return newexpr_constbool(false);
+    
+    // If it's already a boolean expression with lists, return as-is
+    if (e->type == boolexpr_e && (e->truelist || e->falselist)) {
+        return e;
+    }
+    
+    // For ALL expressions (including constant booleans), create a boolean test
+    expr* r = newexpr(boolexpr_e);
+    r->truelist = newlist(nextquad());
+    r->falselist = newlist(nextquad() + 1);
+    
+    // Always generate: if_eq e true (truelist)
+    //                  jump (falselist)
+    emit_jump(if_eq, e, newexpr_constbool(true), 0);  // Will be backpatched
+    emit_jump(jump, nullptr, nullptr, 0);              // Will be backpatched
+    
+    return r;
 }
-
-
 
 expr* emit_relop(expr* left, expr* right, iopcode op) {
     expr* result = newexpr(boolexpr_e);
@@ -267,88 +263,86 @@ expr* emit_iftableitem(expr* e) {
 }
 
 
-// In quads.cpp
 expr* emit_bool(expr* e) {
-    if (!e) return newexpr_constbool(false); // Or handle error
+    if (!e) return newexpr_constbool(false);
 
-    // If e is already a concrete boolean value or a variable likely holding one.
-    if (e->type == constbool_e) return e;
-    if (e->type == var_e || e->type == arithexpr_e || e->type == assignexpr_e) {
-        // We assume these types, if used in a boolean context, already hold a
-        // value that can be interpreted as bool (e.g. 0 vs non-0 for numbers,
-        // or already a boolean if it's a temp from a previous bool op).
-        // A stricter type system might require explicit conversion here.
-        // For Alpha's dynamic typing, often just using it is okay.
-        // If it MUST be a true/false, you might need a new temp and assign based on (e != 0) or similar.
-        // For simplicity, let's assume if it's var_e here, it's intended as a boolean.
-        // If it came from a full-eval AND/OR/NOT, it IS a var_e holding true/false.
+    // If it's already a concrete boolean or variable, return as-is
+    if (e->type != boolexpr_e) {
         return e;
     }
 
-    // If e is a boolexpr_e with true/false lists (from relational ops or short-circuit AND/OR)
+    // If it's a boolexpr_e with lists, convert to concrete boolean value
     if (e->type == boolexpr_e && (e->truelist || e->falselist)) {
-        expr* temp_result = newtemp(); // This will be var_e
+        expr* temp_result = newtemp();
 
-        // if e->truelist is null, it means the expression can never be true via this path
-        // or it's an unconditional true (e.g. from `true` literal processed by make_bool).
-        // Similar logic for falselist.
-
+        // Generate code to assign true/false based on the lists
         unsigned true_assign_label = nextquad();
-        emit(assign, nullptr, nullptr, temp_result); // temp_result = true
-        getquad(currQuad-1)->arg1 = newexpr_constbool(true); // Set the source for assign
-
-        unsigned jump_past_false_assign_quad = nextquad();
-        emit(jump, nullptr, nullptr, nullptr); // Jump over the false assignment
-
+        emit(assign, newexpr_constbool(true), nullptr, temp_result);
+        
+        unsigned jump_past_false_assign = nextquad();
+        emit_jump(jump, nullptr, nullptr, 0); // Will be patched to skip false assignment
+        
         unsigned false_assign_label = nextquad();
-        emit(assign, nullptr, nullptr, temp_result); // temp_result = false
-        getquad(currQuad-1)->arg1 = newexpr_constbool(false);
-
-        backpatch(e->truelist, true_assign_label);
-        backpatch(e->falselist, false_assign_label);
-        patchlabel(jump_past_false_assign_quad, nextquad()); // Target is after false assignment
-
-        // Clean up the lists from 'e' as they've been used
-        delete e->truelist; e->truelist = nullptr;
-        delete e->falselist; e->falselist = nullptr;
-        if(e->sym == nullptr && e->index == nullptr /* and other fields are default for a pure boolexpr_e placeholder */ ) {
-            // If 'e' was just a temporary expr to hold lists, it can be freed.
-            // Be careful not to free 'e' if it's a more complex expr that happens to be boolexpr_e
-            // free_expr(e); // Conditional free
+        emit(assign, newexpr_constbool(false), nullptr, temp_result);
+        
+        // Backpatch the lists
+        if (e->truelist) {
+            backpatch(e->truelist, true_assign_label);
+            delete e->truelist;
+            e->truelist = nullptr;
         }
-
-
+        if (e->falselist) {
+            backpatch(e->falselist, false_assign_label);
+            delete e->falselist;
+            e->falselist = nullptr;
+        }
+        
+        // Patch the jump to skip false assignment
+        patchlabel(jump_past_false_assign, nextquad());
+        
         return temp_result;
     }
 
-    // Default: for other types like constnum_e, treat non-zero as true, zero as false
-    // This is how Alpha often behaves.
+    // For other types, handle as before
     if (e->type == constnum_e) {
         return newexpr_constbool(e->numConst != 0.0);
     }
-    if (e->type == conststring_e) { // Non-empty string is true
+    if (e->type == conststring_e) {
         return newexpr_constbool(!e->strConst.empty());
     }
     if (e->type == nil_e) {
         return newexpr_constbool(false);
     }
-    // if it's newtable_e, programfunc_e, libraryfunc_e, they are usually "true"
     if (e->type == newtable_e || e->type == programfunc_e || e->type == libraryfunc_e) {
         return newexpr_constbool(true);
     }
 
-
-    // Fallback: if type is not handled above, create a default false or error
-    // For now, let's make a new temp and assume it needs to be compared to true (like make_bool)
-    // This path should ideally not be hit if all cases are handled.
-    std::cerr << "Warning: emit_bool encountered unhandled expr type: " << e->type << std::endl;
-    expr* temp_fallback = newtemp();
-    emit(if_eq, e, newexpr_constbool(true), newexpr_constnum(nextquad()+3) );
-    emit(assign, newexpr_constbool(false), nullptr, temp_fallback);
-    emit(jump, nullptr, nullptr, newexpr_constnum(nextquad()+2));
-    emit(assign, newexpr_constbool(true), nullptr, temp_fallback);
-    return temp_fallback;
+    // Default case - treat as potentially boolean variable
+    return e;
 }
+
+expr* ensure_bool_expr(expr* e) {
+    if (!e) return make_bool(newexpr_constbool(false));
+    
+    // If already a boolean expression with lists, return as-is
+    if (e->type == boolexpr_e && (e->truelist || e->falselist)) {
+        return e;
+    }
+    
+    // Convert to boolean expression with lists
+    return make_bool(e);
+}
+
+quad_list* safe_merge(quad_list* list1, quad_list* list2) {
+    if (!list1 && !list2) return nullptr;
+    if (!list1) return list2 ? new quad_list(*list2) : nullptr;
+    if (!list2) return new quad_list(*list1);
+    
+    quad_list* result = new quad_list(*list1);
+    result->insert(result->end(), list2->begin(), list2->end());
+    return result;
+}
+
 quad* getquad(unsigned index) {
     if (index < quads.size()) {
         return &quads[index];
@@ -356,6 +350,14 @@ quad* getquad(unsigned index) {
     return nullptr; // Or throw error
 }
 
+void clean_up_bool_expr(expr* e) {
+    if (e && e->type == boolexpr_e) {
+        delete e->truelist;
+        delete e->falselist;
+        e->truelist = nullptr;
+        e->falselist = nullptr;
+    }
+}
 
 
 static void printOperand(expr* e, std::ostream& out) {
@@ -438,9 +440,7 @@ void printQuads() {
 
         if (isJump) {
             // NEW: Check label field instead of result field
-            if (q.label != 0) {  // Assuming 0 means unpatched
-                ls << (q.label + 1);
-            }
+            ls << (q.label + 1);
             // Result field stays empty for jumps
         } else {
             // Normal operations use result field

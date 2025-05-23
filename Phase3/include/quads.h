@@ -104,11 +104,17 @@ inline expr* flattenTableChain(expr* e) {
     }
     return cur;
 }
+quad_list* safe_merge(quad_list* list1, quad_list* list2);
 
+expr* ensure_bool_expr(expr* e);
+void clean_up_bool_expr(expr* e);
 
 void check_arith(expr* e, const char* op);
 
 // Add to quads.h or quads.cpp
 quad* getquad(unsigned index);
+
+
+
 
 #endif

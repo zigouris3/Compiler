@@ -1,89 +1,40 @@
 quad#   opcode          result          arg1            arg2            label       line
-1:      assign          f               1                                           line 1
-2:      assign          _t0             f                                           line 1
-3:      assign          e               _t0                                         line 1
-4:      assign          _t1             e                                           line 1
-5:      assign          d               _t1                                         line 1
-6:      assign          _t2             d                                           line 1
-7:      assign          c               _t2                                         line 1
-8:      assign          _t3             c                                           line 1
-9:      assign          b               _t3                                         line 1
-10:     assign          _t4             b                                           line 1
-11:     assign          a               _t4                                         line 1
-12:     assign          _t5             a                                           line 1
-13:     if_less                         a               b               16          line 3
-14:     assign          _t0             false                                       line 3
-15:     jump                                                            17          line 3
-16:     assign          _t0             true                                        line 3
-17:     if_greater                      c               d               20          line 3
-18:     assign          _t1             false                                       line 3
-19:     jump                                                            21          line 3
-20:     assign          _t1             true                                        line 3
-21:     if_less                         e               f               24          line 3
-22:     assign          _t2             false                                       line 3
-23:     jump                                                            25          line 3
-24:     assign          _t2             true                                        line 3
-25:     and             _t3             _t1             _t2                         line 3
-26:     or              _t4             _t0             _t3                         line 3
-27:     assign          x               _t4                                         line 3
-28:     assign          _t5             x                                           line 3
-29:     not             _t0             x                                           line 5
-30:     and             _t1             _t0             x                           line 5
-31:     or              _t2             _t1             a                           line 5
-32:     assign          y               _t2                                         line 5
-33:     assign          _t3             y                                           line 5
-34:     jump                                                            39          line 8
-35:     funcstart       "$0"                                                        line 8
-36:     return          false                                                       line 8
-37:     jump                                                            38          line 8
-38:     funcend         "$0"                                                        line 8
-39:     param                           2                                           line 8
-40:     call                            $0                                          line 8
-41:     getretval       _t0                                                         line 8
-42:     and             _t1             x               _t0                         line 8
-43:     jump                                                            48          line 8
-44:     funcstart       "$1"                                                        line 8
-45:     return          true                                                        line 8
-46:     jump                                                            47          line 8
-47:     funcend         "$1"                                                        line 8
-48:     or              _t2             _t1             true                        line 8
-49:     assign          x               _t2                                         line 8
-50:     assign          _t3             x                                           line 8
-51:     or              _t0             a               b                           line 10
-52:     assign          y               x                                           line 10
-53:     assign          _t1             y                                           line 10
-54:     or              _t2             _t0             _t1                         line 10
-55:     if_eq                           _t2             true            57          line 10
-56:     jump                                                            80          line 10
-57:     assign          i               0                                           line 11
-58:     assign          _t3             i                                           line 11
-59:     if_less                         i               5               62          line 11
-60:     assign          _t4             false                                       line 11
-61:     jump                                                            63          line 11
-62:     assign          _t4             true                                        line 11
-63:     and             _t5             _t4             a                           line 11
-64:     if_eq                           _t5             true            69          line 11
-65:     jump                                                            76          line 11
-66:     add             i               i               1                           line 11
-67:     assign          _t6             i                                           line 11
-68:     jump                                                            59          line 11
-69:     param                           i                                           line 12
-70:     call                            print                                       line 12
-71:     getretval       _t7                                                         line 12
-72:     jump                                                            66          line 13
-73:     add             i               i               1                           line 14
-74:     assign          _t0             i                                           line 14
-75:     jump                                                            66          line 15
-76:     param                           y                                           line 16
-77:     call                            print                                       line 16
-78:     getretval       _t0                                                         line 16
-79:     jump                                                            89          line 18
-80:     not             _t0             y                                           line 19
-81:     if_eq                           _t0             true            83          line 19
-82:     jump                                                            89          line 19
-83:     not             _t1             y                                           line 20
-84:     param                           _t1                                         line 20
-85:     call                            print                                       line 20
-86:     getretval       _t2                                                         line 20
-87:     jump                                                            89          line 21
-88:     jump                                                            80          line 22
+1:      assign          l               0                                           line 1
+2:      assign          _t0             l                                           line 1
+3:      assign          k               _t0                                         line 1
+4:      assign          _t1             k                                           line 1
+5:      assign          j               _t1                                         line 1
+6:      assign          _t2             j                                           line 1
+7:      assign          i               _t2                                         line 1
+8:      assign          _t3             i                                           line 1
+9:      assign          h               _t3                                         line 1
+10:     assign          _t4             h                                           line 1
+11:     assign          g               _t4                                         line 1
+12:     assign          _t5             g                                           line 1
+13:     assign          f               _t5                                         line 1
+14:     assign          _t6             f                                           line 1
+15:     assign          e               _t6                                         line 1
+16:     assign          _t7             e                                           line 1
+17:     assign          d               _t7                                         line 1
+18:     assign          _t8             d                                           line 1
+19:     assign          c               _t8                                         line 1
+20:     assign          _t9             c                                           line 1
+21:     assign          b               _t9                                         line 1
+22:     assign          _t10            b                                           line 1
+23:     assign          a               _t10                                        line 1
+24:     assign          _t11            a                                           line 1
+25:     if_greater                      a               b               37          line 3
+26:     jump                                                            27          line 3
+27:     if_less                         c               d               29          line 3
+28:     jump                                                            31          line 3
+29:     if_greatereq                    e               f               37          line 3
+30:     jump                                                            31          line 3
+31:     if_lesseq                       g               h               33          line 3
+32:     jump                                                            35          line 3
+33:     if_eq                           i               j               35          line 3
+34:     jump                                                            37          line 3
+35:     if_noteq                        k               l               39          line 3
+36:     jump                                                            37          line 3
+37:     assign          _t0             true                                        line 3
+38:     jump                                                            40          line 3
+39:     assign          _t0             false                                       line 3
