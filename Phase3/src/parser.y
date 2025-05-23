@@ -99,14 +99,15 @@ inline void flushPendingFuncJumps() {
 %right ASSIGN 
 %left OR
 %left AND
-%right NOT 
+
 %nonassoc EQUAL NEQUAL
 %nonassoc GT GTE LT LTE
+%right NOT 
 %nonassoc LOWER_THAN_ELSE
 %nonassoc ELSE
 %left PLUS MINUS
 %left MULTI DIV MOD 
-%right NOT INC DEC UMINUS 
+%right INC DEC UMINUS 
 %left DOT DD
 %left LB RB
 %left LP RP 
@@ -158,12 +159,11 @@ stmt
 
 nonfunc_stmt          :  
                 expr SEMI {
-                  expr* tmp = ensure_bool_expr($1);   /* creates lists if needed      */
-                  emit_bool(tmp);                     /* collapses lists into a temp  */
-
-                  /* 2) now patch the pending skips; nextquad() is already advanced */
-                  flushPendingFuncJumps();
+                         if ($1 && $1->type == boolexpr_e &&
+           ($1->truelist || $1->falselist))
+           emit_bool($1);               /* ← adds “assign ^2 true/false” etc. */
                   resettemp();
+                   flushPendingFuncJumps();
                   $$ = newexpr(nil_e);
                   $$->breaklist = nullptr;
                   $$->continuelist = nullptr;
@@ -342,49 +342,64 @@ logical_and_expr: equality_expr { $$ = $1; }
 
 // Modify your relational expressions to create boolean expressions with lists
 equality_expr : relational_expr             { $$ = $1; }
-               | equality_expr EQUAL relational_expr    { 
+               | equality_expr EQUAL relational_expr
+                {
+                    /* force both operands to concrete temps */
+                    expr* left  = emit_bool($1);          /* patches any pending lists */
+                    expr* right = emit_bool($3);
+
                     $$ = newexpr(boolexpr_e);
-                    $$->truelist = newlist(nextquad());
+                    $$->truelist  = newlist(nextquad());
                     $$->falselist = newlist(nextquad() + 1);
-                    emit_jump(if_eq, $1, $3, 0);     // Will be backpatched
-                    emit_jump(jump, nullptr, nullptr, 0);  // Will be backpatched
+                    emit_jump(if_eq, left, right, 0);     /* now compares real values */
+                    emit_jump(jump, nullptr, nullptr, 0);
                 }
-              | equality_expr NEQUAL relational_expr   {  
+              | equality_expr NEQUAL relational_expr   { 
+                expr * left  = emit_bool($1);          /* patches any pending lists */
+                    expr * right = emit_bool($3); 
                     $$ = newexpr(boolexpr_e);
                     $$->truelist = newlist(nextquad());
                     $$->falselist = newlist(nextquad() + 1);
-                    emit_jump(if_noteq, $1, $3, 0);  // Will be backpatched
+                    emit_jump(if_noteq, left, right, 0);  // Will be backpatched
                     emit_jump(jump, nullptr, nullptr, 0);  // Will be backpatched
                 }
               ;
 
 relational_expr : additive_expr               { $$ = $1; }
                 | relational_expr LT additive_expr     { 
+                  expr* left  = emit_bool($1);          /* patches any pending lists */
+                    expr* right = emit_bool($3);
                     $$ = newexpr(boolexpr_e);
                     $$->truelist = newlist(nextquad());
                     $$->falselist = newlist(nextquad() + 1);
-                    emit_jump(if_less, $1, $3, 0);   // Will be backpatched
+                    emit_jump(if_less, left, right, 0);   // Will be backpatched
                     emit_jump(jump, nullptr, nullptr, 0);  // Will be backpatched
                 }
                 | relational_expr LTE additive_expr    {  
+                    expr* left  = emit_bool($1);          /* patches any pending lists */
+                    expr* right = emit_bool($3);
                     $$ = newexpr(boolexpr_e);
                     $$->truelist = newlist(nextquad());
                     $$->falselist = newlist(nextquad() + 1);
-                    emit_jump(if_lesseq, $1, $3, 0); // Will be backpatched
+                    emit_jump(if_lesseq, left, right, 0); // Will be backpatched
                     emit_jump(jump, nullptr, nullptr, 0);  // Will be backpatched
                 }
                 | relational_expr GT additive_expr     { 
+                  expr* left  = emit_bool($1);          /* patches any pending lists */
+                    expr* right = emit_bool($3);
                     $$ = newexpr(boolexpr_e);
                     $$->truelist = newlist(nextquad());
                     $$->falselist = newlist(nextquad() + 1);
-                    emit_jump(if_greater, $1, $3, 0); // Will be backpatched
+                    emit_jump(if_greater, left, right, 0); // Will be backpatched
                     emit_jump(jump, nullptr, nullptr, 0);  // Will be backpatched
                 }
                 | relational_expr GTE additive_expr    {  
+                  expr* left  = emit_bool($1);          /* patches any pending lists */
+                    expr* right = emit_bool($3);
                     $$ = newexpr(boolexpr_e);
                     $$->truelist = newlist(nextquad());
                     $$->falselist = newlist(nextquad() + 1);
-                    emit_jump(if_greatereq, $1, $3, 0); // Will be backpatched  
+                    emit_jump(if_greatereq, left, right, 0); // Will be backpatched  
                     emit_jump(jump, nullptr, nullptr, 0);  // Will be backpatched
                 }
                 ;
