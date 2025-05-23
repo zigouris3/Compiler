@@ -214,7 +214,7 @@ assign_expr_val
       // 2. Evaluate the RHS (and fold bools)
       expr* rhs_evaluated = $3;
        if (rhs_evaluated && rhs_evaluated->type == tableitem_e) {
-        rhs_evaluated = emit_iftableitem(rhs_evaluated); // <<< ADD THIS
+        rhs_evaluated = emit_iftableitem(rhs_evaluated); 
       }else if (rhs_evaluated && rhs_evaluated->type == boolexpr_e) {
         rhs_evaluated = emit_bool(rhs_evaluated);
       }
@@ -876,14 +876,9 @@ block : LAB
  funcdef : funcdef_head_named funcargs funcbody
                 { 
                   Symbol* func_s = $1;
-            std::cerr << "[DBG] entering funcdef tail for " 
-             << func_s->name << "  currscopeoffset=" 
-            << currscopeoffset() 
-            << "  offsetStack.size=" << offsetStack.size()
-             << "  isInFunction=" << contextTracker.isInFunction()
-             << "\n";
+          
                   // 1) Leave the LOCAL space
-                  std::cout << "1st scopespace in head named: " << currscopespace() << "\n";
+                 
                   exitscopespace();
 
 
@@ -893,7 +888,7 @@ block : LAB
                   offsetStack.pop_back();
                   resetcurrscopeoffset(prev);
                   resetfunctionlocaloffset();
-                  std::cout << "2nd scopespace in tail named: " << currscopespace() << "\n";
+                  
                   exitscopespace();
                   // 3) Pop the function symbol & its symbol-table scope
                   contextTracker.exitFunction();
@@ -913,12 +908,7 @@ block : LAB
               | funcdef_head_anon  funcargs funcbody
                 { // Final action for anonymous function
                     Symbol* func_s = $1; // $1 is funcdef_head_anon's $$
-                    std::cerr << "[DBG] entering funcdef tail for ANON " 
-                      << func_s->name << "  currscopeoffset=" 
-                      << currscopeoffset() 
-                      << "  offsetStack.size=" << offsetStack.size()
-                      << "  isInFunction=" << contextTracker.isInFunction()
-                      << "\n";
+                   
                     exitscopespace();  
 
                     // 2. record how many locals we saw
@@ -931,7 +921,7 @@ block : LAB
                     resetcurrscopeoffset(prevOffset);     
                     // 3) When you next re-enter LOCAL space, zero its counter:
                     resetfunctionlocaloffset();
-                    std::cout << "2nd scopespace in tail ANON: " << currscopespace() << "\n";  
+                    
                     exitscopespace();
                     contextTracker.exitFunction();
                     symbolTable.exitScope(true);
@@ -955,22 +945,15 @@ funcdef_head_named : FUNCTION IDENTIFIER
 
         // 2. Register the function symbol & enter its scope
         Symbol* func_sym = handleFunctionDefinition(symbolTable, *$2, yylineno);
-        std::cerr << "[DBG] right before HEAD enterscopespace: "
-              << "currscopespace=" << currscopespace()
-             << "\n";
+        
         if (!func_sym) YYERROR;
-            std::cerr << "[DBG] entered named head for <" << *$2
-              << ">  currscopeoffset=" << currscopeoffset()
-              << "  offsetStack.size=" << offsetStack.size()
-              << "\n";
+           
         func_sym->returnExitList = nullptr; 
         contextTracker.enterFunction(func_sym);
         offsetStack.push_back(currscopeoffset());
         enterscopespace();            /* now in formal‐arg space */
         resetformalargoffset(); 
-           std::cerr << "[DBG] after head: currscopeoffset=" << currscopeoffset()
-              << "  offsetStack.top=" << offsetStack.back()
-              << "\n";
+          
 
         func_sym->aux_quad_val = jump_over_body;
 
@@ -1007,24 +990,16 @@ funcdef_head_anon : FUNCTION
     funcargs
   : LP idlist RP
     {
-          std::cerr << "[DBG] in funcargs: before enterscopespace, currscopeoffset="
-            << currscopeoffset() << "\n";
       enterscopespace();           /* now in LOCAL space for locals */
       resetfunctionlocaloffset(); /* start locals offset at 0 */
-          std::cerr << "[DBG] in funcargs: after enterscopespace, currscopeoffset="
-              << currscopeoffset() << "\n";
     }
   ;
 
 funcbody
    : block
      {
-          std::cerr << "[DBG] in funcbody: currscopeoffset=" 
-            << currscopeoffset() << "\n"
-              << "  currscopespace=" << currscopespace()
-                << "\n";
         unsigned totalLocals = currscopeoffset();   /* lecture: $funcbody */
-        std::cout << "scopespace in funcbody: " << currscopespace() << "\n";
+       
         exitscopespace();                           /* leave locals space */
         $$ = totalLocals;                           /* pass up #locals */
      }

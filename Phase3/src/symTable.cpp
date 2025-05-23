@@ -449,8 +449,6 @@ void enterscopespace(void) {
 void exitscopespace(void) {
     if (scopeSpaceCounter > 1) {
         --scopeSpaceCounter;
-    } else {
-        std::cerr << "Error: Attempting to exit global scope." << std::endl;
     }
 }
 
