@@ -57,6 +57,7 @@ struct quad {
     expr* arg2;
     unsigned label;
     unsigned line;
+    unsigned taddress;
 };
 
 struct ForPrefixInfo {

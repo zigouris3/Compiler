@@ -7,6 +7,7 @@
 #include "semantics.h"
 #include "context_tracker.h"
 #include "quads.h"
+#include "target_code.h"
 
 static std::vector<unsigned> offsetStack;
 extern int yylineno;
@@ -1287,6 +1288,22 @@ int main(int argc, char *argv[]) {
         }else {
           flushPendingFuncJumps();
              printQuads();
+              // Generate target code
+            std::cout << "Generating target code..." << std::endl;
+            generate_all();
+            
+            // Print target code in text format for debugging
+            print_instructions();
+            
+            // Generate binary file
+            generate_binary_file("alpha.abc");
+            
+            std::cout << "Target code generation complete!" << std::endl;
+            std::cout << "Generated " << currInstr << " instructions" << std::endl;
+            std::cout << "String constants: " << stringConsts.size() << std::endl;
+            std::cout << "Number constants: " << numConsts.size() << std::endl;
+            std::cout << "User functions: " << userFuncs.size() << std::endl;
+            std::cout << "Library functions used: " << namedLibfuncs.size() << std::endl;
         }
     } catch (const std::exception& e) {
         std::cerr << "Caught exception: " << e.what() << std::endl;
