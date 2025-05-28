@@ -129,21 +129,10 @@ Symbol* handleFunctionDefinition(SymbolTable& symbolTable, const std::string& na
     symbolTable.setCurrentLine(lineNumber);
     
     // Check if name already exists in current scope
-    Symbol* existingSymbol = symbolTable.lookup(name, false, true);  // localOnly=true
+    Symbol* existingSymbol = symbolTable.lookup(name, false, true);
     
     if (existingSymbol) {
-        // Symbol already exists in current scope
-        if (existingSymbol->type == SymbolType::GLOBAL_VAR || 
-            existingSymbol->type == SymbolType::LOCAL_VAR ||
-            existingSymbol->type == SymbolType::FORMAL_ARG) {
-            std::cerr << "Error at line " << lineNumber 
-                      << ": Cannot redefine variable '" << name << "' as function" << std::endl;
-            return nullptr;
-        } else if (existingSymbol->type == SymbolType::USER_FUNC) {
-            std::cerr << "Error at line " << lineNumber 
-                      << ": Function '" << name << "' already defined" << std::endl;
-            return nullptr;
-        }
+        // ... error handling code ...
     }
     
     // Check for library function collision
@@ -161,10 +150,16 @@ Symbol* handleFunctionDefinition(SymbolTable& symbolTable, const std::string& na
         return nullptr;
     }
     
+    // Get the function symbol and set aux_quad_val
+    Symbol* funcSym = symbolTable.lookup(name, false, false);
+    if (funcSym) {
+        funcSym->aux_quad_val = 0;  // Will be set in FUNCSTART generation
+    }
+    
     // Enter function scope (for formal parameters and body)
     symbolTable.enterScope(true);
     
-    return symbolTable.lookup(name, false, false);  // Look in all accessible scopes
+    return funcSym;
 }
 
 // Helper function for handling function formal parameters

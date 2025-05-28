@@ -235,7 +235,7 @@ void emit(iopcode op, expr* arg1, expr* arg2, expr* result) {
     q.result = result;
     q.label  = currQuad;
     q.line   = yylineno;  // Make sure this is available
-    
+    q.taddress = 0;
     quads.push_back(q);
     currQuad++;
 }
@@ -249,7 +249,7 @@ void emit_jump(iopcode op, expr* arg1, expr* arg2, unsigned target) {
     q.result = nullptr;  // No result for jumps
     q.label = target;    // Target goes in label field
     q.line = yylineno;
-    
+    q.taddress = 0;
     quads.push_back(q);
     currQuad++;
 }

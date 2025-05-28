@@ -9,21 +9,35 @@ unsigned formalArgOffset = 0;
 unsigned scopeSpaceCounter = 1;
 
 // Symbol constructor implementation
-Symbol::Symbol(std::string n, SymbolType t, unsigned int ln, int sl)
-    : name(n), type(t), line(ln), scopeLevel(sl), isActive(true), isArg(false), inFunc(false), blockNum(blockId), aux_quad_val(0),returnExitList(nullptr) {}
-    
 Symbol::Symbol()
-    : name(""), type(SymbolType::GLOBAL_VAR), line(0), scopeLevel(0), isActive(true), isArg(false), inFunc(false), blockNum(blockId), aux_quad_val(0),returnExitList(nullptr) {}
+    : name(""), type(SymbolType::GLOBAL_VAR), line(0), scopeLevel(0), 
+      isActive(true), isArg(false), inFunc(false), blockNum(blockId), 
+      space(programvar), offset(0), aux_quad_val(0), totalLocals(0),
+      returnExitList(nullptr) {}
 
+Symbol::Symbol(std::string n, SymbolType t, unsigned int ln, int sl)
+    : name(n), type(t), line(ln), scopeLevel(sl), isActive(true), 
+      isArg(false), inFunc(false), blockNum(blockId), 
+      space(programvar), offset(0), aux_quad_val(0), totalLocals(0),
+      returnExitList(nullptr) {}
+    
 Symbol::Symbol(std::string n, SymbolType t, unsigned int ln, int sl, bool arg)
-    : name(n), type(t), line(ln), scopeLevel(sl), isActive(true), isArg(arg), inFunc(false), blockNum(blockId), aux_quad_val(0),returnExitList(nullptr) {}
+    : name(n), type(t), line(ln), scopeLevel(sl), isActive(true), 
+      isArg(arg), inFunc(false), blockNum(blockId), 
+      space(programvar), offset(0), aux_quad_val(0), totalLocals(0),
+      returnExitList(nullptr) {}
 
 Symbol::Symbol(std::string n, SymbolType t, unsigned int ln, int sl, bool arg, bool inFunc)
-    : name(n), type(t), line(ln), scopeLevel(sl), isActive(true), isArg(arg), inFunc(inFunc), blockNum(blockId), aux_quad_val(0),returnExitList(nullptr){}
+    : name(n), type(t), line(ln), scopeLevel(sl), isActive(true), 
+      isArg(arg), inFunc(inFunc), blockNum(blockId), 
+      space(programvar), offset(0), aux_quad_val(0), totalLocals(0),
+      returnExitList(nullptr) {}
 
 Symbol::Symbol(std::string n, SymbolType t, unsigned int ln, int sl, bool arg, bool inFunc, int blockNum)
-    : name(n), type(t), line(ln), scopeLevel(sl), isActive(true), isArg(arg), inFunc(inFunc), blockNum(blockNum), aux_quad_val(0),returnExitList(nullptr) {}
-    
+    : name(n), type(t), line(ln), scopeLevel(sl), isActive(true), 
+      isArg(arg), inFunc(inFunc), blockNum(blockNum), 
+      space(programvar), offset(0), aux_quad_val(0), totalLocals(0),
+      returnExitList(nullptr) {}
 // SymbolTable constructor
 SymbolTable::SymbolTable(ContextTracker& ct) 
     : currentLine(1), activeScope(0), inArgumentEvaluation(false), contextTracker(ct) {
@@ -122,54 +136,67 @@ bool SymbolTable::isLibraryFunction(const std::string& name) const {
 
 // Insert a global variable
 bool SymbolTable::insertGlobalVar(const std::string& name) {
-    // Only insert in global scope (scope 0)
     if (scopeStack.empty()) {
         return false;
     }
     
     // Create the new global variable
-    scopeStack[0].insert({name, Symbol(name, SymbolType::GLOBAL_VAR, currentLine, 0)});
-    return true;
-}
-
-// Insert a local variable
-bool SymbolTable::insertLocalVar(const std::string& name) {
-    // If we're in global scope, it's a global variable
-    if (activeScope == 0) {
-        scopeStack[0].insert({name, Symbol(name, SymbolType::GLOBAL_VAR, currentLine, 0)});
-    } else if (activeScope < static_cast<int>(scopeStack.size())) {
-        if (contextTracker.isInFunction())
-            scopeStack[activeScope].insert({name, Symbol(name, SymbolType::LOCAL_VAR, currentLine, activeScope, false, true)});
-        else
-            scopeStack[activeScope].insert({name, Symbol(name, SymbolType::LOCAL_VAR, currentLine, activeScope)});
-    } else {
-        return false; // Invalid scope
-    }
+    Symbol sym(name, SymbolType::GLOBAL_VAR, currentLine, 0);
+    sym.space = programvar;
+    sym.offset = currscopeoffset();
+    incurrscopeoffset();
     
+    scopeStack[0].insert({name, sym});
     return true;
 }
 
-// Insert a function formal argument
+bool SymbolTable::insertLocalVar(const std::string& name) {
+    if (activeScope == 0) {
+        Symbol sym(name, SymbolType::GLOBAL_VAR, currentLine, 0);
+        sym.space = programvar;
+        sym.offset = currscopeoffset();
+        incurrscopeoffset();
+        scopeStack[0].insert({name, sym});
+    } else if (activeScope < static_cast<int>(scopeStack.size())) {
+        Symbol sym(name, SymbolType::LOCAL_VAR, currentLine, activeScope, false, 
+                   contextTracker.isInFunction(), blockId);
+        sym.space = currscopespace();
+        sym.offset = currscopeoffset();
+        incurrscopeoffset();
+        scopeStack[activeScope].insert({name, sym});
+    } else {
+        return false;
+    }
+    return true;
+}
+
 bool SymbolTable::insertFormalArg(const std::string& name) {
     if (activeScope <= 0) {
         return false;
     }
     
-    auto& currentScope = scopeStack[activeScope];
+    Symbol sym(name, SymbolType::FORMAL_ARG, currentLine, activeScope, true);
+    sym.space = currscopespace();  // Should be formalarg
+    sym.offset = currscopeoffset();
+    incurrscopeoffset();
     
-    currentScope.insert({name, Symbol(name, SymbolType::FORMAL_ARG, currentLine, activeScope, true)});
+    auto& currentScope = scopeStack[activeScope];
+    currentScope.insert({name, sym});
     
     return true;
 }
-// Insert a user-defined function
+
 bool SymbolTable::insertFunction(const std::string& name) {
     if (activeScope < static_cast<int>(scopeStack.size())) {
-        scopeStack[activeScope].insert({name, Symbol(name, SymbolType::USER_FUNC, currentLine, activeScope)});
+        Symbol sym(name, SymbolType::USER_FUNC, currentLine, activeScope);
+        sym.space = programvar;  // Functions are in global space
+        sym.offset = 0;  // Functions don't need offsets
+        sym.totalLocals = 0;  // Will be set later
+        scopeStack[activeScope].insert({name, sym});
         return true;
     }
     return false;
 }
-
 
 void SymbolTable::setArgumentFlag(bool value) {
     if (activeScope < static_cast<int>(scopeStack.size())) {
