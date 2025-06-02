@@ -88,13 +88,14 @@ void SymbolTable::enterScope(bool isFunction) {
 }
 
 // Exit the current scope (DON'T pop the last symbol map)
+// Exit the current scope (DON'T pop the last symbol map)
+// Exit the current scope (DON'T pop the last symbol map)
 void SymbolTable::exitScope(bool isFunction) {
     if (activeScope > 0) {
         // Mark all symbols in the current scope as inactive
         if (activeScope < static_cast<int>(scopeStack.size())) {
             for (auto& pair : scopeStack[activeScope]) {
                 pair.second.isActive = false;
-
             }
         }
         
@@ -103,22 +104,35 @@ void SymbolTable::exitScope(bool isFunction) {
         if (contextTracker.blockStack.size() > 0) {
             contextTracker.blockStack.pop();
             if (contextTracker.blockStack.size() == 0) close = true;
-            
         }
-        // If exiting a function, reactivate LOCAL_VAR variables in appropriate outer scopes
+        
+        // If exiting a function, reactivate variables in appropriate outer scopes
         if (isFunction) {
             // Check if we're still inside another function
             bool stillInFunction = contextTracker.isInFunction();
+            
+            // Get the current function we're in after exiting this one
+            Symbol* currentFunc = stillInFunction ? contextTracker.getCurrentFunctionSymbol() : nullptr;
             
             // Loop through relevant outer scopes
             for (int i = 1; i <= activeScope; i++) {
                 if (i < static_cast<int>(scopeStack.size())) {
                     for (auto& pair : scopeStack[i]) {
-                        // Only reactivate local variables, not formal arguments
+                        // Reactivate local variables
                         if (pair.second.type == SymbolType::LOCAL_VAR) {
                             // If we're no longer in any function, reactivate all outer scope variables
-                            // If we're still in a function, be more selective (could implement additional logic)
                             if (!stillInFunction) {
+                                pair.second.isActive = true;
+                            }
+                            // If still in a function, only reactivate if not marked as inFunc
+                            else if (!pair.second.inFunc) {
+                                pair.second.isActive = true;
+                            }
+                        }
+                        // Handle formal arguments more carefully
+                        else if (pair.second.type == SymbolType::FORMAL_ARG) {
+                            // Only reactivate if we're still in a function and this is that function's parameter
+                            if (currentFunc && i == currentFunc->scopeLevel + 1) {
                                 pair.second.isActive = true;
                             }
                         }
@@ -126,10 +140,8 @@ void SymbolTable::exitScope(bool isFunction) {
                 }
             }
         }
-        
     }
 }
-
 bool SymbolTable::isLibraryFunction(const std::string& name) const {
     return libFunctions.find(name) != libFunctions.end();
 }
