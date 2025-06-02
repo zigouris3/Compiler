@@ -104,8 +104,15 @@ unsigned userfuncs_newfunc(Symbol* sym);
 
 // Instruction emission
 void emit_instruction(instruction* instr);
-void emit(vmopcode op, vmarg* arg1, vmarg* arg2, vmarg* result);
+void emit(vmopcode op, vmarg* arg1, vmarg* arg2, vmarg* result, unsigned line = 0);
+bool vmargs_equal(const vmarg& a, const vmarg& b);
+bool is_simple_assign(const instruction& instr);
+bool uses_vmarg(const instruction& instr, const vmarg& arg);
+bool modifies_vmarg(const instruction& instr, const vmarg& arg);
+void peephole_optimize();
 
+// Add extern declaration for instruction-to-quad mapping
+extern std::vector<int> instrToQuad;
 // Jump handling
 void add_incomplete_jump(unsigned instrNo, unsigned iaddress);
 void patch_incomplete_jumps();

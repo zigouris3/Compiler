@@ -640,22 +640,19 @@ primary       : lvalue                { $$ = $1; }
      {
        Symbol* sym = handlePlainIdentifier(symbolTable, *$1, yylineno);
        if (!sym) YYERROR;
-       $$ = newexpr(var_e);
-       $$->sym = sym;
+       $$ = lvalue_expr(sym);  // Use lvalue_expr instead of hardcoding var_e
      }
    | LOCAL IDENTIFIER
      {
        Symbol* sym = handleLocalIdentifier(symbolTable, *$2, yylineno);
        if (!sym) YYERROR;
-       $$ = newexpr(var_e);
-       $$->sym = sym;
+       $$ = lvalue_expr(sym);  // Use lvalue_expr instead of hardcoding var_e
      }
    | NS IDENTIFIER
      {
        Symbol* sym = handleGlobalIdentifier(symbolTable, *$2, yylineno);
        if (!sym) YYERROR;
-       $$ = newexpr(var_e);
-       $$->sym = sym;
+       $$ = lvalue_expr(sym);  // Use lvalue_expr instead of hardcoding var_e
      }
 
    /* left-recursive for both . and [] */
@@ -663,7 +660,7 @@ primary       : lvalue                { $$ = $1; }
      {
        // flatten any prior table‐lookup
        expr* obj = flattenTableChain($1);
-       // now build the “.IDENTIFIER” lookup
+       // now build the ".IDENTIFIER" lookup
        $$ = newexpr(tableitem_e);
        $$->sym   = obj->sym;
        $$->index = newexpr_conststring(*$3);
@@ -672,13 +669,12 @@ primary       : lvalue                { $$ = $1; }
      {
        // flatten the base
        expr* obj = flattenTableChain($1);
-       // build the “[expr]” lookup
+       // build the "[expr]" lookup
        $$ = newexpr(tableitem_e);
        $$->sym   = obj->sym;
        $$->index = $3;
      }
    ;
-
 /*-------------------------*/
 normal_call
   : primary LP elist RP

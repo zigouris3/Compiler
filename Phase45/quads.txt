@@ -1,158 +1,158 @@
 quad#   opcode          result          arg1            arg2            label       line
-1:      assign          nl              ""\n""                                      line 17
-2:      assign          _t0             nl                                          line 17
-3:      assign          sp              "" ""                                       line 18
-4:      assign          _t0             sp                                          line 18
-5:      assign          a               3                                           line 20
-6:      assign          _t0             a                                           line 20
-7:      assign          b               6                                           line 21
-8:      assign          _t0             b                                           line 21
-9:      assign          c               9                                           line 22
-10:     assign          _t0             c                                           line 22
-11:     assign          d               54                                          line 23
-12:     assign          _t0             d                                           line 23
-13:     param                           nl                                          line 25
-14:     param                           d                                           line 25
-15:     param                           sp                                          line 25
-16:     param                           c                                           line 25
-17:     param                           sp                                          line 25
-18:     param                           b                                           line 25
-19:     param                           sp                                          line 25
-20:     param                           a                                           line 25
-21:     call                            print                                       line 25
-22:     getretval       _t0                                                         line 25
-23:     assign          a               4                                           line 27
-24:     assign          _t0             a                                           line 27
-25:     add             _t0             a               5                           line 28
-26:     assign          a               _t0                                         line 28
-27:     assign          _t1             a                                           line 28
-28:     assign          b               a                                           line 29
-29:     assign          _t0             b                                           line 29
-30:     add             _t0             a               b                           line 30
-31:     assign          a               _t0                                         line 30
-32:     assign          _t1             a                                           line 30
-33:     param                           nl                                          line 32
-34:     param                           b                                           line 32
-35:     param                           sp                                          line 32
-36:     param                           a                                           line 32
-37:     call                            print                                       line 32
-38:     getretval       _t0                                                         line 32
-39:     assign          c               d                                           line 34
-40:     assign          _t0             c                                           line 34
-41:     assign          b               _t0                                         line 34
-42:     assign          _t1             b                                           line 34
-43:     assign          a               _t1                                         line 34
-44:     assign          _t2             a                                           line 34
-45:     param                           nl                                          line 36
-46:     param                           d                                           line 36
-47:     param                           sp                                          line 36
-48:     param                           c                                           line 36
-49:     param                           sp                                          line 36
-50:     param                           b                                           line 36
-51:     param                           sp                                          line 36
-52:     param                           a                                           line 36
-53:     call                            print                                       line 36
-54:     getretval       _t0                                                         line 36
-55:     add             _t0             c               d                           line 38
-56:     uminus          _t0             _t0                                         line 38
-57:     sub             _t1             a               b                           line 38
-58:     mul             _t0             _t0             _t1                         line 38
-59:     uminus          _t0             _t0                                         line 38
-60:     uminus          _t2             b                                           line 38
-61:     mod             _t0             _t0             _t2                         line 38
-62:     assign          b               _t0                                         line 38
-63:     assign          _t3             b                                           line 38
-64:     assign          a               _t3                                         line 38
-65:     assign          _t4             a                                           line 38
-66:     param                           nl                                          line 40
-67:     param                           b                                           line 40
-68:     param                           sp                                          line 40
-69:     param                           a                                           line 40
-70:     call                            print                                       line 40
-71:     getretval       _t0                                                         line 40
-72:     assign          a               4                                           line 42
-73:     assign          _t0             a                                           line 42
-74:     assign          b               5                                           line 43
-75:     assign          _t0             b                                           line 43
-76:     assign          c               7                                           line 44
-77:     assign          _t0             c                                           line 44
-78:     assign          d               8                                           line 45
-79:     assign          _t0             d                                           line 45
-80:     add             _t0             a               b                           line 47
-81:     add             _t0             _t0             c                           line 47
-82:     add             _t0             _t0             d                           line 47
-83:     assign          e               _t0                                         line 47
-84:     assign          _t1             e                                           line 47
-85:     add             _t0             c               d                           line 48
-86:     add             _t0             b               _t0                         line 48
-87:     add             _t0             a               _t0                         line 48
-88:     assign          e               _t0                                         line 48
-89:     assign          _t1             e                                           line 48
-90:     uminus          _t0             a                                           line 49
-91:     add             _t0             _t0             b                           line 49
-92:     assign          e               _t0                                         line 49
-93:     assign          _t1             e                                           line 49
-94:     add             _t0             a               b                           line 50
-95:     uminus          _t0             _t0                                         line 50
-96:     assign          e               _t0                                         line 50
-97:     assign          _t1             e                                           line 50
-98:     param                           nl                                          line 52
-99:     param                           e                                           line 52
-100:    call                            print                                       line 52
-101:    getretval       _t0                                                         line 52
-102:    mul             _t0             a               b                           line 54
-103:    div             _t1             c               d                           line 54
-104:    mod             _t1             _t1             e                           line 54
-105:    sub             _t0             _t0             _t1                         line 54
-106:    assign          e               _t0                                         line 54
-107:    assign          _t2             e                                           line 54
-108:    param                           nl                                          line 56
-109:    param                           e                                           line 56
-110:    call                            print                                       line 56
-111:    getretval       _t0                                                         line 56
-112:    mod             _t0             d               e                           line 58
-113:    div             _t0             c               _t0                         line 58
-114:    sub             _t0             b               _t0                         line 58
-115:    mul             _t0             a               _t0                         line 58
-116:    assign          e               _t0                                         line 58
-117:    assign          _t1             e                                           line 58
-118:    param                           nl                                          line 60
-119:    param                           e                                           line 60
-120:    call                            print                                       line 60
-121:    getretval       _t0                                                         line 60
-122:    add             _t0             a               b                           line 62
-123:    uminus          _t0             _t0                                         line 62
-124:    add             _t1             c               d                           line 62
-125:    uminus          _t1             _t1                                         line 62
-126:    div             _t0             _t0             _t1                         line 62
-127:    uminus          _t0             _t0                                         line 62
-128:    mod             _t0             _t0             e                           line 62
-129:    assign          e               _t0                                         line 62
-130:    assign          _t2             e                                           line 62
-131:    param                           nl                                          line 64
-132:    param                           e                                           line 64
-133:    call                            print                                       line 64
-134:    getretval       _t0                                                         line 64
-135:    assign          _t0             a                                           line 66
-136:    sub             a               a               1                           line 66
-137:    add             b               b               1                           line 66
-138:    assign          _t1             b                                           line 66
-139:    sub             _t0             _t0             _t1                         line 66
-140:    sub             c               c               1                           line 66
-141:    assign          _t2             c                                           line 66
-142:    add             _t0             _t0             _t2                         line 66
-143:    assign          _t3             d                                           line 66
-144:    add             d               d               1                           line 66
-145:    sub             _t0             _t0             _t3                         line 66
-146:    param                           nl                                          line 68
-147:    param                           e                                           line 68
-148:    param                           sp                                          line 68
-149:    param                           d                                           line 68
-150:    param                           sp                                          line 68
-151:    param                           c                                           line 68
-152:    param                           sp                                          line 68
-153:    param                           b                                           line 68
-154:    param                           sp                                          line 68
-155:    param                           a                                           line 68
-156:    call                            print                                       line 68
-157:    getretval       _t0                                                         line 68
+1:      assign          nl              ""\n""                                      line 18
+2:      assign          _t0             nl                                          line 18
+3:      assign          sp              "" ""                                       line 19
+4:      assign          _t0             sp                                          line 19
+5:      assign          a               3                                           line 21
+6:      assign          _t0             a                                           line 21
+7:      assign          b               6                                           line 22
+8:      assign          _t0             b                                           line 22
+9:      assign          c               9                                           line 23
+10:     assign          _t0             c                                           line 23
+11:     assign          d               54                                          line 24
+12:     assign          _t0             d                                           line 24
+13:     param                           nl                                          line 26
+14:     param                           d                                           line 26
+15:     param                           sp                                          line 26
+16:     param                           c                                           line 26
+17:     param                           sp                                          line 26
+18:     param                           b                                           line 26
+19:     param                           sp                                          line 26
+20:     param                           a                                           line 26
+21:     call                            print                                       line 26
+22:     getretval       _t0                                                         line 26
+23:     assign          a               4                                           line 28
+24:     assign          _t0             a                                           line 28
+25:     add             _t0             a               5                           line 29
+26:     assign          a               _t0                                         line 29
+27:     assign          _t1             a                                           line 29
+28:     assign          b               a                                           line 30
+29:     assign          _t0             b                                           line 30
+30:     add             _t0             a               b                           line 31
+31:     assign          a               _t0                                         line 31
+32:     assign          _t1             a                                           line 31
+33:     param                           nl                                          line 33
+34:     param                           b                                           line 33
+35:     param                           sp                                          line 33
+36:     param                           a                                           line 33
+37:     call                            print                                       line 33
+38:     getretval       _t0                                                         line 33
+39:     assign          c               d                                           line 35
+40:     assign          _t0             c                                           line 35
+41:     assign          b               _t0                                         line 35
+42:     assign          _t1             b                                           line 35
+43:     assign          a               _t1                                         line 35
+44:     assign          _t2             a                                           line 35
+45:     param                           nl                                          line 37
+46:     param                           d                                           line 37
+47:     param                           sp                                          line 37
+48:     param                           c                                           line 37
+49:     param                           sp                                          line 37
+50:     param                           b                                           line 37
+51:     param                           sp                                          line 37
+52:     param                           a                                           line 37
+53:     call                            print                                       line 37
+54:     getretval       _t0                                                         line 37
+55:     add             _t0             c               d                           line 39
+56:     uminus          _t0             _t0                                         line 39
+57:     sub             _t1             a               b                           line 39
+58:     mul             _t0             _t0             _t1                         line 39
+59:     uminus          _t0             _t0                                         line 39
+60:     uminus          _t2             b                                           line 39
+61:     mod             _t0             _t0             _t2                         line 39
+62:     assign          b               _t0                                         line 39
+63:     assign          _t3             b                                           line 39
+64:     assign          a               _t3                                         line 39
+65:     assign          _t4             a                                           line 39
+66:     param                           nl                                          line 41
+67:     param                           b                                           line 41
+68:     param                           sp                                          line 41
+69:     param                           a                                           line 41
+70:     call                            print                                       line 41
+71:     getretval       _t0                                                         line 41
+72:     assign          a               4                                           line 43
+73:     assign          _t0             a                                           line 43
+74:     assign          b               5                                           line 44
+75:     assign          _t0             b                                           line 44
+76:     assign          c               7                                           line 45
+77:     assign          _t0             c                                           line 45
+78:     assign          d               8                                           line 46
+79:     assign          _t0             d                                           line 46
+80:     add             _t0             a               b                           line 48
+81:     add             _t0             _t0             c                           line 48
+82:     add             _t0             _t0             d                           line 48
+83:     assign          e               _t0                                         line 48
+84:     assign          _t1             e                                           line 48
+85:     add             _t0             c               d                           line 49
+86:     add             _t0             b               _t0                         line 49
+87:     add             _t0             a               _t0                         line 49
+88:     assign          e               _t0                                         line 49
+89:     assign          _t1             e                                           line 49
+90:     uminus          _t0             a                                           line 50
+91:     add             _t0             _t0             b                           line 50
+92:     assign          e               _t0                                         line 50
+93:     assign          _t1             e                                           line 50
+94:     add             _t0             a               b                           line 51
+95:     uminus          _t0             _t0                                         line 51
+96:     assign          e               _t0                                         line 51
+97:     assign          _t1             e                                           line 51
+98:     param                           nl                                          line 53
+99:     param                           e                                           line 53
+100:    call                            print                                       line 53
+101:    getretval       _t0                                                         line 53
+102:    mul             _t0             a               b                           line 55
+103:    div             _t1             c               d                           line 55
+104:    mod             _t1             _t1             e                           line 55
+105:    sub             _t0             _t0             _t1                         line 55
+106:    assign          e               _t0                                         line 55
+107:    assign          _t2             e                                           line 55
+108:    param                           nl                                          line 57
+109:    param                           e                                           line 57
+110:    call                            print                                       line 57
+111:    getretval       _t0                                                         line 57
+112:    mod             _t0             d               e                           line 59
+113:    div             _t0             c               _t0                         line 59
+114:    sub             _t0             b               _t0                         line 59
+115:    mul             _t0             a               _t0                         line 59
+116:    assign          e               _t0                                         line 59
+117:    assign          _t1             e                                           line 59
+118:    param                           nl                                          line 61
+119:    param                           e                                           line 61
+120:    call                            print                                       line 61
+121:    getretval       _t0                                                         line 61
+122:    add             _t0             a               b                           line 63
+123:    uminus          _t0             _t0                                         line 63
+124:    add             _t1             c               d                           line 63
+125:    uminus          _t1             _t1                                         line 63
+126:    div             _t0             _t0             _t1                         line 63
+127:    uminus          _t0             _t0                                         line 63
+128:    mod             _t0             _t0             e                           line 63
+129:    assign          e               _t0                                         line 63
+130:    assign          _t2             e                                           line 63
+131:    param                           nl                                          line 65
+132:    param                           e                                           line 65
+133:    call                            print                                       line 65
+134:    getretval       _t0                                                         line 65
+135:    assign          _t0             a                                           line 67
+136:    sub             a               a               1                           line 67
+137:    add             b               b               1                           line 67
+138:    assign          _t1             b                                           line 67
+139:    sub             _t0             _t0             _t1                         line 67
+140:    sub             c               c               1                           line 67
+141:    assign          _t2             c                                           line 67
+142:    add             _t0             _t0             _t2                         line 67
+143:    assign          _t3             d                                           line 67
+144:    add             d               d               1                           line 67
+145:    sub             _t0             _t0             _t3                         line 67
+146:    param                           nl                                          line 69
+147:    param                           e                                           line 69
+148:    param                           sp                                          line 69
+149:    param                           d                                           line 69
+150:    param                           sp                                          line 69
+151:    param                           c                                           line 69
+152:    param                           sp                                          line 69
+153:    param                           b                                           line 69
+154:    param                           sp                                          line 69
+155:    param                           a                                           line 69
+156:    call                            print                                       line 69
+157:    getretval       _t0                                                         line 69

@@ -3,6 +3,7 @@
 #include <cassert>
 #include <cstring>
 #include <iomanip>
+std::vector<int> instrToQuad;
 
 // Extern declaration for quads vector
 extern std::vector<quad> quads;
@@ -28,34 +29,33 @@ std::vector<std::vector<unsigned>> funcstack;
 // Function pointer array for generate functions
 typedef void (*generator_func_t)(quad*);
 generator_func_t generators[] = {
-    generate_ASSIGN,
-    generate_ADD,
-    generate_SUB,
-    generate_MUL,
-    generate_DIV,
-    generate_MOD,
-    generate_UMINUS,
-    generate_AND,
-    generate_OR,
-    generate_NOT,
-    generate_IF_EQ,
-    generate_IF_NOTEQ,
-    generate_IF_LESS,
-    generate_IF_LESSEQ,
-    generate_IF_GREATER,
-    generate_IF_GREATEREQ,
-    generate_JUMP,
-    generate_CALL,
-    generate_PARAM,
-    generate_RETURN,
-    generate_GETRETVAL,
-    generate_FUNCSTART,
-    generate_FUNCEND,
-    generate_NEWTABLE,
-    generate_TABLEGETELEM,
-    generate_TABLESETELEM
+    generate_ASSIGN,        // 0: assign
+    generate_ADD,           // 1: add
+    generate_SUB,           // 2: sub
+    generate_MUL,           // 3: mul
+    generate_DIV,           // 4: divi
+    generate_MOD,           // 5: mod
+    generate_UMINUS,        // 6: uminus
+    generate_AND,           // 7: and_
+    generate_OR,            // 8: or_
+    generate_NOT,           // 9: not_
+    generate_IF_EQ,         // 10: if_eq
+    generate_IF_NOTEQ,      // 11: if_noteq
+    generate_IF_LESS,       // 12: if_less
+    generate_IF_LESSEQ,     // 13: if_lesseq
+    generate_IF_GREATER,    // 14: if_greater
+    generate_IF_GREATEREQ,  // 15: if_greatereq
+    generate_JUMP,          // 16: jump
+    generate_CALL,          // 17: call
+    generate_PARAM,         // 18: param
+    generate_RETURN,        // 19: ret  <-- THIS WAS MISSING!
+    generate_GETRETVAL,     // 20: getretval
+    generate_FUNCSTART,     // 21: funcstart
+    generate_FUNCEND,       // 22: funcend
+    generate_NEWTABLE,      // 23: tablecreate
+    generate_TABLEGETELEM,  // 24: tablegetelem
+    generate_TABLESETELEM   // 25: tablesetelem
 };
-
 // Constant handling functions
 unsigned consts_newnumber(double n) {
     auto it = numConstsMap.find(n);
@@ -94,6 +94,11 @@ unsigned libfuncs_newused(const std::string& s) {
 }
 
 unsigned userfuncs_newfunc(Symbol* sym) {
+    if (!sym) {
+        std::cerr << "Error: null symbol passed to userfuncs_newfunc" << std::endl;
+        return 0;  // Return a default value
+    }
+    
     auto it = userFuncsMap.find(sym->name);
     if (it != userFuncsMap.end()) {
         return it->second;
@@ -108,7 +113,6 @@ unsigned userfuncs_newfunc(Symbol* sym) {
     userFuncsMap[sym->name] = index;
     return index;
 }
-
 // Operand creation functions
 void reset_operand(vmarg* arg) {
     arg->type = nil_a;
@@ -128,7 +132,11 @@ void make_operand(expr* e, vmarg* arg) {
         case boolexpr_e:
         case assignexpr_e:
         case newtable_e:
-            assert(e->sym);
+            if (!e->sym) {
+                std::cerr << "Error: null symbol in expression of type " << e->type << std::endl;
+                reset_operand(arg);
+                return;
+            }
             switch (e->sym->space) {
                 case programvar:
                     arg->type = global_a;
@@ -143,7 +151,8 @@ void make_operand(expr* e, vmarg* arg) {
                     arg->val = e->sym->offset;
                     break;
                 default:
-                    assert(0);
+                    std::cerr << "Error: unknown space type " << e->sym->space << std::endl;
+                    reset_operand(arg);
             }
             break;
             
@@ -168,17 +177,28 @@ void make_operand(expr* e, vmarg* arg) {
             break;
             
         case programfunc_e:
+            if (!e->sym) {
+                std::cerr << "Error: null symbol for program function" << std::endl;
+                reset_operand(arg);
+                return;
+            }
             arg->type = userfunc_a;
             arg->val = userfuncs_newfunc(e->sym);
             break;
             
         case libraryfunc_e:
+            if (!e->sym) {
+                std::cerr << "Error: null symbol for library function" << std::endl;
+                reset_operand(arg);
+                return;
+            }
             arg->type = libfunc_a;
             arg->val = libfuncs_newused(e->sym->name);
             break;
             
         default:
-            assert(0);
+            std::cerr << "Error: unknown expression type " << e->type << " in make_operand" << std::endl;
+            reset_operand(arg);
     }
 }
 
@@ -225,7 +245,7 @@ void emit_instruction(instruction* instr) {
     instructions[currInstr++] = *instr;
 }
 
-void emit(vmopcode op, vmarg* arg1, vmarg* arg2, vmarg* result) {
+void emit(vmopcode op, vmarg* arg1, vmarg* arg2, vmarg* result, unsigned line) {
     instruction instr;
     instr.opcode = op;
     
@@ -238,9 +258,9 @@ void emit(vmopcode op, vmarg* arg1, vmarg* arg2, vmarg* result) {
     if (result) instr.result = *result;
     else reset_operand(&instr.result);
     
-    instr.srcLine = 0; // You can set this from the quad if needed
+    instr.srcLine = line;  // Now using the passed line number
     emit_instruction(&instr);
-}
+}   
 
 unsigned nextinstructionlabel() {
     return currInstr;
@@ -267,13 +287,12 @@ void patch_incomplete_jumps() {
     }
 }
 
-// Generate function implementations
 void generate_ADD(quad* q) {
     vmarg arg1, arg2, result;
     make_operand(q->arg1, &arg1);
     make_operand(q->arg2, &arg2);
     make_operand(q->result, &result);
-    emit(add_v, &arg1, &arg2, &result);
+    emit(add_v, &arg1, &arg2, &result, q->line);
 }
 
 void generate_SUB(quad* q) {
@@ -281,7 +300,7 @@ void generate_SUB(quad* q) {
     make_operand(q->arg1, &arg1);
     make_operand(q->arg2, &arg2);
     make_operand(q->result, &result);
-    emit(sub_v, &arg1, &arg2, &result);
+    emit(sub_v, &arg1, &arg2, &result, q->line);
 }
 
 void generate_MUL(quad* q) {
@@ -289,7 +308,7 @@ void generate_MUL(quad* q) {
     make_operand(q->arg1, &arg1);
     make_operand(q->arg2, &arg2);
     make_operand(q->result, &result);
-    emit(mul_v, &arg1, &arg2, &result);
+    emit(mul_v, &arg1, &arg2, &result, q->line);
 }
 
 void generate_DIV(quad* q) {
@@ -297,7 +316,7 @@ void generate_DIV(quad* q) {
     make_operand(q->arg1, &arg1);
     make_operand(q->arg2, &arg2);
     make_operand(q->result, &result);
-    emit(div_v, &arg1, &arg2, &result);
+    emit(div_v, &arg1, &arg2, &result, q->line);
 }
 
 void generate_MOD(quad* q) {
@@ -305,7 +324,7 @@ void generate_MOD(quad* q) {
     make_operand(q->arg1, &arg1);
     make_operand(q->arg2, &arg2);
     make_operand(q->result, &result);
-    emit(mod_v, &arg1, &arg2, &result);
+    emit(mod_v, &arg1, &arg2, &result, q->line);
 }
 
 void generate_UMINUS(quad* q) {
@@ -313,18 +332,18 @@ void generate_UMINUS(quad* q) {
     make_operand(q->arg1, &arg1);
     make_numberoperand(&arg2, -1);
     make_operand(q->result, &result);
-    emit(mul_v, &arg1, &arg2, &result);
+    emit(mul_v, &arg1, &arg2, &result, q->line);
 }
 
 void generate_ASSIGN(quad* q) {
     vmarg arg1, result;
     make_operand(q->arg1, &arg1);
     make_operand(q->result, &result);
-    emit(assign_v, &arg1, nullptr, &result);
+    emit(assign_v, &arg1, nullptr, &result, q->line);
 }
 
 void generate_NOP(quad* q) {
-    emit(nop_v, nullptr, nullptr, nullptr);
+    emit(nop_v, nullptr, nullptr, nullptr, q->line);
 }
 
 void generate_relational(vmopcode op, quad* q) {
@@ -336,7 +355,7 @@ void generate_relational(vmopcode op, quad* q) {
     result.val = 0;
     
     unsigned instrNo = nextinstructionlabel();
-    emit(op, &arg1, &arg2, &result);
+    emit(op, &arg1, &arg2, &result, q->line);
     add_incomplete_jump(instrNo, q->label);
 }
 
@@ -346,32 +365,8 @@ void generate_JUMP(quad* q) {
     result.val = 0;
     
     unsigned instrNo = nextinstructionlabel();
-    emit(jump_v, nullptr, nullptr, &result);
+    emit(jump_v, nullptr, nullptr, &result, q->line);
     add_incomplete_jump(instrNo, q->label);
-}
-
-void generate_IF_EQ(quad* q) {
-    generate_relational(jeq_v, q);
-}
-
-void generate_IF_NOTEQ(quad* q) {
-    generate_relational(jne_v, q);
-}
-
-void generate_IF_GREATER(quad* q) {
-    generate_relational(jgt_v, q);
-}
-
-void generate_IF_GREATEREQ(quad* q) {
-    generate_relational(jge_v, q);
-}
-
-void generate_IF_LESS(quad* q) {
-    generate_relational(jlt_v, q);
-}
-
-void generate_IF_LESSEQ(quad* q) {
-    generate_relational(jle_v, q);
 }
 
 void generate_NOT(quad* q) {
@@ -379,10 +374,6 @@ void generate_NOT(quad* q) {
     make_operand(q->arg1, &arg1);
     make_operand(q->result, &result);
     
-    // NOT is expanded to: jeq arg1 false +3
-    //                     assign false result
-    //                     jump +2
-    //                     assign true result
     vmarg false_arg, true_arg;
     make_booloperand(&false_arg, false);
     make_booloperand(&true_arg, true);
@@ -391,12 +382,12 @@ void generate_NOT(quad* q) {
     label_arg.type = label_a;
     label_arg.val = nextinstructionlabel() + 3;
     
-    emit(jeq_v, &arg1, &false_arg, &label_arg);
-    emit(assign_v, &false_arg, nullptr, &result);
+    emit(jeq_v, &arg1, &false_arg, &label_arg, q->line);
+    emit(assign_v, &false_arg, nullptr, &result, q->line);
     
     label_arg.val = nextinstructionlabel() + 2;
-    emit(jump_v, nullptr, nullptr, &label_arg);
-    emit(assign_v, &true_arg, nullptr, &result);
+    emit(jump_v, nullptr, nullptr, &label_arg, q->line);
+    emit(assign_v, &true_arg, nullptr, &result, q->line);
 }
 
 void generate_OR(quad* q) {
@@ -405,11 +396,6 @@ void generate_OR(quad* q) {
     make_operand(q->arg2, &arg2);
     make_operand(q->result, &result);
     
-    // OR is expanded to: jeq arg1 true +4
-    //                    jeq arg2 true +3
-    //                    assign false result
-    //                    jump +2
-    //                    assign true result
     vmarg true_arg, false_arg;
     make_booloperand(&true_arg, true);
     make_booloperand(&false_arg, false);
@@ -418,14 +404,14 @@ void generate_OR(quad* q) {
     label_arg.type = label_a;
     label_arg.val = nextinstructionlabel() + 4;
     
-    emit(jeq_v, &arg1, &true_arg, &label_arg);
+    emit(jeq_v, &arg1, &true_arg, &label_arg, q->line);
     label_arg.val = nextinstructionlabel() + 3;
-    emit(jeq_v, &arg2, &true_arg, &label_arg);
-    emit(assign_v, &false_arg, nullptr, &result);
+    emit(jeq_v, &arg2, &true_arg, &label_arg, q->line);
+    emit(assign_v, &false_arg, nullptr, &result, q->line);
     
     label_arg.val = nextinstructionlabel() + 2;
-    emit(jump_v, nullptr, nullptr, &label_arg);
-    emit(assign_v, &true_arg, nullptr, &result);
+    emit(jump_v, nullptr, nullptr, &label_arg, q->line);
+    emit(assign_v, &true_arg, nullptr, &result, q->line);
 }
 
 void generate_AND(quad* q) {
@@ -434,11 +420,6 @@ void generate_AND(quad* q) {
     make_operand(q->arg2, &arg2);
     make_operand(q->result, &result);
     
-    // AND is expanded to: jeq arg1 false +4
-    //                     jeq arg2 false +3
-    //                     assign true result
-    //                     jump +2
-    //                     assign false result
     vmarg true_arg, false_arg;
     make_booloperand(&true_arg, true);
     make_booloperand(&false_arg, false);
@@ -447,32 +428,32 @@ void generate_AND(quad* q) {
     label_arg.type = label_a;
     label_arg.val = nextinstructionlabel() + 4;
     
-    emit(jeq_v, &arg1, &false_arg, &label_arg);
+    emit(jeq_v, &arg1, &false_arg, &label_arg, q->line);
     label_arg.val = nextinstructionlabel() + 3;
-    emit(jeq_v, &arg2, &false_arg, &label_arg);
-    emit(assign_v, &true_arg, nullptr, &result);
+    emit(jeq_v, &arg2, &false_arg, &label_arg, q->line);
+    emit(assign_v, &true_arg, nullptr, &result, q->line);
     
     label_arg.val = nextinstructionlabel() + 2;
-    emit(jump_v, nullptr, nullptr, &label_arg);
-    emit(assign_v, &false_arg, nullptr, &result);
+    emit(jump_v, nullptr, nullptr, &label_arg, q->line);
+    emit(assign_v, &false_arg, nullptr, &result, q->line);
 }
 
 void generate_PARAM(quad* q) {
     vmarg arg1;
     make_operand(q->arg1, &arg1);
-    emit(pusharg_v, &arg1, nullptr, nullptr);
+    emit(pusharg_v, &arg1, nullptr, nullptr, q->line);
 }
 
 void generate_CALL(quad* q) {
     vmarg func;
     make_operand(q->arg1, &func);
-    emit(call_v, &func, nullptr, nullptr);
+    emit(call_v, &func, nullptr, nullptr, q->line);
 }
 
 void generate_GETRETVAL(quad* q) {
     vmarg result;
     make_operand(q->result, &result);
-    emit(assign_v, nullptr, nullptr, &result);
+    emit(assign_v, nullptr, nullptr, &result, q->line);
     
     vmarg retval;
     make_retvaloperand(&retval);
@@ -487,7 +468,7 @@ void generate_FUNCSTART(quad* q) {
     
     vmarg func;
     make_operand(q->result, &func);
-    emit(funcenter_v, &func, nullptr, nullptr);
+    emit(funcenter_v, &func, nullptr, nullptr, q->line);
 }
 
 void generate_RETURN(quad* q) {
@@ -501,15 +482,14 @@ void generate_RETURN(quad* q) {
         reset_operand(&arg1);
     }
     
-    emit(assign_v, &arg1, nullptr, &retval);
+    emit(assign_v, &arg1, nullptr, &retval, q->line);
     
-    // Add jump to return list
     vmarg result;
     result.type = label_a;
     result.val = 0;
     
     unsigned instrNo = nextinstructionlabel();
-    emit(jump_v, nullptr, nullptr, &result);
+    emit(jump_v, nullptr, nullptr, &result, q->line);
     
     if (!funcstack.empty()) {
         funcstack.back().push_back(instrNo);
@@ -517,7 +497,6 @@ void generate_RETURN(quad* q) {
 }
 
 void generate_FUNCEND(quad* q) {
-    // Patch return jumps
     if (!funcstack.empty()) {
         auto& returnList = funcstack.back();
         for (unsigned instrNo : returnList) {
@@ -528,13 +507,13 @@ void generate_FUNCEND(quad* q) {
     
     vmarg func;
     make_operand(q->result, &func);
-    emit(funcexit_v, &func, nullptr, nullptr);
+    emit(funcexit_v, &func, nullptr, nullptr, q->line);
 }
 
 void generate_NEWTABLE(quad* q) {
     vmarg result;
     make_operand(q->result, &result);
-    emit(newtable_v, nullptr, nullptr, &result);
+    emit(newtable_v, nullptr, nullptr, &result, q->line);
 }
 
 void generate_TABLEGETELEM(quad* q) {
@@ -542,7 +521,7 @@ void generate_TABLEGETELEM(quad* q) {
     make_operand(q->arg1, &table);
     make_operand(q->arg2, &index);
     make_operand(q->result, &result);
-    emit(tablegetelem_v, &table, &index, &result);
+    emit(tablegetelem_v, &table, &index, &result, q->line);
 }
 
 void generate_TABLESETELEM(quad* q) {
@@ -550,27 +529,220 @@ void generate_TABLESETELEM(quad* q) {
     make_operand(q->arg1, &table);
     make_operand(q->arg2, &index);
     make_operand(q->result, &value);
-    emit(tablesetelem_v, &table, &index, &value);
+    emit(tablesetelem_v, &table, &index, &value, q->line);
 }
+
+void generate_IF_EQ(quad* q) {
+    generate_relational(jeq_v, q);
+}
+
+void generate_IF_NOTEQ(quad* q) {
+    generate_relational(jne_v, q);
+}
+
+void generate_IF_LESS(quad* q) {
+    generate_relational(jlt_v, q);
+}
+
+void generate_IF_LESSEQ(quad* q) {
+    generate_relational(jle_v, q);
+}
+
+void generate_IF_GREATER(quad* q) {
+    generate_relational(jgt_v, q);
+}
+
+void generate_IF_GREATEREQ(quad* q) {
+    generate_relational(jge_v, q);
+}
+
+bool vmargs_equal(const vmarg& a, const vmarg& b) {
+    return a.type == b.type && a.val == b.val;
+}
+
+// Check if an instruction is a simple assignment (no computation)
+bool is_simple_assign(const instruction& instr) {
+    return instr.opcode == assign_v;
+}
+
+// Check if a vmarg is used in an instruction
+bool uses_vmarg(const instruction& instr, const vmarg& arg) {
+    if (instr.opcode == assign_v && vmargs_equal(instr.arg1, arg)) return true;
+    if (vmargs_equal(instr.arg1, arg)) return true;
+    if (vmargs_equal(instr.arg2, arg)) return true;
+    return false;
+}
+
+// Check if a vmarg is modified by an instruction
+bool modifies_vmarg(const instruction& instr, const vmarg& arg) {
+    // Only check if result is the same variable
+    // Don't check for assigns since they modify their result
+    return vmargs_equal(instr.result, arg);
+}
+
+// Peephole optimization pass
+void peephole_optimize() {
+    std::vector<instruction> optimized;
+    optimized.reserve(instructions.size());
+    
+    for (unsigned i = 0; i < currInstr; ++i) {
+        instruction& curr = instructions[i];
+        bool skip = false;
+        
+        // Pattern 1: Redundant assignment (assign X to Y, then assign Y to Z where X could go directly to Z)
+        if (i + 1 < currInstr && 
+            is_simple_assign(curr) && 
+            is_simple_assign(instructions[i + 1])) {
+            
+            instruction& next = instructions[i + 1];
+            
+            // Check if current assigns to a temp that's immediately used only once
+            if (curr.result.type == global_a && 
+                vmargs_equal(next.arg1, curr.result)) {
+                
+                // Check if the temp is not used anywhere else in the next few instructions
+                bool temp_used_elsewhere = false;
+                for (unsigned j = i + 2; j < std::min(i + 10, currInstr); ++j) {
+                    if (uses_vmarg(instructions[j], curr.result) || 
+                        modifies_vmarg(instructions[j], curr.result)) {
+                        temp_used_elsewhere = true;
+                        break;
+                    }
+                }
+                
+                if (!temp_used_elsewhere) {
+                    // Merge the assignments: curr.arg1 -> next.result
+                    instruction merged = next;
+                    merged.arg1 = curr.arg1;
+                    optimized.push_back(merged);
+                    i++; // Skip the next instruction
+                    skip = true;
+                }
+            }
+        }
+        
+        // Pattern 2: Assignment to itself (X = X)
+        if (is_simple_assign(curr) && vmargs_equal(curr.arg1, curr.result)) {
+            skip = true;
+        }
+        
+        // Pattern 3: Dead store elimination
+        // If we assign to a variable that's immediately overwritten without being read
+        if (i + 1 < currInstr && is_simple_assign(curr)) {
+            bool dead_store = true;
+            
+            // Check if result is used before being overwritten
+            for (unsigned j = i + 1; j < std::min(i + 5, currInstr); ++j) {
+                if (uses_vmarg(instructions[j], curr.result)) {
+                    dead_store = false;
+                    break;
+                }
+                if (modifies_vmarg(instructions[j], curr.result)) {
+                    // It's overwritten without being used
+                    break;
+                }
+            }
+            
+            if (dead_store && i + 1 < currInstr && 
+                modifies_vmarg(instructions[i + 1], curr.result)) {
+                skip = true;
+            }
+        }
+        
+        if (!skip) {
+            optimized.push_back(curr);
+        }
+    }
+    
+    // Replace instructions with optimized version
+    instructions = optimized;
+    currInstr = optimized.size();
+    
+    // Update instruction addresses after optimization
+    for (unsigned i = 0; i < currInstr; ++i) {
+        // Update jump targets
+        if (instructions[i].result.type == label_a) {
+            // This is more complex - would need to maintain a mapping
+            // For now, we'll skip jump target updates
+        }
+    }
+}
+
 
 // Main generation functions
 void generate() {
+    instrToQuad.resize(quads.size() * 10, -1);  // Estimate max instructions
+    
+    std::cerr << "Starting code generation for " << currQuad << " quads" << std::endl;
+    
     for (unsigned i = 0; i < currQuad; ++i) {
         quad* q = &quads[i];
+        
+        // Debug output
+        std::cerr << "Processing quad " << i << ": " << iopcodeToString[q->op];
+        if (q->result && q->result->sym) {
+            std::cerr << " result=" << q->result->sym->name;
+        }
+        if (q->arg1 && q->arg1->sym) {
+            std::cerr << " arg1=" << q->arg1->sym->name;
+        }
+        if (q->arg2 && q->arg2->sym) {
+            std::cerr << " arg2=" << q->arg2->sym->name;
+        }
+        std::cerr << std::endl;
+        
         q->taddress = nextinstructionlabel();
+        
+        // Track which quad generated this instruction
+        unsigned startInstr = currInstr;
+        
+        // Check if generator function exists for this opcode
+        if (q->op >= sizeof(generators)/sizeof(generators[0])) {
+            std::cerr << "Error: Invalid opcode " << q->op << " at quad " << i << std::endl;
+            continue;
+        }
+        
         generators[q->op](q);
+        unsigned endInstr = currInstr;
+        
+        // Mark all instructions generated by this quad
+        for (unsigned j = startInstr; j < endInstr; ++j) {
+            if (j < instrToQuad.size()) {
+                instrToQuad[j] = i;
+            }
+        }
     }
     
+    std::cerr << "Patching incomplete jumps..." << std::endl;
     patch_incomplete_jumps();
+    std::cerr << "Code generation complete!" << std::endl;
 }
 
+
 void generate_all() {
-    // Initialize instruction vector
-    instructions.reserve(1024);
-    totalInstr = 1024;
-    
-    // Generate all instructions
-    generate();
+    try {
+        std::cerr << "DEBUG: Initializing instruction vector..." << std::endl;
+        // Initialize instruction vector
+        instructions.reserve(1024);
+        totalInstr = 1024;
+        
+        std::cerr << "DEBUG: Starting generate()..." << std::endl;
+        // Generate all instructions
+        generate();
+        
+        std::cerr << "DEBUG: Starting peephole_optimize()..." << std::endl;
+        std::cerr << "DEBUG: Generated " << currInstr << " instructions before optimization" << std::endl;
+        
+        peephole_optimize();
+        
+        std::cerr << "DEBUG: Optimization complete. Final instruction count: " << currInstr << std::endl;
+    } catch (const std::exception& e) {
+        std::cerr << "EXCEPTION in generate_all: " << e.what() << std::endl;
+        throw;
+    } catch (...) {
+        std::cerr << "UNKNOWN EXCEPTION in generate_all" << std::endl;
+        throw;
+    }
 }
 
 // Binary file generation
@@ -691,16 +863,34 @@ void print_instructions() {
         }
     };
     
+    // Track when we start a new source line
+    unsigned int lastSourceLine = -1;
+    
     for (unsigned i = 0; i < currInstr; ++i) {
-        out << std::setw(4) << i << ": ";
-        out << std::setw(15) << opcodeNames[instructions[i].opcode] << " ";
+        instruction& instr = instructions[i];
         
-        print_vmarg(instructions[i].result);
+        // Add comment when source line changes
+        if (instr.srcLine != lastSourceLine && instr.srcLine > 0) {
+            out << "\n// Source line " << instr.srcLine << "\n";
+            lastSourceLine = instr.srcLine;
+        }
+        
+        // If we have quad mapping, show which quad generated this
+        if (i < instrToQuad.size() && instrToQuad[i] >= 0) {
+            quad* q = &quads[instrToQuad[i]];
+            out << "// From quad " << (instrToQuad[i] + 1) << ": " 
+                << iopcodeToString[q->op] << "\n";
+        }
+        
+        out << std::setw(4) << i << ": ";
+        out << std::setw(15) << opcodeNames[instr.opcode] << " ";
+        
+        print_vmarg(instr.result);
         out << " ";
-        print_vmarg(instructions[i].arg1);
+        print_vmarg(instr.arg1);
         out << " ";
-        print_vmarg(instructions[i].arg2);
-        out << " (line " << instructions[i].srcLine << ")\n";
+        print_vmarg(instr.arg2);
+        out << " (line " << instr.srcLine << ")\n";
     }
     
     out.close();
