@@ -461,6 +461,11 @@ void generate_GETRETVAL(quad* q) {
 }
 
 void generate_FUNCSTART(quad* q) {
+    if (!q->result || !q->result->sym) {
+        std::cerr << "Error: NULL function symbol in FUNCSTART at line "
+                  << q->line << std::endl;
+        return;
+    }
     Symbol* f = q->result->sym;
     f->aux_quad_val = nextinstructionlabel();
     

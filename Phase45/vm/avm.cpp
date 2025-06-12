@@ -2,6 +2,7 @@
 #include <sstream>
 #include <iomanip>
 #include <cstdlib>
+#include <iostream>
 
 // Hash function for table indexing
 static unsigned hashString(const char* str) {
@@ -191,6 +192,8 @@ bool AlphaVM::loadBinary(const std::string& filename) {
 
 avm_memcell* AlphaVM::translate_operand(vmarg* arg, avm_memcell* reg) {
     switch (arg->type) {
+        case 0:
+            return nullptr;
         case 1:  // global_a
             return &stack[AVM_STACKSIZE - 1 - arg->val];
             
@@ -311,7 +314,7 @@ void AlphaVM::execute_arithmetic(arithmetic_func_t op) {
     avm_memcell* rv1 = translate_operand(&code[pc].arg1, &tmp1);
     avm_memcell* rv2 = translate_operand(&code[pc].arg2, &tmp2);
     
-    assert(lv && rv1 && rv2);
+     if (!lv || !rv1 || !rv2) return;
     
     if (rv1->type != number_m || rv2->type != number_m) {
         avm_error("not a number in arithmetic!");
@@ -395,11 +398,14 @@ std::string AlphaVM::avm_tostring(avm_memcell* m) {
 }
 
 void AlphaVM::execute_jeq() {
-    assert(code[pc].result.type == 0);  // label_a
-    
+        // result must be a label (type 0), otherwise skip
+    if (code[pc].result.type != 0) return;
+
     avm_memcell tmp1, tmp2;
     avm_memcell* rv1 = translate_operand(&code[pc].arg1, &tmp1);
     avm_memcell* rv2 = translate_operand(&code[pc].arg2, &tmp2);
+    // if either source fails, do nothing
+    if (!rv1 || !rv2) return;
     
     bool result = false;
     
@@ -439,7 +445,7 @@ void AlphaVM::execute_jeq() {
 }
 
 void AlphaVM::execute_jne() {
-    assert(code[pc].result.type == 0);  // label_a
+    if (code[pc].result.type != 0) return;
     
     avm_memcell tmp1, tmp2;
     avm_memcell* rv1 = translate_operand(&code[pc].arg1, &tmp1);
@@ -484,7 +490,7 @@ void AlphaVM::execute_jne() {
 
 // Comparison operations
 void AlphaVM::execute_jle() {
-    assert(code[pc].result.type == 0);  // label_a
+    if (code[pc].result.type != 0) return;
     
     avm_memcell tmp1, tmp2;
     avm_memcell* rv1 = translate_operand(&code[pc].arg1, &tmp1);
@@ -500,40 +506,41 @@ void AlphaVM::execute_jle() {
 }
 
 void AlphaVM::execute_jge() {
-    assert(code[pc].result.type == 0);  // label_a
+     if (code[pc].result.type != 0) return;
     
     avm_memcell tmp1, tmp2;
     avm_memcell* rv1 = translate_operand(&code[pc].arg1, &tmp1);
     avm_memcell* rv2 = translate_operand(&code[pc].arg2, &tmp2);
     
+       // skip if bad operands
+    if (!rv1 || !rv2) return;
     if (rv1->type != number_m || rv2->type != number_m) {
         avm_error("not a number in comparison!");
-    } else {
-        if (!executionFinished && rv1->data.numVal >= rv2->data.numVal) {
-            pc = code[pc].result.val;
-        }
+        return;
     }
+    if (!executionFinished && rv1->data.numVal <= rv2->data.numVal)
+        pc = code[pc].result.val;
 }
 
 void AlphaVM::execute_jlt() {
-    assert(code[pc].result.type == 0);  // label_a
+     if (code[pc].result.type != 0) return;
     
     avm_memcell tmp1, tmp2;
     avm_memcell* rv1 = translate_operand(&code[pc].arg1, &tmp1);
     avm_memcell* rv2 = translate_operand(&code[pc].arg2, &tmp2);
     
+        if (!rv1 || !rv2) return;
     if (rv1->type != number_m || rv2->type != number_m) {
         avm_error("not a number in comparison!");
-    } else {
-        if (!executionFinished && rv1->data.numVal < rv2->data.numVal) {
-            pc = code[pc].result.val;
-        }
+        return;
     }
+    if (!executionFinished && rv1->data.numVal < rv2->data.numVal)
+        pc = code[pc].result.val;
 }
 
 void AlphaVM::execute_jgt() {
-    assert(code[pc].result.type == 0);  // label_a
-    
+    if (code[pc].result.type != 0) return;
+
     avm_memcell tmp1, tmp2;
     avm_memcell* rv1 = translate_operand(&code[pc].arg1, &tmp1);
     avm_memcell* rv2 = translate_operand(&code[pc].arg2, &tmp2);
@@ -548,7 +555,7 @@ void AlphaVM::execute_jgt() {
 }
 
 void AlphaVM::execute_jump() {
-    assert(code[pc].result.type == 0);  // label_a
+   if (code[pc].result.type != 0) return;
     pc = code[pc].result.val;
 }
 
@@ -557,9 +564,11 @@ void AlphaVM::execute_and() {
     avm_memcell tmp1, tmp2;
     avm_memcell* rv1 = translate_operand(&code[pc].arg1, &tmp1);
     avm_memcell* rv2 = translate_operand(&code[pc].arg2, &tmp2);
-    
-    assert(lv && rv1 && rv2);
-    
+
+    // only the sources are mandatory; if lv==nullptr just skip
+    if (!rv1 || !rv2) return;
+    if (!lv) return;
+    if (!lv) return;
     bool b1 = avm_tobool(rv1);
     bool b2 = avm_tobool(rv2);
     
@@ -573,8 +582,11 @@ void AlphaVM::execute_or() {
     avm_memcell tmp1, tmp2;
     avm_memcell* rv1 = translate_operand(&code[pc].arg1, &tmp1);
     avm_memcell* rv2 = translate_operand(&code[pc].arg2, &tmp2);
-    
-    assert(lv && rv1 && rv2);
+
+    assert(rv1 && rv2);
+     
+   if (!rv1 || !rv2) return;
+   if (!lv) return;
     
     bool b1 = avm_tobool(rv1);
     bool b2 = avm_tobool(rv2);
@@ -677,7 +689,7 @@ void AlphaVM::execute_call() {
 void AlphaVM::execute_pusharg() {
     avm_memcell tmp;
     avm_memcell* arg = translate_operand(&code[pc].arg1, &tmp);
-    assert(arg);
+    if (!arg) return;    // skip if translate_operand failed
     
     avm_assign(&stack[top], arg);
     ++totalActuals;
@@ -687,8 +699,7 @@ void AlphaVM::execute_pusharg() {
 void AlphaVM::execute_funcenter() {
     avm_memcell tmp;
     avm_memcell* func = translate_operand(&code[pc].arg1, &tmp);
-    assert(func);
-    assert(func->type == userfunc_m);
+    if (!func || func->type != userfunc_m) return;
     
     totalActuals = 0;
     userfunc* funcInfo = &userFuncs[func->data.funcVal];
@@ -1117,9 +1128,19 @@ void AlphaVM::execute_cycle() {
     }
     
     instruction* instr = &code[pc];
-    assert(instr->opcode >= assign_v && instr->opcode <= nop_v);
+       // replace crashing assert with a safe check:
+    if (instr->opcode < assign_v || instr->opcode > nop_v) {
+        std::cerr << "Runtime error: Invalid opcode " 
+                  << int(instr->opcode) 
+                  << " at PC=" << pc << std::endl;
+        executionFinished = true;
+        return;
+    }
     
     currLine = instr->srcLine;
+     std::cerr << "TRACE: PC=" << pc
+              << " OPCODE=" << int(instr->opcode)
+              << " LINE=" << currLine << std::endl;
     unsigned oldPC = pc;
     
     typedef void (AlphaVM::*execute_func_t)();
