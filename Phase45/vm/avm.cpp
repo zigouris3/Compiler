@@ -2,7 +2,7 @@
 #include <sstream>
 #include <iomanip>
 #include <cstdlib>
-#include <iostream>
+
 
 // Hash function for table indexing
 static unsigned hashString(const char* str) {
@@ -159,13 +159,17 @@ bool AlphaVM::loadBinary(const std::string& filename) {
         delete[] buffer;
     }
     
-    // Read instructions
+   // Read instructions
     unsigned codeSize;
     file.read(reinterpret_cast<char*>(&codeSize), sizeof(codeSize));
     code.resize(codeSize);
     for (unsigned i = 0; i < codeSize; i++) {
-        file.read(reinterpret_cast<char*>(&code[i].opcode), sizeof(unsigned char));
+        // Read opcode as unsigned char first
+        unsigned char op;
+        file.read(reinterpret_cast<char*>(&op), sizeof(unsigned char));
+        code[i].opcode = static_cast<avm_opcode>(op);
         
+        // Read each field individually
         file.read(reinterpret_cast<char*>(&code[i].result.type), sizeof(unsigned char));
         file.read(reinterpret_cast<char*>(&code[i].result.val), sizeof(unsigned));
         
@@ -183,9 +187,12 @@ bool AlphaVM::loadBinary(const std::string& filename) {
     
     file.close();
     
-    // Initialize globals space
+   
     top = AVM_STACKSIZE - totalGlobals - 1;
     topsp = top;
+        for (unsigned i = 0; i < AVM_STACKSIZE; i++) {
+        stack[i].type = undef_m;
+    }
     
     return true;
 }
@@ -300,28 +307,36 @@ static double div_impl(double x, double y) {
     }
     return x / y; 
 }
-static double mod_impl(double x, double y) { 
-    if (y == 0) {
+static double mod_impl(double x, double y) {
+    long long a = static_cast<long long>(x);
+    long long b = static_cast<long long>(y);
+    if (!b) {
         std::cerr << "Runtime error: Modulo by zero!" << std::endl;
         exit(1);
     }
-    return fmod(x, y); 
+    return static_cast<double>(a % b);
 }
-
 void AlphaVM::execute_arithmetic(arithmetic_func_t op) {
     avm_memcell* lv = translate_operand(&code[pc].result, nullptr);
     avm_memcell tmp1, tmp2;
     avm_memcell* rv1 = translate_operand(&code[pc].arg1, &tmp1);
     avm_memcell* rv2 = translate_operand(&code[pc].arg2, &tmp2);
-    
-     if (!lv || !rv1 || !rv2) return;
+    if (rv1->type != number_m || rv2->type != number_m) {
+    avm_error("not a number in arithmetic!");
+    std::cerr << "Bad types: rv1=" << rv1->type << ", rv2=" << rv2->type
+              << " at line " << currLine << std::endl;
+    avm_memcellclear(lv);
+    return;
+}
+    assert(lv && rv1 && rv2);
     
     if (rv1->type != number_m || rv2->type != number_m) {
         avm_error("not a number in arithmetic!");
+        avm_memcellclear(lv);
     } else {
         avm_memcellclear(lv);
         lv->type = number_m;
-        lv->data.numVal = op(rv1->data.numVal, rv2->data.numVal);
+        lv->data.numVal = (*op)(rv1->data.numVal, rv2->data.numVal);
     }
 }
 
@@ -368,22 +383,49 @@ bool AlphaVM::avm_tobool(avm_memcell* m) {
 
 std::string AlphaVM::avm_tostring(avm_memcell* m) {
     assert(m);
-    std::ostringstream oss;
-    
+
     switch (m->type) {
-        case number_m:
-            oss << m->data.numVal;
-            break;
-        case string_m:
-            return std::string(m->data.strVal);
+        case number_m: {
+            std::ostringstream oss;
+            oss << std::fixed << std::setprecision(3) << m->data.numVal;
+            return oss.str();
+        }
+        case string_m: {
+            std::string s(m->data.strVal);
+
+            // 1. strip the surrounding quotes, if any
+            if (s.size() >= 2 && s.front() == '"' && s.back() == '"')
+                s = s.substr(1, s.size() - 2);
+
+            // 2. un-escape common sequences \n \t \" 
+            std::string out;
+            for (size_t i = 0; i < s.size(); ++i) {
+                if (s[i] == '\\' && i + 1 < s.size()) {
+                    switch (s[++i]) {
+                        case 'n':  out.push_back('\n'); break;
+                        case 't':  out.push_back('\t'); break;
+                        case '\\': out.push_back('\\'); break;
+                        case '"':  out.push_back('"');  break;
+                        default:   out.push_back(s[i]); break;
+                    }
+                } else {
+                    out.push_back(s[i]);
+                }
+            }
+            return out;
+        }
         case bool_m:
             return m->data.boolVal ? "true" : "false";
-        case table_m:
+        case table_m: {
+            std::ostringstream oss;
             oss << "table[" << m->data.tableVal << "]";
-            break;
-        case userfunc_m:
+            return oss.str();
+        }
+        case userfunc_m: {
+            std::ostringstream oss;
             oss << "userfunc:" << userFuncs[m->data.funcVal].id;
-            break;
+            return oss.str();
+        }
         case libfunc_m:
             return std::string("libfunc:") + m->data.libfuncVal;
         case nil_m:
@@ -392,20 +434,16 @@ std::string AlphaVM::avm_tostring(avm_memcell* m) {
             return "undef";
         default:
             assert(0);
+            return "";
     }
-    
-    return oss.str();
 }
 
 void AlphaVM::execute_jeq() {
-        // result must be a label (type 0), otherwise skip
-    if (code[pc].result.type != 0) return;
-
+    assert(code[pc].result.type == 0);  // label_a
+    
     avm_memcell tmp1, tmp2;
     avm_memcell* rv1 = translate_operand(&code[pc].arg1, &tmp1);
     avm_memcell* rv2 = translate_operand(&code[pc].arg2, &tmp2);
-    // if either source fails, do nothing
-    if (!rv1 || !rv2) return;
     
     bool result = false;
     
@@ -445,7 +483,7 @@ void AlphaVM::execute_jeq() {
 }
 
 void AlphaVM::execute_jne() {
-    if (code[pc].result.type != 0) return;
+    assert(code[pc].result.type == 0);  // label_a
     
     avm_memcell tmp1, tmp2;
     avm_memcell* rv1 = translate_operand(&code[pc].arg1, &tmp1);
@@ -490,7 +528,7 @@ void AlphaVM::execute_jne() {
 
 // Comparison operations
 void AlphaVM::execute_jle() {
-    if (code[pc].result.type != 0) return;
+    assert(code[pc].result.type == 0);  // label_a
     
     avm_memcell tmp1, tmp2;
     avm_memcell* rv1 = translate_operand(&code[pc].arg1, &tmp1);
@@ -506,41 +544,40 @@ void AlphaVM::execute_jle() {
 }
 
 void AlphaVM::execute_jge() {
-     if (code[pc].result.type != 0) return;
+    assert(code[pc].result.type == 0);  // label_a
     
     avm_memcell tmp1, tmp2;
     avm_memcell* rv1 = translate_operand(&code[pc].arg1, &tmp1);
     avm_memcell* rv2 = translate_operand(&code[pc].arg2, &tmp2);
     
-       // skip if bad operands
-    if (!rv1 || !rv2) return;
     if (rv1->type != number_m || rv2->type != number_m) {
         avm_error("not a number in comparison!");
-        return;
+    } else {
+        if (!executionFinished && rv1->data.numVal >= rv2->data.numVal) {
+            pc = code[pc].result.val;
+        }
     }
-    if (!executionFinished && rv1->data.numVal <= rv2->data.numVal)
-        pc = code[pc].result.val;
 }
 
 void AlphaVM::execute_jlt() {
-     if (code[pc].result.type != 0) return;
+    assert(code[pc].result.type == 0);  // label_a
     
     avm_memcell tmp1, tmp2;
     avm_memcell* rv1 = translate_operand(&code[pc].arg1, &tmp1);
     avm_memcell* rv2 = translate_operand(&code[pc].arg2, &tmp2);
     
-        if (!rv1 || !rv2) return;
     if (rv1->type != number_m || rv2->type != number_m) {
         avm_error("not a number in comparison!");
-        return;
+    } else {
+        if (!executionFinished && rv1->data.numVal < rv2->data.numVal) {
+            pc = code[pc].result.val;
+        }
     }
-    if (!executionFinished && rv1->data.numVal < rv2->data.numVal)
-        pc = code[pc].result.val;
 }
 
 void AlphaVM::execute_jgt() {
-    if (code[pc].result.type != 0) return;
-
+    assert(code[pc].result.type == 0);  // label_a
+    
     avm_memcell tmp1, tmp2;
     avm_memcell* rv1 = translate_operand(&code[pc].arg1, &tmp1);
     avm_memcell* rv2 = translate_operand(&code[pc].arg2, &tmp2);
@@ -555,7 +592,7 @@ void AlphaVM::execute_jgt() {
 }
 
 void AlphaVM::execute_jump() {
-   if (code[pc].result.type != 0) return;
+    assert(code[pc].result.type == 0);  // label_a
     pc = code[pc].result.val;
 }
 
@@ -564,11 +601,9 @@ void AlphaVM::execute_and() {
     avm_memcell tmp1, tmp2;
     avm_memcell* rv1 = translate_operand(&code[pc].arg1, &tmp1);
     avm_memcell* rv2 = translate_operand(&code[pc].arg2, &tmp2);
-
-    // only the sources are mandatory; if lv==nullptr just skip
-    if (!rv1 || !rv2) return;
-    if (!lv) return;
-    if (!lv) return;
+    
+    assert(lv && rv1 && rv2);
+    
     bool b1 = avm_tobool(rv1);
     bool b2 = avm_tobool(rv2);
     
@@ -582,11 +617,8 @@ void AlphaVM::execute_or() {
     avm_memcell tmp1, tmp2;
     avm_memcell* rv1 = translate_operand(&code[pc].arg1, &tmp1);
     avm_memcell* rv2 = translate_operand(&code[pc].arg2, &tmp2);
-
-    assert(rv1 && rv2);
-     
-   if (!rv1 || !rv2) return;
-   if (!lv) return;
+    
+    assert(lv && rv1 && rv2);
     
     bool b1 = avm_tobool(rv1);
     bool b2 = avm_tobool(rv2);
@@ -621,85 +653,115 @@ void AlphaVM::avm_dec_top() {
 }
 
 void AlphaVM::avm_push_envvalue(unsigned val) {
+    
+    
+              
     stack[top].type = number_m;
     stack[top].data.numVal = val;
     avm_dec_top();
 }
+/* vm/avm.cpp  ------------------------------------ */
+void AlphaVM::avm_restore_environment() {
+    /* read the 4-word header that starts at topsp */
+    unsigned savedNumActuals = avm_get_envvalue(topsp + AVM_NUMACTUALS_OFFSET);
+    unsigned savedPC         = avm_get_envvalue(topsp + AVM_SAVEDPC_OFFSET);
+    unsigned savedTOP        = avm_get_envvalue(topsp + AVM_SAVEDTOP_OFFSET);
+    unsigned savedTOPSP      = avm_get_envvalue(topsp + AVM_SAVEDTOPSP_OFFSET);
 
-void AlphaVM::avm_callsaveenvironment() {
-    avm_push_envvalue(totalActuals);
-    avm_push_envvalue(pc + 1);
-    avm_push_envvalue(top + totalActuals + 2);
-    avm_push_envvalue(topsp);
+    top   = savedTOP;
+    pc    = savedPC;
+    topsp = savedTOPSP;
+    totalActuals = 0;                 // ready for the next call
 }
 
+void AlphaVM::avm_callsaveenvironment() {
+    unsigned oldTop   = top;
+    unsigned oldTopsp = topsp;
+
+    /* 1 */ avm_push_envvalue(totalActuals);
+    /* 2 */ avm_push_envvalue(pc + 1);
+    /* 3 */ avm_push_envvalue(oldTop);
+    /* 4 */ avm_push_envvalue(oldTopsp);
+
+    topsp        = top;     // header starts exactly at new topsp
+    totalActuals = 0;
+}
+
+
 unsigned AlphaVM::avm_get_envvalue(unsigned i) {
+    
+    
+    
+    if (stack[i].type != number_m) {
+        std::cerr << "ERROR: Expected number_m but found type " << stack[i].type << std::endl;
+        // Print stack around this position
+        for (unsigned j = i-2; j <= i+2 && j >= 0 && j < AVM_STACKSIZE; j++) {
+            std::cerr << "  stack[" << j << "] type=" << stack[j].type << std::endl;
+        }
+    }
+    
     assert(stack[i].type == number_m);
+    
     unsigned val = (unsigned)stack[i].data.numVal;
-    assert(stack[i].data.numVal == (double)val);
+    assert(stack[i].data.numVal == ((double)val));
+    
     return val;
 }
 
 void AlphaVM::execute_call() {
-    avm_memcell tmp;
+    avm_memcell  tmp;
     avm_memcell* func = translate_operand(&code[pc].arg1, &tmp);
     assert(func);
-    
+
+    /* push the four–word header */
     avm_callsaveenvironment();
-    
+
     switch (func->type) {
-        case userfunc_m: {
-            pc = userFuncs[func->data.funcVal].address;
-            assert(pc < code.size());
-            assert(code[pc].opcode == funcenter_v);
-            break;
+
+    /* -------------------------------------------------- */
+    case userfunc_m:                          // user-defined function
+        pc = userFuncs[func->data.funcVal].address;
+        assert(code[pc].opcode == funcenter_v);
+        return;                               // funcexit will restore
+    /* -------------------------------------------------- */
+    case libfunc_m: {
+        auto it = libFuncs.find(func->data.libfuncVal);
+        if (it == libFuncs.end())
+            avm_error(std::string("unsupported lib func '") +
+                    func->data.libfuncVal + "' called!");
+        else {
+            (this->*(it->second))();      // run the lib function
+            if (!executionFinished)
+                execute_funcexit();       // <- restores env **once** and cleans
         }
-        
-        case string_m: {
-            avm_error("call: cannot bind string to function!");
-            break;
-        }
-        
-        case libfunc_m: {
-            std::string id = func->data.libfuncVal;
-            auto it = libFuncs.find(id);
-            if (it == libFuncs.end()) {
-                avm_error("unsupported lib func '" + id + "' called!");
-            } else {
-                topsp = top;
-                totalActuals = 0;
-                (this->*(it->second))();
-                if (!executionFinished) {
-                    execute_funcexit();
-                }
-            }
-            break;
-        }
-        
-        case table_m:
-        case number_m:
-        case bool_m:
-        case nil_m:
-        case undef_m:
-        default:
-            avm_error("call: cannot bind '" + avm_tostring(func) + "' to function!");
+        return;
+    }
+
+    /* -------------------------------------------------- */
+    default:                                  // every other type is an error
+        avm_error("call: cannot bind '" + avm_tostring(func) + "' to function!");
     }
 }
+
+
 
 void AlphaVM::execute_pusharg() {
     avm_memcell tmp;
     avm_memcell* arg = translate_operand(&code[pc].arg1, &tmp);
-    if (!arg) return;    // skip if translate_operand failed
+    assert(arg);
+    
+    
     
     avm_assign(&stack[top], arg);
     ++totalActuals;
     avm_dec_top();
+    
 }
-
 void AlphaVM::execute_funcenter() {
     avm_memcell tmp;
     avm_memcell* func = translate_operand(&code[pc].arg1, &tmp);
-    if (!func || func->type != userfunc_m) return;
+    assert(func);
+    assert(func->type == userfunc_m);
     
     totalActuals = 0;
     userfunc* funcInfo = &userFuncs[func->data.funcVal];
@@ -708,17 +770,9 @@ void AlphaVM::execute_funcenter() {
 }
 
 void AlphaVM::execute_funcexit() {
-    unsigned oldTop = top;
-    top = avm_get_envvalue(topsp + AVM_STACKENV_SIZE - 1);
-    pc = avm_get_envvalue(topsp + AVM_STACKENV_SIZE - 2);
-    topsp = avm_get_envvalue(topsp + AVM_STACKENV_SIZE - 3);
-    totalActuals = avm_get_envvalue(topsp + AVM_STACKENV_SIZE - 4);
-    
-    // Clean activation record
-    while (++oldTop <= top) {
-        avm_memcellclear(&stack[oldTop]);
-    }
+    avm_restore_environment();
 }
+
 
 // Table operations
 void AlphaVM::execute_newtable() {
@@ -847,20 +901,26 @@ void AlphaVM::execute_nop() {
     // No operation
 }
 
+
+unsigned AlphaVM::avm_totalactuals() {
+    
+    return avm_get_envvalue(topsp + AVM_NUMACTUALS_OFFSET);
+}
 // Library functions implementation
 void AlphaVM::libfunc_print() {
-    unsigned n = totalActuals;
-    for (unsigned i = 0; i < n; ++i) {
-        std::cout << avm_tostring(&stack[topsp + AVM_STACKENV_SIZE + 1 + i]);
-        if (i < n - 1) std::cout << " ";
+    unsigned n = avm_totalactuals();
+    for (int i = int(n) - 1; i >= 0; --i) {
+        avm_memcell* arg = &stack[topsp + AVM_STACKENV_SIZE + 1 + i];
+        std::cout << avm_tostring(arg);
     }
-    std::cout << std::endl;
-    avm_memcellclear(&retval);
+    std::cout.flush();          // keep behaviour identical to Alpha
+    avm_memcellclear(&retval);  // print returns nil
     retval.type = nil_m;
 }
 
+
 void AlphaVM::libfunc_typeof() {
-    unsigned n = totalActuals;
+    unsigned n = avm_totalactuals();
     if (n != 1) {
         avm_error("one argument (not " + std::to_string(n) + ") expected in 'typeof'!");
     } else {
@@ -883,19 +943,19 @@ void AlphaVM::libfunc_typeof() {
 }
 
 void AlphaVM::libfunc_totalarguments() {
-    unsigned p_topsp = avm_get_envvalue(topsp + AVM_STACKENV_SIZE - 3);
+    unsigned p_topsp = avm_get_envvalue(topsp + AVM_SAVEDTOPSP_OFFSET);
     avm_memcellclear(&retval);
     
     if (!p_topsp) {
         retval.type = nil_m;
     } else {
         retval.type = number_m;
-        retval.data.numVal = avm_get_envvalue(p_topsp + AVM_STACKENV_SIZE - 4);
+        retval.data.numVal = avm_get_envvalue(p_topsp + AVM_NUMACTUALS_OFFSET);
     }
 }
 
 void AlphaVM::libfunc_argument() {
-    unsigned n = totalActuals;
+    unsigned n =  avm_totalactuals();
     if (n != 1) {
         avm_error("one argument (not " + std::to_string(n) + ") expected in 'argument'!");
     } else {
@@ -1128,19 +1188,11 @@ void AlphaVM::execute_cycle() {
     }
     
     instruction* instr = &code[pc];
-       // replace crashing assert with a safe check:
-    if (instr->opcode < assign_v || instr->opcode > nop_v) {
-        std::cerr << "Runtime error: Invalid opcode " 
-                  << int(instr->opcode) 
-                  << " at PC=" << pc << std::endl;
-        executionFinished = true;
-        return;
-    }
+    assert(instr->opcode >= assign_v && instr->opcode <= nop_v);
+      
+
     
     currLine = instr->srcLine;
-     std::cerr << "TRACE: PC=" << pc
-              << " OPCODE=" << int(instr->opcode)
-              << " LINE=" << currLine << std::endl;
     unsigned oldPC = pc;
     
     typedef void (AlphaVM::*execute_func_t)();

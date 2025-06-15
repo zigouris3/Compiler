@@ -6,7 +6,15 @@
 #include <string>
 #include <fstream>
 #include "quads.h"
+#include "symTable.h"
 
+
+enum {
+    AVM_ENV_NUMACTUALS_OFFSET = 0,
+    AVM_ENV_SAVEDPC_OFFSET    = 1,
+    AVM_ENV_SAVEDTOP_OFFSET   = 2,
+    AVM_ENV_SAVEDTOPSP_OFFSET = 3
+};
 // VM instruction opcodes
 enum vmopcode {
     assign_v, add_v, sub_v,
@@ -95,7 +103,7 @@ void make_operand(expr* e, vmarg* arg);
 void make_numberoperand(vmarg* arg, double val);
 void make_booloperand(vmarg* arg, bool val);
 void make_retvaloperand(vmarg* arg);
-
+ void avm_restore_environment();
 // Constant handling
 unsigned consts_newnumber(double n);
 unsigned consts_newstring(const std::string& s);

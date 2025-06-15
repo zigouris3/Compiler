@@ -3,6 +3,7 @@
 #include <cassert>
 #include <cstring>
 #include <iomanip>
+static std::vector<vmarg> param_buffer;
 std::vector<int> instrToQuad;
 
 // Extern declaration for quads vector
@@ -286,17 +287,25 @@ void patch_incomplete_jumps() {
         }
     }
 }
-
 void generate_ADD(quad* q) {
     vmarg arg1, arg2, result;
+    memset(&arg1, 0, sizeof(vmarg));
+    memset(&arg2, 0, sizeof(vmarg));
+    memset(&result, 0, sizeof(vmarg));
+    
     make_operand(q->arg1, &arg1);
     make_operand(q->arg2, &arg2);
     make_operand(q->result, &result);
+    
+    // Debug check
+    if (arg1.type == 0 || arg2.type == 0 || result.type == 0) {
+        std::cerr << "ERROR: generate_ADD created instruction with label operand!" << std::endl;
+    }
+    
     emit(add_v, &arg1, &arg2, &result, q->line);
 }
-
 void generate_SUB(quad* q) {
-    vmarg arg1, arg2, result;
+    vmarg arg1{}, arg2{}, result{};  // Initialize to zero
     make_operand(q->arg1, &arg1);
     make_operand(q->arg2, &arg2);
     make_operand(q->result, &result);
@@ -304,7 +313,7 @@ void generate_SUB(quad* q) {
 }
 
 void generate_MUL(quad* q) {
-    vmarg arg1, arg2, result;
+    vmarg arg1{}, arg2{}, result{};  // Initialize to zero
     make_operand(q->arg1, &arg1);
     make_operand(q->arg2, &arg2);
     make_operand(q->result, &result);
@@ -312,7 +321,7 @@ void generate_MUL(quad* q) {
 }
 
 void generate_DIV(quad* q) {
-    vmarg arg1, arg2, result;
+    vmarg arg1{}, arg2{}, result{};  // Initialize to zero
     make_operand(q->arg1, &arg1);
     make_operand(q->arg2, &arg2);
     make_operand(q->result, &result);
@@ -320,7 +329,7 @@ void generate_DIV(quad* q) {
 }
 
 void generate_MOD(quad* q) {
-    vmarg arg1, arg2, result;
+    vmarg arg1{}, arg2{}, result{};  // Initialize to zero
     make_operand(q->arg1, &arg1);
     make_operand(q->arg2, &arg2);
     make_operand(q->result, &result);
@@ -328,26 +337,35 @@ void generate_MOD(quad* q) {
 }
 
 void generate_UMINUS(quad* q) {
-    vmarg arg1, arg2, result;
+    vmarg arg1{}, result{};
     make_operand(q->arg1, &arg1);
-    make_numberoperand(&arg2, -1);
     make_operand(q->result, &result);
-    emit(mul_v, &arg1, &arg2, &result, q->line);
+    // true unary minus — VM will check for number and error if not
+    emit(uminus_v, &arg1, nullptr, &result, q->line);
 }
 
 void generate_ASSIGN(quad* q) {
-    vmarg arg1, result;
+    vmarg arg1{}, result{};
     make_operand(q->arg1, &arg1);
     make_operand(q->result, &result);
+
+    // Prevent string -> non-string assignments from polluting temporaries
+    if (arg1.type == string_a && result.type == number_a) {
+        std::cerr << "FATAL: Assigning string to number at line " << q->line << std::endl;
+        std::exit(1); // prevent VM runtime error
+    }
+
     emit(assign_v, &arg1, nullptr, &result, q->line);
 }
+
+
 
 void generate_NOP(quad* q) {
     emit(nop_v, nullptr, nullptr, nullptr, q->line);
 }
 
 void generate_relational(vmopcode op, quad* q) {
-    vmarg arg1, arg2, result;
+    vmarg arg1{}, arg2{}, result{};  // Initialize to zero
     make_operand(q->arg1, &arg1);
     make_operand(q->arg2, &arg2);
     
@@ -360,7 +378,7 @@ void generate_relational(vmopcode op, quad* q) {
 }
 
 void generate_JUMP(quad* q) {
-    vmarg result;
+    vmarg result{};  // Initialize to zero
     result.type = label_a;
     result.val = 0;
     
@@ -370,15 +388,15 @@ void generate_JUMP(quad* q) {
 }
 
 void generate_NOT(quad* q) {
-    vmarg arg1, result;
+    vmarg arg1{}, result{};  // Initialize to zero
     make_operand(q->arg1, &arg1);
     make_operand(q->result, &result);
     
-    vmarg false_arg, true_arg;
+    vmarg false_arg{}, true_arg{};  // Initialize to zero
     make_booloperand(&false_arg, false);
     make_booloperand(&true_arg, true);
     
-    vmarg label_arg;
+    vmarg label_arg{};  // Initialize to zero
     label_arg.type = label_a;
     label_arg.val = nextinstructionlabel() + 3;
     
@@ -391,16 +409,16 @@ void generate_NOT(quad* q) {
 }
 
 void generate_OR(quad* q) {
-    vmarg arg1, arg2, result;
+    vmarg arg1{}, arg2{}, result{};  // Initialize to zero
     make_operand(q->arg1, &arg1);
     make_operand(q->arg2, &arg2);
     make_operand(q->result, &result);
     
-    vmarg true_arg, false_arg;
+    vmarg true_arg{}, false_arg{};  // Initialize to zero
     make_booloperand(&true_arg, true);
     make_booloperand(&false_arg, false);
     
-    vmarg label_arg;
+    vmarg label_arg{};  // Initialize to zero
     label_arg.type = label_a;
     label_arg.val = nextinstructionlabel() + 4;
     
@@ -415,16 +433,16 @@ void generate_OR(quad* q) {
 }
 
 void generate_AND(quad* q) {
-    vmarg arg1, arg2, result;
+    vmarg arg1{}, arg2{}, result{};  // Initialize to zero
     make_operand(q->arg1, &arg1);
     make_operand(q->arg2, &arg2);
     make_operand(q->result, &result);
     
-    vmarg true_arg, false_arg;
+    vmarg true_arg{}, false_arg{};  // Initialize to zero
     make_booloperand(&true_arg, true);
     make_booloperand(&false_arg, false);
     
-    vmarg label_arg;
+    vmarg label_arg{};  // Initialize to zero
     label_arg.type = label_a;
     label_arg.val = nextinstructionlabel() + 4;
     
@@ -438,24 +456,32 @@ void generate_AND(quad* q) {
     emit(assign_v, &false_arg, nullptr, &result, q->line);
 }
 
+
 void generate_PARAM(quad* q) {
-    vmarg arg1;
+    vmarg arg1{};
     make_operand(q->arg1, &arg1);
-    emit(pusharg_v, &arg1, nullptr, nullptr, q->line);
+    param_buffer.push_back(arg1);
 }
 
 void generate_CALL(quad* q) {
-    vmarg func;
+    // 1) flush all buffered PARAMs in reverse order
+    for (auto it = param_buffer.rbegin(); it != param_buffer.rend(); ++it) {
+        emit(pusharg_v, &*it, nullptr, nullptr, q->line);
+    }
+    param_buffer.clear();
+
+    // 2) emit the CALL itself
+    vmarg func{};
     make_operand(q->arg1, &func);
     emit(call_v, &func, nullptr, nullptr, q->line);
 }
 
 void generate_GETRETVAL(quad* q) {
-    vmarg result;
+    vmarg result{};  // Initialize to zero
     make_operand(q->result, &result);
     emit(assign_v, nullptr, nullptr, &result, q->line);
     
-    vmarg retval;
+    vmarg retval{};  // Initialize to zero
     make_retvaloperand(&retval);
     instructions[currInstr - 1].arg1 = retval;
 }
@@ -471,16 +497,16 @@ void generate_FUNCSTART(quad* q) {
     
     funcstack.push_back(std::vector<unsigned>());
     
-    vmarg func;
+    vmarg func{};  // Initialize to zero
     make_operand(q->result, &func);
     emit(funcenter_v, &func, nullptr, nullptr, q->line);
 }
 
 void generate_RETURN(quad* q) {
-    vmarg retval;
+    vmarg retval{};  // Initialize to zero
     make_retvaloperand(&retval);
     
-    vmarg arg1;
+    vmarg arg1{};  // Initialize to zero
     if (q->result) {
         make_operand(q->result, &arg1);
     } else {
@@ -489,7 +515,7 @@ void generate_RETURN(quad* q) {
     
     emit(assign_v, &arg1, nullptr, &retval, q->line);
     
-    vmarg result;
+    vmarg result{};  // Initialize to zero
     result.type = label_a;
     result.val = 0;
     
@@ -510,19 +536,19 @@ void generate_FUNCEND(quad* q) {
         funcstack.pop_back();
     }
     
-    vmarg func;
+    vmarg func{};  // Initialize to zero
     make_operand(q->result, &func);
     emit(funcexit_v, &func, nullptr, nullptr, q->line);
 }
 
 void generate_NEWTABLE(quad* q) {
-    vmarg result;
+    vmarg result{};  // Initialize to zero
     make_operand(q->result, &result);
     emit(newtable_v, nullptr, nullptr, &result, q->line);
 }
 
 void generate_TABLEGETELEM(quad* q) {
-    vmarg table, index, result;
+    vmarg table{}, index{}, result{};  // Initialize to zero
     make_operand(q->arg1, &table);
     make_operand(q->arg2, &index);
     make_operand(q->result, &result);
@@ -530,13 +556,12 @@ void generate_TABLEGETELEM(quad* q) {
 }
 
 void generate_TABLESETELEM(quad* q) {
-    vmarg table, index, value;
+    vmarg table{}, index{}, value{};  // Initialize to zero
     make_operand(q->arg1, &table);
     make_operand(q->arg2, &index);
     make_operand(q->result, &value);
     emit(tablesetelem_v, &table, &index, &value, q->line);
 }
-
 void generate_IF_EQ(quad* q) {
     generate_relational(jeq_v, q);
 }
@@ -683,18 +708,18 @@ void generate() {
     for (unsigned i = 0; i < currQuad; ++i) {
         quad* q = &quads[i];
         
-        // Debug output
-        std::cerr << "Processing quad " << i << ": " << iopcodeToString[q->op];
-        if (q->result && q->result->sym) {
-            std::cerr << " result=" << q->result->sym->name;
-        }
-        if (q->arg1 && q->arg1->sym) {
-            std::cerr << " arg1=" << q->arg1->sym->name;
-        }
-        if (q->arg2 && q->arg2->sym) {
-            std::cerr << " arg2=" << q->arg2->sym->name;
-        }
-        std::cerr << std::endl;
+        // // Debug output
+        // std::cerr << "Processing quad " << i << ": " << iopcodeToString[q->op];
+        // if (q->result && q->result->sym) {
+        //     std::cerr << " result=" << q->result->sym->name;
+        // }
+        // if (q->arg1 && q->arg1->sym) {
+        //     std::cerr << " arg1=" << q->arg1->sym->name;
+        // }
+        // if (q->arg2 && q->arg2->sym) {
+        //     std::cerr << " arg2=" << q->arg2->sym->name;
+        // }
+        // std::cerr << std::endl;
         
         q->taddress = nextinstructionlabel();
         
@@ -726,26 +751,42 @@ void generate() {
 
 void generate_all() {
     try {
-        std::cerr << "DEBUG: Initializing instruction vector..." << std::endl;
-        // Initialize instruction vector
+        
         instructions.reserve(1024);
         totalInstr = 1024;
         
-        std::cerr << "DEBUG: Starting generate()..." << std::endl;
-        // Generate all instructions
+       
         generate();
         
-        std::cerr << "DEBUG: Starting peephole_optimize()..." << std::endl;
-        std::cerr << "DEBUG: Generated " << currInstr << " instructions before optimization" << std::endl;
+        // Check for invalid instructions
         
-        peephole_optimize();
+        for (unsigned i = 0; i < currInstr; ++i) {
+            instruction& instr = instructions[i];
+            
+            // Check arithmetic operations
+            if (instr.opcode >= add_v && instr.opcode <= mod_v) {
+                if (instr.result.type == 0 || instr.arg1.type == 0 || instr.arg2.type == 0) {
+                    std::cerr << "ERROR: Arithmetic instruction " << i 
+                              << " has label operand! opcode=" << instr.opcode
+                              << " result.type=" << (int)instr.result.type
+                              << " arg1.type=" << (int)instr.arg1.type
+                              << " arg2.type=" << (int)instr.arg2.type << std::endl;
+                              
+                    // Find which quad generated this
+                    if (i < instrToQuad.size() && instrToQuad[i] >= 0) {
+                        std::cerr << "  Generated from quad " << instrToQuad[i] << std::endl;
+                    }
+                }
+            }
+        }
         
-        std::cerr << "DEBUG: Optimization complete. Final instruction count: " << currInstr << std::endl;
+        
+        
+        // Skip optimization for now
+        // peephole_optimize();
+        
     } catch (const std::exception& e) {
         std::cerr << "EXCEPTION in generate_all: " << e.what() << std::endl;
-        throw;
-    } catch (...) {
-        std::cerr << "UNKNOWN EXCEPTION in generate_all" << std::endl;
         throw;
     }
 }
@@ -799,28 +840,34 @@ void generate_binary_file(const std::string& filename) {
     }
     
     // Instructions
-    file.write(reinterpret_cast<const char*>(&currInstr), sizeof(currInstr));
+      file.write(reinterpret_cast<const char*>(&currInstr), sizeof(currInstr));
     for (unsigned i = 0; i < currInstr; ++i) {
         instruction& instr = instructions[i];
-        file.write(reinterpret_cast<const char*>(&instr.opcode), sizeof(instr.opcode));
         
-        // Write operands
-        file.write(reinterpret_cast<const char*>(&instr.result.type), sizeof(instr.result.type));
-        file.write(reinterpret_cast<const char*>(&instr.result.val), sizeof(instr.result.val));
+        // Write opcode as unsigned char
+        unsigned char op = static_cast<unsigned char>(instr.opcode);
+        file.write(reinterpret_cast<const char*>(&op), sizeof(unsigned char));
         
-        file.write(reinterpret_cast<const char*>(&instr.arg1.type), sizeof(instr.arg1.type));
-        file.write(reinterpret_cast<const char*>(&instr.arg1.val), sizeof(instr.arg1.val));
+        // Write result vmarg
+        file.write(reinterpret_cast<const char*>(&instr.result.type), sizeof(unsigned char));
+        file.write(reinterpret_cast<const char*>(&instr.result.val), sizeof(unsigned));
         
-        file.write(reinterpret_cast<const char*>(&instr.arg2.type), sizeof(instr.arg2.type));
-        file.write(reinterpret_cast<const char*>(&instr.arg2.val), sizeof(instr.arg2.val));
+        // Write arg1 vmarg
+        file.write(reinterpret_cast<const char*>(&instr.arg1.type), sizeof(unsigned char));
+        file.write(reinterpret_cast<const char*>(&instr.arg1.val), sizeof(unsigned));
         
-        file.write(reinterpret_cast<const char*>(&instr.srcLine), sizeof(instr.srcLine));
+        // Write arg2 vmarg
+        file.write(reinterpret_cast<const char*>(&instr.arg2.type), sizeof(unsigned char));
+        file.write(reinterpret_cast<const char*>(&instr.arg2.val), sizeof(unsigned));
+        
+        // Write source line
+        file.write(reinterpret_cast<const char*>(&instr.srcLine), sizeof(unsigned));
     }
     
-    // Global variables count
-    unsigned globalCount = programVarOffset;
+    unsigned globalCount = programVarOffset;   // was: only the non-_t vars
+
     file.write(reinterpret_cast<const char*>(&globalCount), sizeof(globalCount));
-    
+        
     file.close();
 }
 

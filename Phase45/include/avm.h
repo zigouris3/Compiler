@@ -12,6 +12,14 @@
 #include <cassert>
 #include <cmath>
 
+
+#define AVM_NUMACTUALS_OFFSET +4
+#define AVM_SAVEDPC_OFFSET +3
+#define AVM_SAVEDTOP_OFFSET +2
+#define AVM_SAVEDTOPSP_OFFSET +1
+
+
+
 // VM opcodes (must match target_code.h)
 enum avm_opcode {
     assign_v = 0, add_v, sub_v,
@@ -141,7 +149,7 @@ private:
     void avm_push_envvalue(unsigned val);
     unsigned avm_get_envvalue(unsigned i);
     void avm_callsaveenvironment();
-    
+    unsigned avm_totalactuals();
     // Execution functions for each opcode
     void execute_assign();
     void execute_add();
@@ -168,6 +176,10 @@ private:
     void execute_tablegetelem();
     void execute_tablesetelem();
     void execute_nop();
+    /* vm/avm.cpp  ------------------------------------ */
+    void avm_restore_environment();
+
+
     
     // Arithmetic operation helpers
     typedef double (*arithmetic_func_t)(double, double);

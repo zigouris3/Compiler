@@ -1,188 +1,616 @@
 
-// Source line 14
-// From quad 1: jump
-   0:            jump label:52 nil:0 nil:0 (line 14)
-
-// Source line 15
-// From quad 3: jump
-   1:            jump label:23 nil:0 nil:0 (line 15)
-// From quad 5: jump
-   2:            jump label:19 nil:0 nil:0 (line 15)
-// From quad 7: jump
-   3:            jump label:15 nil:0 nil:0 (line 15)
-// From quad 9: jump
-   4:            jump label:11 nil:0 nil:0 (line 15)
-// From quad 11: call
-   5:            call nil:0 formal:0 nil:0 (line 15)
-// From quad 12: getretval
-   6:          assign local:0 retval:0 nil:0 (line 15)
-// From quad 13: return
-   7:          assign retval:0 local:0 nil:0 (line 15)
-// From quad 13: return
-   8:            jump label:0 nil:0 nil:0 (line 15)
-// From quad 14: jump
-   9:            jump label:10 nil:0 nil:0 (line 15)
-// From quad 15: funcend
-  10:        funcexit nil:0 string:"$3" nil:0 (line 15)
-// From quad 16: return
-  11:          assign retval:0 userfunc:$3 nil:0 (line 15)
-// From quad 16: return
-  12:            jump label:0 nil:0 nil:0 (line 15)
-// From quad 17: jump
-  13:            jump label:14 nil:0 nil:0 (line 15)
-// From quad 18: funcend
-  14:        funcexit nil:0 string:"$2" nil:0 (line 15)
-// From quad 19: return
-  15:          assign retval:0 userfunc:$2 nil:0 (line 15)
-// From quad 19: return
-  16:            jump label:0 nil:0 nil:0 (line 15)
-// From quad 20: jump
-  17:            jump label:18 nil:0 nil:0 (line 15)
-// From quad 21: funcend
-  18:        funcexit nil:0 string:"$1" nil:0 (line 15)
-// From quad 22: return
-  19:          assign retval:0 userfunc:$1 nil:0 (line 15)
-// From quad 22: return
-  20:            jump label:0 nil:0 nil:0 (line 15)
-// From quad 23: jump
-  21:            jump label:22 nil:0 nil:0 (line 15)
-// From quad 24: funcend
-  22:        funcexit nil:0 string:"$0" nil:0 (line 15)
-// From quad 25: assign
-  23:          assign local:0 userfunc:$0 nil:0 (line 15)
-// From quad 26: assign
-  24:          assign global:1 local:0 nil:0 (line 15)
-
-// Source line 16
-// From quad 27: param
-  25:         pusharg nil:0 formal:0 nil:0 (line 16)
-// From quad 28: call
-  26:            call nil:0 global:2 nil:0 (line 16)
-// From quad 29: getretval
-  27:          assign global:3 retval:0 nil:0 (line 16)
-// From quad 30: param
-  28:         pusharg nil:0 formal:0 nil:0 (line 16)
-// From quad 31: call
-  29:            call nil:0 global:3 nil:0 (line 16)
-// From quad 32: getretval
-  30:          assign global:1 retval:0 nil:0 (line 16)
-// From quad 33: param
-  31:         pusharg nil:0 formal:0 nil:0 (line 16)
-// From quad 34: call
-  32:            call nil:0 global:1 nil:0 (line 16)
-// From quad 35: getretval
-  33:          assign global:5 retval:0 nil:0 (line 16)
-// From quad 36: param
-  34:         pusharg nil:0 formal:0 nil:0 (line 16)
-// From quad 37: call
-  35:            call nil:0 global:5 nil:0 (line 16)
-// From quad 38: getretval
-  36:          assign global:6 retval:0 nil:0 (line 16)
-// From quad 39: param
-  37:         pusharg nil:0 string:""\n"" nil:0 (line 16)
-// From quad 40: param
-  38:         pusharg nil:0 global:6 nil:0 (line 16)
-// From quad 41: call
-  39:            call nil:0 libfunc:print nil:0 (line 16)
-// From quad 42: getretval
-  40:          assign global:7 retval:0 nil:0 (line 16)
-
-// Source line 17
-// From quad 43: funcend
-  41:        funcexit nil:0 string:"executor" nil:0 (line 17)
-
-// Source line 19
-// From quad 44: jump
-  42:            jump label:52 nil:0 nil:0 (line 19)
-// From quad 46: jump
-  43:            jump label:48 nil:0 nil:0 (line 19)
-// From quad 48: return
-  44:          assign retval:0 number:3 nil:0 (line 19)
-// From quad 48: return
-  45:            jump label:0 nil:0 nil:0 (line 19)
-// From quad 49: jump
-  46:            jump label:47 nil:0 nil:0 (line 19)
-// From quad 50: funcend
-  47:        funcexit nil:0 string:"$5" nil:0 (line 19)
-// From quad 51: return
-  48:          assign retval:0 userfunc:$5 nil:0 (line 19)
-// From quad 51: return
-  49:            jump label:0 nil:0 nil:0 (line 19)
-// From quad 52: jump
-  50:            jump label:51 nil:0 nil:0 (line 19)
-// From quad 53: funcend
-  51:        funcexit nil:0 string:"$4" nil:0 (line 19)
-// From quad 54: jump
-  52:            jump label:57 nil:0 nil:0 (line 19)
-// From quad 56: return
-  53:          assign retval:0 number:4 nil:0 (line 19)
-// From quad 56: return
-  54:            jump label:0 nil:0 nil:0 (line 19)
-// From quad 57: jump
-  55:            jump label:56 nil:0 nil:0 (line 19)
-// From quad 58: funcend
-  56:        funcexit nil:0 string:"$6" nil:0 (line 19)
-// From quad 59: tablecreate
-  57:        newtable global:1 nil:0 nil:0 (line 19)
-// From quad 60: tablesetelem
-  58:    tablesetelem global:1 string:""tablefunc"" userfunc:$4 (line 19)
-// From quad 61: tablesetelem
-  59:    tablesetelem global:1 string:""tablefunc2"" userfunc:$6 (line 19)
-// From quad 62: assign
-  60:          assign global:0 global:1 nil:0 (line 19)
-// From quad 63: assign
-  61:          assign global:2 global:0 nil:0 (line 19)
-
-// Source line 21
-// From quad 64: param
-  62:         pusharg nil:0 libfunc:print nil:0 (line 21)
-// From quad 65: call
-  63:            call nil:0 userfunc:executor nil:0 (line 21)
-// From quad 66: getretval
-  64:          assign global:1 retval:0 nil:0 (line 21)
-
 // Source line 22
-// From quad 67: param
-  65:         pusharg nil:0 global:0 nil:0 (line 22)
-// From quad 68: call
-  66:            call nil:0 userfunc:executor nil:0 (line 22)
-// From quad 69: getretval
-  67:          assign global:1 retval:0 nil:0 (line 22)
-
-// Source line 23
-// From quad 70: param
-  68:         pusharg nil:0 global:0 nil:0 (line 23)
-// From quad 71: call
-  69:            call nil:0 userfunc:executor nil:0 (line 23)
+// From quad 1: assign
+   0:          assign global:0 string:""\n"" nil:0 (line 22)
+// From quad 2: assign
+   1:          assign global:1 global:0 nil:0 (line 22)
 
 // Source line 24
-// From quad 72: getretval
-  70:    tablegetelem global:1 global:0 string:"tablefunc" (line 24)
-// From quad 73: tablegetelem
-  71:            call nil:0 global:1 nil:0 (line 24)
-// From quad 74: call
-  72:          assign global:2 retval:0 nil:0 (line 24)
-// From quad 75: getretval
-  73:         pusharg nil:0 global:2 nil:0 (line 24)
-// From quad 76: param
-  74:            call nil:0 userfunc:executor nil:0 (line 24)
-// From quad 77: call
-  75:          assign global:8 retval:0 nil:0 (line 24)
+// From quad 3: jump
+   2:            jump label:156 nil:0 nil:0 (line 24)
 
-// Source line 25
-// From quad 78: getretval
-  76:    tablegetelem global:1 global:0 string:"tablefunc" (line 25)
-// From quad 79: tablegetelem
-  77:            call nil:0 global:1 nil:0 (line 25)
-// From quad 80: call
-  78:          assign global:2 retval:0 nil:0 (line 25)
-// From quad 81: getretval
-  79:            call nil:0 global:2 nil:0 (line 25)
-// From quad 82: call
-  80:          assign global:8 retval:0 nil:0 (line 25)
-// From quad 83: getretval
-  81:         pusharg nil:0 global:8 nil:0 (line 25)
-// From quad 84: param
-  82:            call nil:0 userfunc:executor nil:0 (line 25)
-// From quad 85: call
-  83:          assign global:12 retval:0 nil:0 (line 25)
+// Source line 27
+// From quad 5: assign
+   3:          assign local:0 number:0 nil:0 (line 27)
+// From quad 6: assign
+   4:          assign local:1 local:0 nil:0 (line 27)
+
+// Source line 28
+// From quad 7: assign
+   5:          assign local:2 number:0 nil:0 (line 28)
+// From quad 8: assign
+   6:          assign local:1 local:2 nil:0 (line 28)
+
+// Source line 29
+// From quad 9: assign
+   7:          assign local:4 number:0 nil:0 (line 29)
+// From quad 10: assign
+   8:          assign local:1 local:4 nil:0 (line 29)
+
+// Source line 38
+// From quad 11: tablecreate
+   9:        newtable local:1 nil:0 nil:0 (line 38)
+// From quad 12: tablesetelem
+  10:    tablesetelem local:1 string:""class"" string:""TreeNode"" (line 38)
+// From quad 13: tablesetelem
+  11:    tablesetelem local:1 string:""parent"" local:0 (line 38)
+// From quad 14: tablesetelem
+  12:    tablesetelem local:1 string:""left"" local:2 (line 38)
+// From quad 15: tablesetelem
+  13:    tablesetelem local:1 string:""right"" local:4 (line 38)
+// From quad 16: tablesetelem
+  14:    tablesetelem local:1 string:""info"" number:0 (line 38)
+// From quad 17: tablesetelem
+  15:    tablesetelem local:1 string:""marked"" bool:false (line 38)
+// From quad 18: return
+  16:          assign retval:0 local:1 nil:0 (line 38)
+// From quad 18: return
+  17:            jump label:0 nil:0 nil:0 (line 38)
+// From quad 19: jump
+  18:            jump label:19 nil:0 nil:0 (line 38)
+
+// Source line 39
+// From quad 20: funcend
+  19:        funcexit nil:0 string:"TreeNode" nil:0 (line 39)
+
+// Source line 41
+// From quad 21: jump
+  20:            jump label:156 nil:0 nil:0 (line 41)
+
+// Source line 46
+// From quad 23: tablecreate
+  21:        newtable local:0 nil:0 nil:0 (line 46)
+
+// Source line 47
+// From quad 24: jump
+  22:            jump label:32 nil:0 nil:0 (line 47)
+
+// Source line 48
+// From quad 26: if_eq
+  23:             jeq label:25 formal:0 number:0 (line 48)
+// From quad 27: jump
+  24:            jump label:27 nil:0 nil:0 (line 48)
+// From quad 28: assign
+  25:          assign local:0 bool:true nil:0 (line 48)
+// From quad 29: jump
+  26:            jump label:28 nil:0 nil:0 (line 48)
+// From quad 30: assign
+  27:          assign local:0 bool:false nil:0 (line 48)
+// From quad 31: return
+  28:          assign retval:0 local:0 nil:0 (line 48)
+// From quad 31: return
+  29:            jump label:0 nil:0 nil:0 (line 48)
+// From quad 32: jump
+  30:            jump label:31 nil:0 nil:0 (line 48)
+
+// Source line 49
+// From quad 33: funcend
+  31:        funcexit nil:0 string:"$0" nil:0 (line 49)
+
+// Source line 51
+// From quad 34: jump
+  32:            jump label:41 nil:0 nil:0 (line 51)
+
+// Source line 52
+// From quad 36: tablegetelem
+  33:    tablegetelem formal:2 formal:0 string:"next" (line 52)
+// From quad 37: assign
+  34:          assign formal:1 formal:2 nil:0 (line 52)
+// From quad 38: add
+  35:             add formal:2 formal:2 number:1 (line 52)
+// From quad 39: tablesetelem
+  36:    tablesetelem formal:0 string:"next" formal:2 (line 52)
+// From quad 40: tablegetelem
+  37:    tablegetelem formal:3 formal:0 string:"data" (line 52)
+// From quad 41: tablesetelem
+  38:    tablesetelem formal:3 formal:1 local:0 (line 52)
+// From quad 42: tablegetelem
+  39:    tablegetelem formal:4 formal:3 formal:1 (line 52)
+
+// Source line 53
+// From quad 43: funcend
+  40:        funcexit nil:0 string:"$1" nil:0 (line 53)
+
+// Source line 55
+// From quad 44: jump
+  41:            jump label:56 nil:0 nil:0 (line 55)
+
+// Source line 56
+// From quad 46: if_greater
+  42:             jgt label:44 local:0 number:0 (line 56)
+// From quad 47: jump
+  43:            jump label:46 nil:0 nil:0 (line 56)
+// From quad 48: assign
+  44:          assign local:1 bool:true nil:0 (line 56)
+// From quad 49: jump
+  45:            jump label:47 nil:0 nil:0 (line 56)
+// From quad 50: assign
+  46:          assign local:1 bool:false nil:0 (line 56)
+// From quad 51: if_eq
+  47:             jeq label:49 local:1 bool:true (line 56)
+// From quad 52: jump
+  48:            jump label:55 nil:0 nil:0 (line 56)
+
+// Source line 57
+// From quad 53: tablegetelem
+  49:    tablegetelem local:2 local:0 string:"next" (line 57)
+// From quad 54: sub
+  50:             sub local:2 local:2 number:1 (line 57)
+// From quad 55: tablesetelem
+  51:    tablesetelem local:0 string:"next" local:2 (line 57)
+// From quad 56: tablegetelem
+  52:    tablegetelem local:3 local:0 string:"data" (line 57)
+// From quad 57: tablesetelem
+  53:    tablesetelem local:3 local:2 nil:0 (line 57)
+// From quad 58: tablegetelem
+  54:    tablegetelem local:4 local:3 local:2 (line 57)
+
+// Source line 58
+// From quad 59: funcend
+  55:        funcexit nil:0 string:"$2" nil:0 (line 58)
+
+// Source line 60
+// From quad 60: jump
+  56:            jump label:63 nil:0 nil:0 (line 60)
+
+// Source line 61
+// From quad 62: sub
+  57:             sub local:1 local:0 number:1 (line 61)
+// From quad 63: tablegetelem
+  58:    tablegetelem local:2 local:0 string:"data" (line 61)
+// From quad 64: return
+  59:          assign retval:0 local:2 nil:0 (line 61)
+// From quad 64: return
+  60:            jump label:0 nil:0 nil:0 (line 61)
+// From quad 65: jump
+  61:            jump label:62 nil:0 nil:0 (line 61)
+
+// Source line 62
+// From quad 66: funcend
+  62:        funcexit nil:0 string:"$3" nil:0 (line 62)
+
+// Source line 63
+// From quad 67: tablecreate
+  63:        newtable global:2 nil:0 nil:0 (line 63)
+// From quad 68: tablesetelem
+  64:    tablesetelem global:2 string:""class"" string:""Stack"" (line 63)
+// From quad 69: tablesetelem
+  65:    tablesetelem global:2 string:""next"" number:0 (line 63)
+// From quad 70: tablesetelem
+  66:    tablesetelem global:2 string:""data"" local:0 (line 63)
+// From quad 71: tablesetelem
+  67:    tablesetelem global:2 string:""empty"" userfunc:$0 (line 63)
+// From quad 72: tablesetelem
+  68:    tablesetelem global:2 string:""push"" userfunc:$1 (line 63)
+// From quad 73: tablesetelem
+  69:    tablesetelem global:2 string:""pop"" userfunc:$2 (line 63)
+// From quad 74: tablesetelem
+  70:    tablesetelem global:2 string:""top"" userfunc:$3 (line 63)
+// From quad 75: return
+  71:          assign retval:0 global:2 nil:0 (line 63)
+// From quad 75: return
+  72:            jump label:0 nil:0 nil:0 (line 63)
+// From quad 76: jump
+  73:            jump label:74 nil:0 nil:0 (line 63)
+
+// Source line 64
+// From quad 77: funcend
+  74:        funcexit nil:0 string:"Stack" nil:0 (line 64)
+
+// Source line 66
+// From quad 78: jump
+  75:            jump label:156 nil:0 nil:0 (line 66)
+
+// Source line 67
+// From quad 80: if_eq
+  76:             jeq label:78 formal:0 bool:true (line 67)
+// From quad 81: jump
+  77:            jump label:82 nil:0 nil:0 (line 67)
+
+// Source line 68
+// From quad 84: call
+  78:         pusharg nil:0 formal:0 nil:0 (line 68)
+// From quad 84: call
+  79:         pusharg nil:0 global:0 nil:0 (line 68)
+// From quad 84: call
+  80:            call nil:0 libfunc:print nil:0 (line 68)
+// From quad 85: getretval
+  81:          assign local:0 retval:0 nil:0 (line 68)
+
+// Source line 70
+// From quad 86: if_eq
+  82:             jeq label:84 formal:0 bool:true (line 70)
+// From quad 87: jump
+  83:            jump label:87 nil:0 nil:0 (line 70)
+
+// Source line 71
+// From quad 89: call
+  84:         pusharg nil:0 formal:0 nil:0 (line 71)
+// From quad 89: call
+  85:            call nil:0 userfunc:PrintTree nil:0 (line 71)
+// From quad 90: getretval
+  86:          assign local:0 retval:0 nil:0 (line 71)
+
+// Source line 73
+// From quad 91: if_eq
+  87:             jeq label:89 formal:0 bool:true (line 73)
+// From quad 92: jump
+  88:            jump label:92 nil:0 nil:0 (line 73)
+
+// Source line 74
+// From quad 94: call
+  89:         pusharg nil:0 formal:0 nil:0 (line 74)
+// From quad 94: call
+  90:            call nil:0 userfunc:PrintTree nil:0 (line 74)
+// From quad 95: getretval
+  91:          assign local:0 retval:0 nil:0 (line 74)
+
+// Source line 75
+// From quad 96: funcend
+  92:        funcexit nil:0 string:"PrintTree" nil:0 (line 75)
+
+// Source line 77
+// From quad 97: jump
+  93:            jump label:156 nil:0 nil:0 (line 77)
+
+// Source line 78
+// From quad 99: call
+  94:            call nil:0 userfunc:Stack nil:0 (line 78)
+// From quad 100: getretval
+  95:          assign local:1 retval:0 nil:0 (line 78)
+// From quad 101: assign
+  96:          assign local:0 local:1 nil:0 (line 78)
+// From quad 102: assign
+  97:          assign local:2 local:0 nil:0 (line 78)
+
+// Source line 79
+// From quad 103: tablegetelem
+  98:    tablegetelem local:1 local:0 string:"push" (line 79)
+// From quad 106: call
+  99:         pusharg nil:0 nil:0 nil:0 (line 79)
+// From quad 106: call
+ 100:         pusharg nil:0 nil:0 nil:0 (line 79)
+// From quad 106: call
+ 101:            call nil:0 nil:0 nil:0 (line 79)
+// From quad 107: getretval
+ 102:          assign local:2 retval:0 nil:0 (line 79)
+
+// Source line 81
+// From quad 108: tablegetelem
+ 103:    tablegetelem local:1 local:0 string:"empty" (line 81)
+// From quad 110: call
+ 104:         pusharg nil:0 nil:0 nil:0 (line 81)
+// From quad 110: call
+ 105:            call nil:0 nil:0 nil:0 (line 81)
+// From quad 111: getretval
+ 106:          assign local:2 retval:0 nil:0 (line 81)
+// From quad 112: if_eq
+ 107:             jeq label:111 local:2 bool:true (line 81)
+// From quad 113: jump
+ 108:            jump label:109 nil:0 nil:0 (line 81)
+// From quad 114: assign
+ 109:          assign local:8 bool:true nil:0 (line 81)
+// From quad 115: jump
+ 110:            jump label:112 nil:0 nil:0 (line 81)
+// From quad 116: assign
+ 111:          assign local:8 bool:false nil:0 (line 81)
+// From quad 117: if_eq
+ 112:             jeq label:114 local:8 bool:true (line 81)
+// From quad 118: jump
+ 113:            jump label:153 nil:0 nil:0 (line 81)
+
+// Source line 82
+// From quad 119: tablegetelem
+ 114:    tablegetelem local:10 local:0 string:"top" (line 82)
+// From quad 121: call
+ 115:         pusharg nil:0 nil:0 nil:0 (line 82)
+// From quad 121: call
+ 116:            call nil:0 nil:0 nil:0 (line 82)
+// From quad 122: getretval
+ 117:          assign local:11 retval:0 nil:0 (line 82)
+// From quad 123: assign
+ 118:          assign local:9 local:11 nil:0 (line 82)
+// From quad 124: assign
+ 119:          assign local:12 local:9 nil:0 (line 82)
+
+// Source line 83
+// From quad 125: tablegetelem
+ 120:    tablegetelem local:13 local:0 string:"pop" (line 83)
+// From quad 127: call
+ 121:         pusharg nil:0 nil:0 nil:0 (line 83)
+// From quad 127: call
+ 122:            call nil:0 nil:0 nil:0 (line 83)
+// From quad 128: getretval
+ 123:          assign local:14 retval:0 nil:0 (line 83)
+
+// Source line 85
+// From quad 129: if_eq
+ 124:             jeq label:126 local:9 bool:true (line 85)
+// From quad 130: jump
+ 125:            jump label:131 nil:0 nil:0 (line 85)
+
+// Source line 86
+// From quad 133: call
+ 126:         pusharg nil:0 local:9 nil:0 (line 86)
+// From quad 133: call
+ 127:         pusharg nil:0 global:0 nil:0 (line 86)
+// From quad 133: call
+ 128:            call nil:0 libfunc:print nil:0 (line 86)
+// From quad 134: getretval
+ 129:          assign local:13 retval:0 nil:0 (line 86)
+
+// Source line 87
+// From quad 135: jump
+ 130:            jump label:152 nil:0 nil:0 (line 87)
+
+// Source line 88
+// From quad 136: if_eq
+ 131:             jeq label:133 local:9 bool:true (line 88)
+// From quad 137: jump
+ 132:            jump label:138 nil:0 nil:0 (line 88)
+// From quad 138: tablegetelem
+ 133:    tablegetelem local:16 local:0 string:"push" (line 88)
+// From quad 141: call
+ 134:         pusharg nil:0 nil:0 nil:0 (line 88)
+// From quad 141: call
+ 135:         pusharg nil:0 nil:0 nil:0 (line 88)
+// From quad 141: call
+ 136:            call nil:0 nil:0 nil:0 (line 88)
+// From quad 142: getretval
+ 137:          assign local:17 retval:0 nil:0 (line 88)
+
+// Source line 89
+// From quad 143: if_eq
+ 138:             jeq label:140 local:9 bool:true (line 89)
+// From quad 144: jump
+ 139:            jump label:145 nil:0 nil:0 (line 89)
+// From quad 145: tablegetelem
+ 140:    tablegetelem local:16 local:0 string:"push" (line 89)
+// From quad 148: call
+ 141:         pusharg nil:0 nil:0 nil:0 (line 89)
+// From quad 148: call
+ 142:         pusharg nil:0 nil:0 nil:0 (line 89)
+// From quad 148: call
+ 143:            call nil:0 nil:0 nil:0 (line 89)
+// From quad 149: getretval
+ 144:          assign local:17 retval:0 nil:0 (line 89)
+
+// Source line 90
+// From quad 150: tablesetelem
+ 145:    tablesetelem local:9 string:"marked" bool:true (line 90)
+// From quad 151: tablegetelem
+ 146:    tablegetelem local:16 local:9 string:"marked" (line 90)
+
+// Source line 91
+// From quad 152: tablegetelem
+ 147:    tablegetelem local:16 local:0 string:"push" (line 91)
+// From quad 155: call
+ 148:         pusharg nil:0 nil:0 nil:0 (line 91)
+// From quad 155: call
+ 149:         pusharg nil:0 nil:0 nil:0 (line 91)
+// From quad 155: call
+ 150:            call nil:0 nil:0 nil:0 (line 91)
+// From quad 156: getretval
+ 151:          assign local:17 retval:0 nil:0 (line 91)
+
+// Source line 93
+// From quad 157: jump
+ 152:            jump label:103 nil:0 nil:0 (line 93)
+
+// Source line 94
+// From quad 158: funcend
+ 153:        funcexit nil:0 string:"PostOrder" nil:0 (line 94)
+
+// Source line 108
+// From quad 159: call
+ 154:            call nil:0 userfunc:TreeNode nil:0 (line 108)
+// From quad 160: getretval
+ 155:          assign global:1 retval:0 nil:0 (line 108)
+// From quad 161: assign
+ 156:          assign global:2 global:1 nil:0 (line 108)
+// From quad 162: assign
+ 157:          assign global:4 global:2 nil:0 (line 108)
+
+// Source line 109
+// From quad 163: call
+ 158:            call nil:0 userfunc:TreeNode nil:0 (line 109)
+// From quad 164: getretval
+ 159:          assign global:1 retval:0 nil:0 (line 109)
+// From quad 165: assign
+ 160:          assign global:5 global:1 nil:0 (line 109)
+// From quad 166: assign
+ 161:          assign global:4 global:5 nil:0 (line 109)
+
+// Source line 110
+// From quad 167: call
+ 162:            call nil:0 userfunc:TreeNode nil:0 (line 110)
+// From quad 168: getretval
+ 163:          assign global:1 retval:0 nil:0 (line 110)
+// From quad 169: assign
+ 164:          assign global:8 global:1 nil:0 (line 110)
+// From quad 170: assign
+ 165:          assign global:4 global:8 nil:0 (line 110)
+
+// Source line 111
+// From quad 171: call
+ 166:            call nil:0 userfunc:TreeNode nil:0 (line 111)
+// From quad 172: getretval
+ 167:          assign global:1 retval:0 nil:0 (line 111)
+// From quad 173: assign
+ 168:          assign global:11 global:1 nil:0 (line 111)
+// From quad 174: assign
+ 169:          assign global:4 global:11 nil:0 (line 111)
+
+// Source line 112
+// From quad 175: call
+ 170:            call nil:0 userfunc:TreeNode nil:0 (line 112)
+// From quad 176: getretval
+ 171:          assign global:1 retval:0 nil:0 (line 112)
+// From quad 177: assign
+ 172:          assign global:14 global:1 nil:0 (line 112)
+// From quad 178: assign
+ 173:          assign global:4 global:14 nil:0 (line 112)
+
+// Source line 113
+// From quad 179: call
+ 174:            call nil:0 userfunc:TreeNode nil:0 (line 113)
+// From quad 180: getretval
+ 175:          assign global:1 retval:0 nil:0 (line 113)
+// From quad 181: assign
+ 176:          assign global:17 global:1 nil:0 (line 113)
+// From quad 182: assign
+ 177:          assign global:4 global:17 nil:0 (line 113)
+
+// Source line 114
+// From quad 183: call
+ 178:            call nil:0 userfunc:TreeNode nil:0 (line 114)
+// From quad 184: getretval
+ 179:          assign global:1 retval:0 nil:0 (line 114)
+// From quad 185: assign
+ 180:          assign global:20 global:1 nil:0 (line 114)
+// From quad 186: assign
+ 181:          assign global:4 global:20 nil:0 (line 114)
+
+// Source line 116
+// From quad 187: tablesetelem
+ 182:    tablesetelem global:2 string:"info" string:""parent"" (line 116)
+// From quad 188: tablegetelem
+ 183:    tablegetelem global:1 global:2 string:"info" (line 116)
+
+// Source line 117
+// From quad 189: tablesetelem
+ 184:    tablesetelem global:5 string:"info" string:""childL"" (line 117)
+// From quad 190: tablegetelem
+ 185:    tablegetelem global:1 global:5 string:"info" (line 117)
+
+// Source line 118
+// From quad 191: tablesetelem
+ 186:    tablesetelem global:8 string:"info" string:""childR"" (line 118)
+// From quad 192: tablegetelem
+ 187:    tablegetelem global:1 global:8 string:"info" (line 118)
+
+// Source line 119
+// From quad 193: tablesetelem
+ 188:    tablesetelem global:11 string:"info" string:""grandChildLL"" (line 119)
+// From quad 194: tablegetelem
+ 189:    tablegetelem global:1 global:11 string:"info" (line 119)
+
+// Source line 120
+// From quad 195: tablesetelem
+ 190:    tablesetelem global:14 string:"info" string:""grandChildLR"" (line 120)
+// From quad 196: tablegetelem
+ 191:    tablegetelem global:1 global:14 string:"info" (line 120)
+
+// Source line 121
+// From quad 197: tablesetelem
+ 192:    tablesetelem global:17 string:"info" string:""grandChildRL"" (line 121)
+// From quad 198: tablegetelem
+ 193:    tablegetelem global:1 global:17 string:"info" (line 121)
+
+// Source line 122
+// From quad 199: tablesetelem
+ 194:    tablesetelem global:20 string:"info" string:""grandChildRR"" (line 122)
+// From quad 200: tablegetelem
+ 195:    tablegetelem global:1 global:20 string:"info" (line 122)
+
+// Source line 124
+// From quad 201: tablesetelem
+ 196:    tablesetelem global:2 string:"left" global:5 (line 124)
+// From quad 202: tablegetelem
+ 197:    tablegetelem global:1 global:2 string:"left" (line 124)
+
+// Source line 125
+// From quad 203: tablesetelem
+ 198:    tablesetelem global:2 string:"right" global:8 (line 125)
+// From quad 204: tablegetelem
+ 199:    tablegetelem global:1 global:2 string:"right" (line 125)
+
+// Source line 127
+// From quad 205: tablesetelem
+ 200:    tablesetelem global:5 string:"parent" global:2 (line 127)
+// From quad 206: tablegetelem
+ 201:    tablegetelem global:1 global:5 string:"parent" (line 127)
+
+// Source line 128
+// From quad 207: tablesetelem
+ 202:    tablesetelem global:5 string:"left" global:11 (line 128)
+// From quad 208: tablegetelem
+ 203:    tablegetelem global:1 global:5 string:"left" (line 128)
+
+// Source line 129
+// From quad 209: tablesetelem
+ 204:    tablesetelem global:5 string:"right" global:14 (line 129)
+// From quad 210: tablegetelem
+ 205:    tablegetelem global:1 global:5 string:"right" (line 129)
+
+// Source line 131
+// From quad 211: tablesetelem
+ 206:    tablesetelem global:8 string:"parent" global:2 (line 131)
+// From quad 212: tablegetelem
+ 207:    tablegetelem global:1 global:8 string:"parent" (line 131)
+
+// Source line 132
+// From quad 213: tablesetelem
+ 208:    tablesetelem global:8 string:"left" global:17 (line 132)
+// From quad 214: tablegetelem
+ 209:    tablegetelem global:1 global:8 string:"left" (line 132)
+
+// Source line 133
+// From quad 215: tablesetelem
+ 210:    tablesetelem global:8 string:"right" global:20 (line 133)
+// From quad 216: tablegetelem
+ 211:    tablegetelem global:1 global:8 string:"right" (line 133)
+
+// Source line 136
+// From quad 217: tablesetelem
+ 212:    tablesetelem global:11 string:"parent" global:5 (line 136)
+// From quad 218: tablegetelem
+ 213:    tablegetelem global:1 global:11 string:"parent" (line 136)
+
+// Source line 137
+// From quad 219: tablesetelem
+ 214:    tablesetelem global:14 string:"parent" global:5 (line 137)
+// From quad 220: tablegetelem
+ 215:    tablegetelem global:1 global:14 string:"parent" (line 137)
+
+// Source line 139
+// From quad 221: tablesetelem
+ 216:    tablesetelem global:17 string:"parent" global:8 (line 139)
+// From quad 222: tablegetelem
+ 217:    tablegetelem global:1 global:17 string:"parent" (line 139)
+
+// Source line 140
+// From quad 223: tablesetelem
+ 218:    tablesetelem global:17 string:"parnet" global:8 (line 140)
+// From quad 224: tablegetelem
+ 219:    tablegetelem global:1 global:17 string:"parnet" (line 140)
+
+// Source line 143
+// From quad 226: call
+ 220:         pusharg nil:0 global:2 nil:0 (line 143)
+// From quad 226: call
+ 221:            call nil:0 userfunc:PrintTree nil:0 (line 143)
+// From quad 227: getretval
+ 222:          assign global:1 retval:0 nil:0 (line 143)
+
+// Source line 144
+// From quad 232: call
+ 223:         pusharg nil:0 string:""\n"" nil:0 (line 144)
+// From quad 232: call
+ 224:         pusharg nil:0 global:0 nil:0 (line 144)
+// From quad 232: call
+ 225:         pusharg nil:0 string:""\n"" nil:0 (line 144)
+// From quad 232: call
+ 226:         pusharg nil:0 global:0 nil:0 (line 144)
+// From quad 232: call
+ 227:            call nil:0 libfunc:print nil:0 (line 144)
+// From quad 233: getretval
+ 228:          assign global:1 retval:0 nil:0 (line 144)
+
+// Source line 145
+// From quad 235: call
+ 229:         pusharg nil:0 global:2 nil:0 (line 145)
+// From quad 235: call
+ 230:            call nil:0 userfunc:PostOrder nil:0 (line 145)
+// From quad 236: getretval
+ 231:          assign global:1 retval:0 nil:0 (line 145)

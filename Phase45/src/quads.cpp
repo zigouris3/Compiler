@@ -31,7 +31,15 @@ void check_arith(expr* e, const char* op) {
       case constnum_e:
       case arithexpr_e:
       case var_e:
+      case conststring_e:
+    case constbool_e:
+      case nil_e:
+    std::cerr << "Error at line " << yylineno
+              << ": operator '" << op
+              << "' applied to non-numeric operand\n";
+              break;
       case tableitem_e:
+      
         // all OK
         break;
       default:

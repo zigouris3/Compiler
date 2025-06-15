@@ -1,87 +1,237 @@
 quad#   opcode          result          arg1            arg2            label       line
-1:      jump                                                            54          line 14
-2:      funcstart       "executor"                                                  line 14
-3:      jump                                                            25          line 15
-4:      funcstart       "$0"                                                        line 15
-5:      jump                                                            22          line 15
-6:      funcstart       "$1"                                                        line 15
-7:      jump                                                            19          line 15
-8:      funcstart       "$2"                                                        line 15
-9:      jump                                                            16          line 15
-10:     funcstart       "$3"                                                        line 15
-11:     call                            a                                           line 15
-12:     getretval       _t0                                                         line 15
-13:     return          _t0                                                         line 15
-14:     jump                                                            15          line 15
-15:     funcend         "$3"                                                        line 15
-16:     return          $3                                                          line 15
-17:     jump                                                            18          line 15
-18:     funcend         "$2"                                                        line 15
-19:     return          $2                                                          line 15
-20:     jump                                                            21          line 15
-21:     funcend         "$1"                                                        line 15
-22:     return          $1                                                          line 15
-23:     jump                                                            24          line 15
-24:     funcend         "$0"                                                        line 15
-25:     assign          f               $0                                          line 15
-26:     assign          _t1             f                                           line 15
-27:     param                           a                                           line 16
-28:     call                            f                                           line 16
-29:     getretval       _t0                                                         line 16
-30:     param                           a                                           line 16
-31:     call                            _t0                                         line 16
-32:     getretval       _t1                                                         line 16
-33:     param                           a                                           line 16
-34:     call                            _t1                                         line 16
-35:     getretval       _t2                                                         line 16
-36:     param                           a                                           line 16
-37:     call                            _t2                                         line 16
-38:     getretval       _t3                                                         line 16
-39:     param                           ""\n""                                      line 16
-40:     param                           _t3                                         line 16
-41:     call                            print                                       line 16
-42:     getretval       _t4                                                         line 16
-43:     funcend         "executor"                                                  line 17
-44:     jump                                                            54          line 19
-45:     funcstart       "$4"                                                        line 19
-46:     jump                                                            51          line 19
-47:     funcstart       "$5"                                                        line 19
-48:     return          3                                                           line 19
-49:     jump                                                            50          line 19
-50:     funcend         "$5"                                                        line 19
-51:     return          $5                                                          line 19
-52:     jump                                                            53          line 19
-53:     funcend         "$4"                                                        line 19
-54:     jump                                                            59          line 19
-55:     funcstart       "$6"                                                        line 19
-56:     return          4                                                           line 19
-57:     jump                                                            58          line 19
-58:     funcend         "$6"                                                        line 19
-59:     tablecreate     _t0                                                         line 19
-60:     tablesetelem    _t0             ""tablefunc""   $4                          line 19
-61:     tablesetelem    _t0             ""tablefunc2""  $6                          line 19
-62:     assign          t               _t0                                         line 19
-63:     assign          _t1             t                                           line 19
-64:     param                           print                                       line 21
-65:     call                            executor                                    line 21
-66:     getretval       _t0                                                         line 21
-67:     param                           t                                           line 22
-68:     call                            executor                                    line 22
-69:     getretval       _t0                                                         line 22
-70:     param                           t                                           line 23
-71:     call                            executor                                    line 23
-72:     getretval       _t0                                                         line 23
-73:     tablegetelem    _t0             t               "tablefunc"                 line 24
-74:     call                            _t0                                         line 24
-75:     getretval       _t1                                                         line 24
-76:     param                           _t1                                         line 24
-77:     call                            executor                                    line 24
-78:     getretval       _t2                                                         line 24
-79:     tablegetelem    _t0             t               "tablefunc"                 line 25
-80:     call                            _t0                                         line 25
-81:     getretval       _t1                                                         line 25
-82:     call                            _t1                                         line 25
-83:     getretval       _t2                                                         line 25
-84:     param                           _t2                                         line 25
-85:     call                            executor                                    line 25
-86:     getretval       _t3                                                         line 25
+1:      assign          nl              ""\n""                                      line 22
+2:      assign          _t0             nl                                          line 22
+3:      jump                                                            161         line 24
+4:      funcstart       "TreeNode"                                                  line 24
+5:      assign          parent          0                                           line 27
+6:      assign          _t0             parent                                      line 27
+7:      assign          left            0                                           line 28
+8:      assign          _t0             left                                        line 28
+9:      assign          right           0                                           line 29
+10:     assign          _t0             right                                       line 29
+11:     tablecreate     _t0                                                         line 38
+12:     tablesetelem    _t0             ""class""       ""TreeNode""                line 38
+13:     tablesetelem    _t0             ""parent""      parent                      line 38
+14:     tablesetelem    _t0             ""left""        left                        line 38
+15:     tablesetelem    _t0             ""right""       right                       line 38
+16:     tablesetelem    _t0             ""info""        0                           line 38
+17:     tablesetelem    _t0             ""marked""      false                       line 38
+18:     return          _t0                                                         line 38
+19:     jump                                                            20          line 38
+20:     funcend         "TreeNode"                                                  line 39
+21:     jump                                                            161         line 41
+22:     funcstart       "Stack"                                                     line 41
+23:     tablecreate     _t0                                                         line 46
+24:     jump                                                            34          line 47
+25:     funcstart       "$0"                                                        line 47
+26:     if_eq                           self            0               28          line 48
+27:     jump                                                            30          line 48
+28:     assign          _t1             true                                        line 48
+29:     jump                                                            31          line 48
+30:     assign          _t1             false                                       line 48
+31:     return          _t1                                                         line 48
+32:     jump                                                            33          line 48
+33:     funcend         "$0"                                                        line 49
+34:     jump                                                            44          line 51
+35:     funcstart       "$1"                                                        line 51
+36:     tablegetelem    _t3             self            "next"                      line 52
+37:     assign          _t2             _t3                                         line 52
+38:     add             _t3             _t3             1                           line 52
+39:     tablesetelem    self            "next"          _t3                         line 52
+40:     tablegetelem    _t4             self            "data"                      line 52
+41:     tablesetelem    _t4             _t2             data                        line 52
+42:     tablegetelem    _t5             _t4             _t2                         line 52
+43:     funcend         "$1"                                                        line 53
+44:     jump                                                            60          line 55
+45:     funcstart       "$2"                                                        line 55
+46:     if_greater                      self            0               48          line 56
+47:     jump                                                            50          line 56
+48:     assign          _t0             true                                        line 56
+49:     jump                                                            51          line 56
+50:     assign          _t0             false                                       line 56
+51:     if_eq                           _t0             true            53          line 56
+52:     jump                                                            59          line 56
+53:     tablegetelem    _t1             self            "next"                      line 57
+54:     sub             _t1             _t1             1                           line 57
+55:     tablesetelem    self            "next"          _t1                         line 57
+56:     tablegetelem    _t2             self            "data"                      line 57
+57:     tablesetelem    _t2             _t1             nil                         line 57
+58:     tablegetelem    _t3             _t2             _t1                         line 57
+59:     funcend         "$2"                                                        line 58
+60:     jump                                                            67          line 60
+61:     funcstart       "$3"                                                        line 60
+62:     sub             _t0             self            1                           line 61
+63:     tablegetelem    _t1             self            "data"                      line 61
+64:     return          _t1                                                         line 61
+65:     jump                                                            66          line 61
+66:     funcend         "$3"                                                        line 62
+67:     tablecreate     _t2                                                         line 63
+68:     tablesetelem    _t2             ""class""       ""Stack""                   line 63
+69:     tablesetelem    _t2             ""next""        0                           line 63
+70:     tablesetelem    _t2             ""data""        _t0                         line 63
+71:     tablesetelem    _t2             ""empty""       $0                          line 63
+72:     tablesetelem    _t2             ""push""        $1                          line 63
+73:     tablesetelem    _t2             ""pop""         $2                          line 63
+74:     tablesetelem    _t2             ""top""         $3                          line 63
+75:     return          _t2                                                         line 63
+76:     jump                                                            77          line 63
+77:     funcend         "Stack"                                                     line 64
+78:     jump                                                            161         line 66
+79:     funcstart       "PrintTree"                                                 line 66
+80:     if_eq                           root            true            82          line 67
+81:     jump                                                            86          line 67
+82:     param                           nl                                          line 68
+83:     param                           root                                        line 68
+84:     call                            print                                       line 68
+85:     getretval       _t0                                                         line 68
+86:     if_eq                           root            true            88          line 70
+87:     jump                                                            91          line 70
+88:     param                           root                                        line 71
+89:     call                            PrintTree                                   line 71
+90:     getretval       _t0                                                         line 71
+91:     if_eq                           root            true            93          line 73
+92:     jump                                                            96          line 73
+93:     param                           root                                        line 74
+94:     call                            PrintTree                                   line 74
+95:     getretval       _t0                                                         line 74
+96:     funcend         "PrintTree"                                                 line 75
+97:     jump                                                            161         line 77
+98:     funcstart       "PostOrder"                                                 line 77
+99:     call                            Stack                                       line 78
+100:    getretval       _t0                                                         line 78
+101:    assign          k               _t0                                         line 78
+102:    assign          _t1             k                                           line 78
+103:    tablegetelem    _t0             k               "push"                      line 79
+104:    param           k                                                           line 79
+105:    param           root                                                        line 79
+106:    call            _t0                                                         line 79
+107:    getretval       _t1                                                         line 79
+108:    tablegetelem    _t0             k               "empty"                     line 81
+109:    param           k                                                           line 81
+110:    call            _t0                                                         line 81
+111:    getretval       _t1                                                         line 81
+112:    if_eq                           _t1             true            116         line 81
+113:    jump                                                            114         line 81
+114:    assign          _t2             true                                        line 81
+115:    jump                                                            117         line 81
+116:    assign          _t2             false                                       line 81
+117:    if_eq                           _t2             true            119         line 81
+118:    jump                                                            158         line 81
+119:    tablegetelem    _t3             k               "top"                       line 82
+120:    param           k                                                           line 82
+121:    call            _t3                                                         line 82
+122:    getretval       _t4                                                         line 82
+123:    assign          tmp             _t4                                         line 82
+124:    assign          _t5             tmp                                         line 82
+125:    tablegetelem    _t0             k               "pop"                       line 83
+126:    param           k                                                           line 83
+127:    call            _t0                                                         line 83
+128:    getretval       _t1                                                         line 83
+129:    if_eq                           tmp             true            131         line 85
+130:    jump                                                            136         line 85
+131:    param                           nl                                          line 86
+132:    param                           tmp                                         line 86
+133:    call                            print                                       line 86
+134:    getretval       _t0                                                         line 86
+135:    jump                                                            157         line 87
+136:    if_eq                           tmp             true            138         line 88
+137:    jump                                                            143         line 88
+138:    tablegetelem    _t0             k               "push"                      line 88
+139:    param           k                                                           line 88
+140:    param           tmp                                                         line 88
+141:    call            _t0                                                         line 88
+142:    getretval       _t1                                                         line 88
+143:    if_eq                           tmp             true            145         line 89
+144:    jump                                                            150         line 89
+145:    tablegetelem    _t0             k               "push"                      line 89
+146:    param           k                                                           line 89
+147:    param           tmp                                                         line 89
+148:    call            _t0                                                         line 89
+149:    getretval       _t1                                                         line 89
+150:    tablesetelem    tmp             "marked"        true                        line 90
+151:    tablegetelem    _t0             tmp             "marked"                    line 90
+152:    tablegetelem    _t0             k               "push"                      line 91
+153:    param           k                                                           line 91
+154:    param           tmp                                                         line 91
+155:    call            _t0                                                         line 91
+156:    getretval       _t1                                                         line 91
+157:    jump                                                            108         line 93
+158:    funcend         "PostOrder"                                                 line 94
+159:    call                            TreeNode                                    line 108
+160:    getretval       _t0                                                         line 108
+161:    assign          root            _t0                                         line 108
+162:    assign          _t1             root                                        line 108
+163:    call                            TreeNode                                    line 109
+164:    getretval       _t0                                                         line 109
+165:    assign          childL          _t0                                         line 109
+166:    assign          _t1             childL                                      line 109
+167:    call                            TreeNode                                    line 110
+168:    getretval       _t0                                                         line 110
+169:    assign          childR          _t0                                         line 110
+170:    assign          _t1             childR                                      line 110
+171:    call                            TreeNode                                    line 111
+172:    getretval       _t0                                                         line 111
+173:    assign          grandChildLL    _t0                                         line 111
+174:    assign          _t1             grandChildLL                                line 111
+175:    call                            TreeNode                                    line 112
+176:    getretval       _t0                                                         line 112
+177:    assign          grandChildLR    _t0                                         line 112
+178:    assign          _t1             grandChildLR                                line 112
+179:    call                            TreeNode                                    line 113
+180:    getretval       _t0                                                         line 113
+181:    assign          grandChildRL    _t0                                         line 113
+182:    assign          _t1             grandChildRL                                line 113
+183:    call                            TreeNode                                    line 114
+184:    getretval       _t0                                                         line 114
+185:    assign          grandChildRR    _t0                                         line 114
+186:    assign          _t1             grandChildRR                                line 114
+187:    tablesetelem    root            "info"          ""parent""                  line 116
+188:    tablegetelem    _t0             root            "info"                      line 116
+189:    tablesetelem    childL          "info"          ""childL""                  line 117
+190:    tablegetelem    _t0             childL          "info"                      line 117
+191:    tablesetelem    childR          "info"          ""childR""                  line 118
+192:    tablegetelem    _t0             childR          "info"                      line 118
+193:    tablesetelem    grandChildLL    "info"          ""grandChildLL""            line 119
+194:    tablegetelem    _t0             grandChildLL    "info"                      line 119
+195:    tablesetelem    grandChildLR    "info"          ""grandChildLR""            line 120
+196:    tablegetelem    _t0             grandChildLR    "info"                      line 120
+197:    tablesetelem    grandChildRL    "info"          ""grandChildRL""            line 121
+198:    tablegetelem    _t0             grandChildRL    "info"                      line 121
+199:    tablesetelem    grandChildRR    "info"          ""grandChildRR""            line 122
+200:    tablegetelem    _t0             grandChildRR    "info"                      line 122
+201:    tablesetelem    root            "left"          childL                      line 124
+202:    tablegetelem    _t0             root            "left"                      line 124
+203:    tablesetelem    root            "right"         childR                      line 125
+204:    tablegetelem    _t0             root            "right"                     line 125
+205:    tablesetelem    childL          "parent"        root                        line 127
+206:    tablegetelem    _t0             childL          "parent"                    line 127
+207:    tablesetelem    childL          "left"          grandChildLL                line 128
+208:    tablegetelem    _t0             childL          "left"                      line 128
+209:    tablesetelem    childL          "right"         grandChildLR                line 129
+210:    tablegetelem    _t0             childL          "right"                     line 129
+211:    tablesetelem    childR          "parent"        root                        line 131
+212:    tablegetelem    _t0             childR          "parent"                    line 131
+213:    tablesetelem    childR          "left"          grandChildRL                line 132
+214:    tablegetelem    _t0             childR          "left"                      line 132
+215:    tablesetelem    childR          "right"         grandChildRR                line 133
+216:    tablegetelem    _t0             childR          "right"                     line 133
+217:    tablesetelem    grandChildLL    "parent"        childL                      line 136
+218:    tablegetelem    _t0             grandChildLL    "parent"                    line 136
+219:    tablesetelem    grandChildLR    "parent"        childL                      line 137
+220:    tablegetelem    _t0             grandChildLR    "parent"                    line 137
+221:    tablesetelem    grandChildRL    "parent"        childR                      line 139
+222:    tablegetelem    _t0             grandChildRL    "parent"                    line 139
+223:    tablesetelem    grandChildRL    "parnet"        childR                      line 140
+224:    tablegetelem    _t0             grandChildRL    "parnet"                    line 140
+225:    param                           root                                        line 143
+226:    call                            PrintTree                                   line 143
+227:    getretval       _t0                                                         line 143
+228:    param                           nl                                          line 144
+229:    param                           ""\n""                                      line 144
+230:    param                           nl                                          line 144
+231:    param                           ""\n""                                      line 144
+232:    call                            print                                       line 144
+233:    getretval       _t0                                                         line 144
+234:    param                           root                                        line 145
+235:    call                            PostOrder                                   line 145
+236:    getretval       _t0                                                         line 145

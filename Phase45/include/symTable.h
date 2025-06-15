@@ -117,7 +117,9 @@ class SymbolTable {
 
         // Set Argument flag for all symbols in the current scope
         void setArgumentFlag(bool value);
-
+        std::multimap<std::string, Symbol>& getScope(int scope) {
+            return scopeStack[scope];
+        }
         // Print symbol table for debugging
         void print() const;
 };
