@@ -266,7 +266,7 @@ assign_expr_val
         $$ = nullptr;
       }
       else if ($1->type == tableitem_e) {
-        emit(tablesetelem, $1->index, rhs_evaluated, $1);
+        emit(tablesetelem, $1,          $1->index, rhs_evaluated);
         expr* assign_expr = emit_iftableitem($1);
         assign_expr->type = assignexpr_e;
         $$ = assign_expr;
@@ -496,7 +496,7 @@ term
         // 2) in-place update
         expr* one = newexpr_constnum(1);
         emit(add, cur, one, cur);
-        emit(tablesetelem, $1->index, cur, $1);
+        emit(tablesetelem, $1,         $1->index, cur);   /* new */
       }
       else {
         emit(assign, $1, nullptr, old);
@@ -523,7 +523,7 @@ term
 
         expr* one = newexpr_constnum(1);
         emit(sub, cur, one, cur);
-        emit(tablesetelem, $1->index, cur, $1);
+        emit(tablesetelem, $1,         $1->index, cur);   /* new */
       }
       else {
         emit(assign, $1, nullptr, old);
@@ -545,7 +545,7 @@ term
         expr* cur = emit_iftableitem($2);
         expr* one = newexpr_constnum(1);
         emit(add, cur, one, cur);
-        emit(tablesetelem, $2->index, cur, $2);
+        emit(tablesetelem, $2,         $2->index, cur);   /* new */
 
         // 2) return that same temp as the result
         $$ = cur;
@@ -573,7 +573,7 @@ term
         expr* cur = emit_iftableitem($2);
         expr* one = newexpr_constnum(1);
         emit(sub, cur, one, cur);
-        emit(tablesetelem, $2->index, cur, $2);
+        emit(tablesetelem, $2,         $2->index, cur);   /* new */
 
         // 2) return that same temp as the result
         $$ = cur;
@@ -679,17 +679,21 @@ primary       : lvalue                { $$ = $1; }
 normal_call
   : primary LP elist RP
     {
-      expr* funcAddr = flattenTableChain($1);
+       expr* funcAddr = flattenTableChain($1);
       if (!funcAddr || !checkCallable(symbolTable, funcAddr->sym, yylineno)) YYERROR;
 
       std::vector<expr*> args_to_emit_in_reverse;
       expr* current_arg = $3;
       while(current_arg) {
+         // Convert table items to actual values for parameters
+         if (current_arg->type == tableitem_e) {
+            current_arg = emit_iftableitem(current_arg);
+         }
          // Convert boolean expressions to concrete values for parameters
-         if (current_arg->type == boolexpr_e && 
+         else if (current_arg->type == boolexpr_e && 
             (current_arg->truelist || current_arg->falselist)) {
             current_arg = emit_bool(current_arg);
-          }
+         }
          args_to_emit_in_reverse.push_back(current_arg);
          current_arg = (expr*)current_arg->nextlist;
       }
@@ -740,6 +744,15 @@ method_call
      std::vector<expr*> args_to_emit_in_reverse;
      expr* current_arg = $5; // $5 is elist
      while(current_arg) {
+         // Convert table items to actual values for parameters
+         if (current_arg->type == tableitem_e) {
+            current_arg = emit_iftableitem(current_arg);
+         }
+         // Convert boolean expressions to concrete values for parameters
+         else if (current_arg->type == boolexpr_e && 
+            (current_arg->truelist || current_arg->falselist)) {
+            current_arg = emit_bool(current_arg);
+         }
          args_to_emit_in_reverse.push_back(current_arg);
          current_arg = (expr*)current_arg->nextlist;
      }
@@ -811,7 +824,7 @@ objectdef
       while (el) {
           // literal index → tempnum
           expr* idx_expr = newexpr_constnum(idx++);
-          emit(tablesetelem, idx_expr, el, t);
+          emit(tablesetelem, t,        idx_expr, el); 
           el = (expr*)el->nextlist;
       }
       $$ = t;
@@ -825,7 +838,7 @@ objectdef
      expr* item = $2;
       while (item) {
        // item->index and item itself are already set
-       emit(tablesetelem, item->index, item, t);
+       emit(tablesetelem, t,           item->index, item);  /* new */
        item = (expr*)item->nextlist;
      }
       $$ = t;
@@ -978,7 +991,7 @@ funcdef_head_named : FUNCTION IDENTIFIER
         func_sym->aux_quad_val = jump_over_body;
         addPendingJump(jump_over_body);
 
-        emit(funcstart, nullptr, nullptr, newexpr_conststring(func_sym->name));
+        emit(funcstart, nullptr, nullptr, make_func_expr(func_sym));   // was string
         pendingJumpStack.emplace_back();
         $$ = func_sym; // The semantic value of funcdef_head_named is the Symbol*
       
@@ -1006,7 +1019,7 @@ funcdef_head_anon : FUNCTION
         func_sym->aux_quad_val = jump_over_body; // Store jump quad
         addPendingJump(jump_over_body);
 
-        emit(funcstart, nullptr, nullptr, newexpr_conststring(func_sym->name));
+        emit(funcstart, nullptr, nullptr, make_func_expr(func_sym));   // was string
         pendingJumpStack.emplace_back();
         $$ = func_sym; // The semantic value of funcdef_head_anon is the Symbol*
         

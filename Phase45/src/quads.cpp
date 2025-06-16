@@ -273,7 +273,9 @@ expr* emit_iftableitem(expr* e) {
 
 expr* emit_bool(expr* e) {
     if (!e) return newexpr_constbool(false);
-
+   if (e->type == tableitem_e) {
+        e = emit_iftableitem(e);  // Convert table access to actual value
+    }
     // If it's already a concrete boolean or variable, return as-is
     if (e->type != boolexpr_e) {
         return e;

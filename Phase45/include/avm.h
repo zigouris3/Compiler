@@ -13,10 +13,11 @@
 #include <cmath>
 
 
-#define AVM_NUMACTUALS_OFFSET +4
-#define AVM_SAVEDPC_OFFSET +3
-#define AVM_SAVEDTOP_OFFSET +2
-#define AVM_SAVEDTOPSP_OFFSET +1
+#define AVM_ENV_SAVEDTOPSP_OFFSET   1   
+#define AVM_ENV_SAVEDTOP_OFFSET     2   
+#define AVM_ENV_SAVEDPC_OFFSET      3   
+#define AVM_ENV_NUMACTUALS_OFFSET   4  
+
 
 
 

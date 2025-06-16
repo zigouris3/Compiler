@@ -457,24 +457,32 @@ void generate_AND(quad* q) {
 }
 
 
-void generate_PARAM(quad* q) {
-    vmarg arg1{};
-    make_operand(q->arg1, &arg1);
-    param_buffer.push_back(arg1);
+void generate_PARAM(quad* q)
+{
+    vmarg v{};
+    if (q->arg1)                    // ordinary “param expr”
+        make_operand(q->arg1, &v);
+    else                            // value lives in result
+        make_operand(q->result, &v);
+
+    param_buffer.push_back(v);
 }
 
-void generate_CALL(quad* q) {
-    // 1) flush all buffered PARAMs in reverse order
-    for (auto it = param_buffer.rbegin(); it != param_buffer.rend(); ++it) {
+void generate_CALL(quad* q)
+{
+    /* 1. push actuals: right-to-left order is already
+       encoded in param_buffer – just keep that order    */
+    for (auto it = param_buffer.begin(); it != param_buffer.end(); ++it)
         emit(pusharg_v, &*it, nullptr, nullptr, q->line);
-    }
+
     param_buffer.clear();
 
-    // 2) emit the CALL itself
+    /* 2. the call itself */
     vmarg func{};
     make_operand(q->arg1, &func);
     emit(call_v, &func, nullptr, nullptr, q->line);
 }
+
 
 void generate_GETRETVAL(quad* q) {
     vmarg result{};  // Initialize to zero

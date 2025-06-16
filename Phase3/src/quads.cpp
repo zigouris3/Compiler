@@ -235,7 +235,7 @@ void emit(iopcode op, expr* arg1, expr* arg2, expr* result) {
     q.result = result;
     q.label  = currQuad;
     q.line   = yylineno;  // Make sure this is available
-    
+    q.taddress = 0;
     quads.push_back(q);
     currQuad++;
 }

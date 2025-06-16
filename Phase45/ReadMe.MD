@@ -1,7 +1,6 @@
-# Alpha Language Parser - Phase 3
+# Alpha Language Parser - Phase 5
 # Authors:<br> csd4631 Dimitris Zygouris <br> csd4592 Giorgos Arvanitis <br> csd3815 Kiriaki Palasidi
 
-This README explains how to integrate and use the semantic analyzer for the Alpha language.
 
 ## Files Overview
 
@@ -18,9 +17,11 @@ This README explains how to integrate and use the semantic analyzer for the Alph
 
 ### 1. Run a test
 
+
+run the vm :
 ```bash
-make test FILE=[file_path]
-e.g. : make test FILE=phase3_tests/p3t_basic_expr.asc
+make exec FILE=[file_path]
+e.g. : make exec FILE=phase45_tests/08_arith.asc
 ```
 
 Or manually:
@@ -43,12 +44,5 @@ To clean up the test directory:
 
 ## How It Works
 
-The integration works as follows:
 
-1. The **Phase 1 lexer** (using alpha_yylex) produces tokens
-2. The **parser.y** uses these tokens to build a parse tree
-4. While parsing, **semantic actions** call functions in semantics.cpp
-5. These actions build and maintain a **symbol table**, tracking variables and functions
-6. The parser produces syntax/semantic errors when rules are violated
-7. Then we move to the **quad generation** phase, where we create intermediate representation
-8. Everything seems to work fine
+1. Only arithmetic expressions are supported in this phase, some other stuff too not consistently

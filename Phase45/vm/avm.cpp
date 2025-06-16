@@ -201,14 +201,7 @@ avm_memcell* AlphaVM::translate_operand(vmarg* arg, avm_memcell* reg) {
     switch (arg->type) {
         case 0:
             return nullptr;
-        case 1:  // global_a
-            return &stack[AVM_STACKSIZE - 1 - arg->val];
-            
-        case 2:  // formal_a
-            return &stack[topsp + AVM_STACKENV_SIZE + 1 + arg->val];
-            
-        case 3:  // local_a
-            return &stack[topsp - arg->val];
+      
             
         case 4:  // number_a
             reg->type = number_m;
@@ -241,7 +234,16 @@ avm_memcell* AlphaVM::translate_operand(vmarg* arg, avm_memcell* reg) {
             
         case 10:  // retval_a
             return &retval;
+        case 1:  // global_a
+            return &stack[AVM_STACKSIZE - 1 - arg->val];
+        
+        case 3:  // local_a
+            return &stack[topsp - arg->val];
             
+        case 2:  // formal_a
+            return &stack[topsp + AVM_STACKENV_SIZE + 1 + arg->val];
+            
+        
         default:
             assert(0);
             return nullptr;
@@ -273,11 +275,11 @@ void AlphaVM::avm_assign(avm_memcell* lv, avm_memcell* rv) {
     
     memcpy(lv, rv, sizeof(avm_memcell));
     
-    // Handle reference counting
+    // Handle reference counting for tables
     if (lv->type == string_m) {
         lv->data.strVal = strdup(rv->data.strVal);
     } else if (lv->type == table_m) {
-        lv->data.tableVal->incRefCounter();
+        lv->data.tableVal->incRefCounter();  // THIS IS IMPORTANT!
     } else if (lv->type == libfunc_m) {
         lv->data.libfuncVal = strdup(rv->data.libfuncVal);
     }
@@ -661,30 +663,22 @@ void AlphaVM::avm_push_envvalue(unsigned val) {
     avm_dec_top();
 }
 /* vm/avm.cpp  ------------------------------------ */
-void AlphaVM::avm_restore_environment() {
-    /* read the 4-word header that starts at topsp */
-    unsigned savedNumActuals = avm_get_envvalue(topsp + AVM_NUMACTUALS_OFFSET);
-    unsigned savedPC         = avm_get_envvalue(topsp + AVM_SAVEDPC_OFFSET);
-    unsigned savedTOP        = avm_get_envvalue(topsp + AVM_SAVEDTOP_OFFSET);
-    unsigned savedTOPSP      = avm_get_envvalue(topsp + AVM_SAVEDTOPSP_OFFSET);
+// Make sure these offsets are defined at the top of your file or in a header:
 
-    top   = savedTOP;
-    pc    = savedPC;
-    topsp = savedTOPSP;
-    totalActuals = 0;                 // ready for the next call
+
+void AlphaVM::avm_restore_environment() {
+    pc   = avm_get_envvalue(topsp + AVM_ENV_SAVEDPC_OFFSET);
+    top  = avm_get_envvalue(topsp + AVM_ENV_SAVEDTOP_OFFSET);
+    topsp= avm_get_envvalue(topsp + AVM_ENV_SAVEDTOPSP_OFFSET);
 }
 
 void AlphaVM::avm_callsaveenvironment() {
-    unsigned oldTop   = top;
-    unsigned oldTopsp = topsp;
-
-    /* 1 */ avm_push_envvalue(totalActuals);
-    /* 2 */ avm_push_envvalue(pc + 1);
-    /* 3 */ avm_push_envvalue(oldTop);
-    /* 4 */ avm_push_envvalue(oldTopsp);
-
-    topsp        = top;     // header starts exactly at new topsp
+    avm_push_envvalue(totalActuals);         // +4
+    avm_push_envvalue(pc + 1);               // +3
+    avm_push_envvalue(top);                  // +2
+    avm_push_envvalue(topsp);                // +1
     totalActuals = 0;
+    topsp = top;
 }
 
 
@@ -770,7 +764,10 @@ void AlphaVM::execute_funcenter() {
 }
 
 void AlphaVM::execute_funcexit() {
-    avm_restore_environment();
+    // clear locals …
+    pc   = avm_get_envvalue(topsp + AVM_ENV_SAVEDPC_OFFSET);
+    top  = avm_get_envvalue(topsp + AVM_ENV_SAVEDTOP_OFFSET);
+    topsp= avm_get_envvalue(topsp + AVM_ENV_SAVEDTOPSP_OFFSET);
 }
 
 
@@ -903,9 +900,9 @@ void AlphaVM::execute_nop() {
 
 
 unsigned AlphaVM::avm_totalactuals() {
-    
-    return avm_get_envvalue(topsp + AVM_NUMACTUALS_OFFSET);
+    return avm_get_envvalue(topsp + AVM_ENV_NUMACTUALS_OFFSET);
 }
+
 // Library functions implementation
 void AlphaVM::libfunc_print() {
     unsigned n = avm_totalactuals();
@@ -943,14 +940,14 @@ void AlphaVM::libfunc_typeof() {
 }
 
 void AlphaVM::libfunc_totalarguments() {
-    unsigned p_topsp = avm_get_envvalue(topsp + AVM_SAVEDTOPSP_OFFSET);
+    unsigned p_topsp = avm_get_envvalue(topsp + AVM_ENV_SAVEDTOPSP_OFFSET);
     avm_memcellclear(&retval);
     
     if (!p_topsp) {
         retval.type = nil_m;
     } else {
         retval.type = number_m;
-        retval.data.numVal = avm_get_envvalue(p_topsp + AVM_NUMACTUALS_OFFSET);
+        retval.data.numVal = avm_get_envvalue(p_topsp + AVM_ENV_NUMACTUALS_OFFSET);
     }
 }
 

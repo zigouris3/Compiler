@@ -111,7 +111,12 @@ expr* ensure_bool_expr(expr* e);
 void clean_up_bool_expr(expr* e);
 
 void check_arith(expr* e, const char* op);
-
+inline expr* make_func_expr(Symbol* f)
+{
+    expr* e  = newexpr(programfunc_e);   // or libraryfunc_e for libs
+    e->sym   = f;
+    return e;
+}
 // Add to quads.h or quads.cpp
 quad* getquad(unsigned index);
 

@@ -7,6 +7,7 @@
 #include "semantics.h"
 #include "context_tracker.h"
 #include "quads.h"
+#include "target_code.h"
 
 static std::vector<unsigned> offsetStack;
 extern int yylineno;
@@ -1287,6 +1288,7 @@ int main(int argc, char *argv[]) {
         }else {
           flushPendingFuncJumps();
              printQuads();
+           
         }
     } catch (const std::exception& e) {
         std::cerr << "Caught exception: " << e.what() << std::endl;
