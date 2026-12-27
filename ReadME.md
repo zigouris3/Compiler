@@ -52,4 +52,3 @@ Execute the generated binary using the Alpha Virtual Machine:
 ## Authors
 
 * **zigouris3** — [GitHub Profile](https://github.com/zigouris3)
-* *(Add team members here if applicable)*
