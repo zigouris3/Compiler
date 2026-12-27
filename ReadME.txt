@@ -1,4 +1,4 @@
-# Alpha Language Compiler
+### Alpha Language Compiler ###
 
 A complete compiler and virtual machine implementation for the **Alpha** programming language, developed using **Flex**, **Bison (Yacc)**, and **C/C++**.
 
